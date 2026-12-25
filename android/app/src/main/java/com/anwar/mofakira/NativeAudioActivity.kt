@@ -36,6 +36,8 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.Observer
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.anwar.mofakira.playback.DevotionalTrack
@@ -90,6 +92,7 @@ class NativeAudioActivity : Activity() {
     private var mode = MODE_QURAN
     private var radioAutoStartPending = false
     private var controller: MediaController? = null
+    private val quranDownloadObservers = mutableListOf<Triple<String, LiveData<List<WorkInfo>>, Observer<List<WorkInfo>>>>()
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
     private var isAdjustingVolume = false
@@ -169,6 +172,10 @@ class NativeAudioActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(progressTicker)
+        quranDownloadObservers.forEach { (_, liveData, observer) ->
+            liveData.removeObserver(observer)
+        }
+        quranDownloadObservers.clear()
         controller?.removeListener(playerListener)
         controller?.release()
         controller = null
@@ -573,10 +580,14 @@ class NativeAudioActivity : Activity() {
                 return@actionButton
             }
             statusText.text = "أُضيف التنزيل إلى مهام Android؛ سيعمل عند توفر الاتصال."
-            WorkManager.getInstance(applicationContext)
+            quranDownloadObservers.filter { it.first == workName }.forEach { (_, liveData, observer) ->
+                liveData.removeObserver(observer)
+            }
+            quranDownloadObservers.removeAll { it.first == workName }
+            val workLiveData = WorkManager.getInstance(applicationContext)
                 .getWorkInfosForUniqueWorkLiveData(workName)
-                .observe(this) { infos ->
-                    if (isFinishing || isDestroyed) return@observe
+            val workObserver = Observer<List<WorkInfo>> { infos ->
+                    if (isFinishing || isDestroyed) return@Observer
                     val info = infos.lastOrNull() ?: return@observe
                     when (info.state) {
                         WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
@@ -610,6 +621,8 @@ class NativeAudioActivity : Activity() {
                         }
                     }
                 }
+            quranDownloadObservers += Triple(workName, workLiveData, workObserver)
+            workLiveData.observeForever(workObserver)
         }, marginTop(dp(6)))
 
         contentArea.addView(actionButton("تشغيل النسخة المحفوظة", AnwarAndroidPalette.SurfaceVariant, navy) {
