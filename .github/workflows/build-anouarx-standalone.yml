@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "android/anouarx-standalone/**"
+      - "android/app/**"
+      - "android/app/**"
       - "android/settings.gradle.kts"
       - "scripts/test-anouarx-standalone.mjs"
       - "scripts/test-anwarx-android.mjs"
