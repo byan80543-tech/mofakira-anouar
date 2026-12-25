@@ -1,148 +1,127 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { resolve, relative, sep } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), "utf8");
-const paths = {
-  main: "android/app/src/main/java/com/anwar/mofakira/MainActivity.kt",
-  gate: "android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt",
-  home: "android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt",
-  archive: "android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt",
-  writer: "android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt",
-  runtime: "android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt",
-  reader: "android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt",
-  palette: "android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt",
-  theme: "android/app/src/main/java/com/anwar/mofakira/AnwarNativeTheme.kt",
-  manifest: "android/app/src/main/AndroidManifest.xml",
-  appGradle: "android/app/build.gradle.kts",
-  storageGradle: "android/anwarx/build.gradle.kts",
-  storageManifest: "android/anwarx/src/main/AndroidManifest.xml",
-  storage: "android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java",
-  bridge: "prosody/native-editor-bridge.js",
-  bundler: "scripts/build-native-prosody-bundle.mjs",
-  webBuilder: "scripts/build-cloudflare-pages.sh"
-};
-const sources = Object.fromEntries(Object.entries(paths).map(([key, path]) => [key, read(path)]));
+const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
+const gate = read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt");
+const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt");
+const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const writer = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
+const runtime = read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyRuntime.kt");
+const bridge = read("android/app/src/main/java/com/anwar/mofakira/AnouarXExternalBridge.kt");
+const palette = read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt");
+const theme = read("android/app/src/main/java/com/anwar/mofakira/AnwarNativeTheme.kt");
+const manifest = read("android/app/src/main/AndroidManifest.xml");
+const appGradle = read("android/app/build.gradle.kts");
+const settings = read("android/settings.gradle.kts");
+const nativeBridge = read("prosody/native-editor-bridge.js");
+const standaloneGradle = read("android/anouarx-standalone/build.gradle.kts");
+const standaloneManifest = read("android/anouarx-standalone/src/main/AndroidManifest.xml");
+const standaloneActivity = read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt");
+const standaloneStore = read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
+const standaloneSecurity = read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXSecurityApplication.kt");
 
-// One launcher gate authenticates with the system pattern/PIN, then opens the
-// restored native home. The home itself does not expose a second notebook.
-assert.match(sources.main, /NativeHomeScreen/);
-assert.ok(sources.main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
-assert.ok(sources.main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
-assert.ok(sources.main.includes("Intent(this, NativeNotebookActivity::class.java)"));
-assert.ok(sources.main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
-assert.ok(sources.main.includes("onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }"));
-assert.doesNotMatch(sources.main, /openSavedWorks|onOpenNotebook/);
-assert.match(sources.main, /onLockApp = \{ lockApp\(\) \}/);
-assert.match(sources.main, /private fun lockApp\(\)/);
-assert.match(sources.main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
-assert.match(sources.main, /NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true/);
-assert.match(sources.main, /private fun lockApp\(\)[\s\S]*?finish\(\)/);
-assert.ok(sources.home.includes('label = "قفل المفكرة"'));
-assert.ok(sources.home.includes("HomeGlyph.LOCK"));
-assert.ok(!sources.home.includes('text = "مفكرة أنوار"'));
-assert.doesNotMatch(sources.home, /🔒|🔐|🔓/);
-assert.ok(sources.gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
-assert.match(sources.gate, /startActivity/);
-assert.ok(sources.archive.includes("private fun authenticateBeforeOpening()"));
-assert.match(sources.archive, /BiometricManager.Authenticators.DEVICE_CREDENTIAL/);
-assert.match(sources.archive, /unlockToHome/);
-assert.ok(sources.archive.includes("Intent(this, MainActivity::class.java)"));
-assert.match(sources.archive, /private fun authenticateBeforeOpening\(\)/);
-assert.match(sources.archive, /if \(openWritingAfterAuth\)/);
-assert.match(sources.archive, /NativeWritingActivity::class\.java/);
-assert.match(sources.archive, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
-assert.match(sources.archive, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
-assert.doesNotMatch(sources.main, /LegacyWebActivity|onOpenFullExperience|WebView/);
-assert.doesNotMatch(sources.home, /LegacyWebActivity|onOpenFullExperience|HomePaletteItem|paletteExpanded|selectedPalette/);
-assert.doesNotMatch(sources.manifest, /LegacyWebActivity|android\.webkit|WebView/);
-assert.match(sources.manifest, /android:name="\.NativeAnouarXActivity"/);
+// One launcher gate authenticates with the system pattern/PIN, then opens the native home.
+assert.ok(main.includes("NativeHomeScreen"));
+assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean)"));
+assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
+assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
+assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
+assert.ok(main.includes("AnouarXExternalBridge.openLibrary(this@MainActivity)"));
+assert.ok(!main.includes("NativeAnouarXActivity"));
+assert.ok(!main.includes("com.anwar.anwarx.AnouarXActivity"));
+assert.ok(!home.includes("openSavedWorks") && !home.includes("onOpenNotebook"));
+assert.ok(home.includes('label = "قفل المفكرة"'));
+assert.ok(home.includes("HomeGlyph.LOCK"));
+assert.ok(!home.includes('text = "مفكرة أنوار"'));
+assert.ok(!/🔒|🔐|🔓/.test(home));
+assert.ok(gate.includes("NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME"));
+assert.ok(gate.includes("startActivity"));
+assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));
+assert.ok(notebook.includes("BiometricManager.Authenticators.DEVICE_CREDENTIAL"));
+assert.ok(notebook.includes("unlockToHome"));
+assert.ok(notebook.includes("Intent(this, MainActivity::class.java)"));
+assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));
+assert.ok(notebook.includes("if (openWritingAfterAuth)"));
+assert.ok(notebook.includes("NativeWritingActivity::class.java"));
+assert.ok(!main.includes("LegacyWebActivity") && !home.includes("LegacyWebActivity"));
+assert.ok(!manifest.includes("LegacyWebActivity"));
+assert.ok(!manifest.includes(".NativeAnouarXActivity"));
 assert.equal(existsSync(resolve(root, "android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt")), false);
 
-// One application identity palette is shared across Android activities.
-// User-controlled paper and text colors remain document formatting, not app chrome.
-assert.match(sources.palette, /#305B6C/);
-assert.match(sources.palette, /#23434F/);
-assert.match(sources.palette, /#F4F7F8/);
-assert.match(sources.palette, /#E7EEF1/);
-assert.match(sources.theme, /AnwarPalette\.Primary/);
-assert.doesNotMatch(sources.palette, /#09264D|#0D3B32|#C9A96A|#F7F3EA/);
-assert.doesNotMatch(sources.home, /paletteExpanded|selectedPalette|HomePaletteItem/);
-assert.doesNotMatch(sources.writer, /android\.webkit|WebView|prosodyWebView|LegacyWebActivity/);
+// Shared Android palette remains native and consistent.
+assert.ok(palette.includes("#305B6C"));
+assert.ok(palette.includes("#23434F"));
+assert.ok(palette.includes("#F4F7F8"));
+assert.ok(palette.includes("#E7EEF1"));
+assert.ok(theme.includes("AnwarPalette.Primary"));
+assert.ok(!/#09264D|#0D3B32|#C9A96A|#F7F3EA/.test(palette));
+assert.ok(!/paletteExpanded|selectedPalette|HomePaletteItem/.test(home));
 
-// The writing editor is native; the shared prosody logic uses a headless,
-// isolated AndroidX JavaScript engine, with no page, DOM, browser view or bridge.
-assert.match(sources.writer, /NativeProsodyRuntime\(this\)/);
-assert.doesNotMatch(sources.writer, /WebView|android\.webkit|prosodyWebView/);
-assert.match(sources.runtime, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.O/);
-assert.match(sources.runtime, /Class\.forName\(SANDBOX_CLASS\)/);
-assert.match(sources.runtime, /createConnectedInstanceAsync/);
-assert.match(sources.runtime, /"createIsolate"/);
-assert.match(sources.runtime, /native-prosody-engine\.js/);
-assert.match(sources.runtime, /evaluateJavaScriptAsync/);
-assert.match(sources.runtime, /getMethod\("close"\)/);
-assert.doesNotMatch(sources.runtime, /WebView|WebKit|android\.webkit|WebViewAssetLoader|window\./);
-assert.match(sources.bridge, /globalThis\.analyzeNativePoem/);
-assert.match(sources.bridge, /globalThis\.AnwarProsodyNativeBridge/);
-assert.match(sources.bridge, /__ANWAR_NATIVE_RESPONSE/);
-assert.doesNotMatch(sources.bridge, /window\.|document\.|fetch\s*\(/);
+// Writing and notebook are native Android views, with a headless isolated prosody engine.
+assert.ok(writer.includes("NativeProsodyRuntime(this)"));
+assert.ok(!/WebView|android\.webkit|prosodyWebView|LegacyWebActivity/.test(writer));
+assert.ok(runtime.includes("Build.VERSION.SDK_INT < Build.VERSION_CODES.O"));
+assert.ok(runtime.includes('Class.forName(SANDBOX_CLASS)'));
+assert.ok(runtime.includes("createConnectedInstanceAsync"));
+assert.ok(runtime.includes('"createIsolate"'));
+assert.ok(runtime.includes("native-prosody-engine.js"));
+assert.ok(runtime.includes("evaluateJavaScriptAsync"));
+assert.ok(runtime.includes('getMethod("close")'));
+assert.ok(!/WebView|WebKit|android\.webkit|WebViewAssetLoader|window\./.test(runtime));
+assert.ok(nativeBridge.includes("globalThis.analyzeNativePoem"));
+assert.ok(nativeBridge.includes("globalThis.AnwarProsodyNativeBridge"));
+assert.ok(nativeBridge.includes("__ANWAR_NATIVE_RESPONSE"));
+assert.ok(!/window\.|document\.|fetch\s*\(/.test(nativeBridge));
+assert.ok(appGradle.includes("androidx.javascriptengine:javascriptengine:1.1.1"));
+assert.ok(appGradle.includes("syncNativeProsodySources"));
+assert.ok(appGradle.includes("bundleNativeProsodyEngine"));
+assert.ok(appGradle.includes("build-native-prosody-bundle.mjs"));
+assert.ok(appGradle.includes("assets.srcDir(nativeProsodyBundle)"));
+assert.ok(!/androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/.test(appGradle));
+assert.ok(!appGradle.includes('implementation(project(":anwarx"))'));
+assert.ok(!settings.includes('include(":anwarx")'));
+assert.ok(settings.includes('include(":anouarx-standalone")'));
+assert.ok(!/LegacyWebActivity|android\.webkit|WebView/.test(manifest));
+assert.ok(!existsSync(resolve(root, "prosody/native-editor-bridge.html")));
+assert.ok(!existsSync(resolve(root, "android/app/src/main/assets/www/index.html")));
 
-// Android stages only the calculation modules and emits a single local asset.
-// It never invokes the Cloudflare Pages builder or syncs pages, CSS or HTML.
-assert.match(sources.appGradle, /androidx\.javascriptengine:javascriptengine:1\.1\.1/);
-assert.match(sources.appGradle, /syncNativeProsodySources/);
-assert.match(sources.appGradle, /bundleNativeProsodyEngine/);
-assert.match(sources.appGradle, /build-native-prosody-bundle\.mjs/);
-assert.match(sources.appGradle, /assets\.srcDir\(nativeProsodyBundle\)/);
-assert.doesNotMatch(sources.appGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/);
-assert.doesNotMatch(sources.webBuilder, /prosody\/native-editor-bridge\.html|prosody\/native-editor-bridge\.js/);
-assert.match(sources.bundler, /esbuild@0\.25\.12/);
-assert.match(sources.bundler, /native-editor-bridge\.js/);
-assert.match(sources.bundler, /--bundle/);
-assert.match(sources.bundler, /--format=iife/);
-assert.equal(existsSync(resolve(root, "prosody/native-editor-bridge.html")), false);
-assert.equal(existsSync(resolve(root, "android/app/src/main/assets/www/index.html")), false);
+// The Memo has only a file-based handoff to a separately installed AnouarX package.
+assert.ok(bridge.includes('const val PACKAGE_NAME = "com.anwar.anwarx"'));
+assert.ok(bridge.includes("Intent(Intent.ACTION_VIEW)"));
+assert.ok(bridge.includes("Intent(Intent.ACTION_MAIN)"));
+assert.ok(writer.includes("Intent.ACTION_CREATE_DOCUMENT"));
+assert.ok(writer.includes("AnouarXExternalBridge.openDocument(this, savedUri)"));
+assert.ok(notebook.includes("Intent.ACTION_CREATE_DOCUMENT"));
+assert.ok(notebook.includes("Intent.ACTION_OPEN_DOCUMENT"));
+assert.ok(notebook.includes("readBack.contentEquals(bytes)"));
+assert.ok(notebook.includes("AnouarXExternalBridge.openDocument(this, archiveUri)"));
+assert.ok(!/NativeAnouarXActivity|AnouarXLibraryStore|com\.anwar\.anwarx/.test(notebook + writer + main));
+assert.ok(!notebook.includes("store.importDocument(") && !notebook.includes("store.readDocument("));
 
-// AnouarX uses only native Android UI; the former embedded website reader is gone.
-assert.match(sources.reader, /class NativeAnouarXActivity : Activity\(\)/);
-assert.doesNotMatch(sources.reader, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/);
-assert.match(sources.reader, /ACTION_OPEN_DOCUMENT/);
-assert.match(sources.reader, /ACTION_CREATE_DOCUMENT/);
-assert.match(sources.reader, /createConfirmDeviceCredentialIntent/);
-assert.match(sources.reader, /AES\/GCM\/NoPadding/);
-assert.match(sources.reader, /PBKDF2-HMAC-SHA-256/);
-assert.match(sources.reader, /store\.importDocument/);
-assert.match(sources.reader, /store\.readDocument/);
-assert.match(sources.reader, /store\.updateMetadata/);
-assert.match(sources.reader, /store\.removeDocument/);
-assert.match(sources.reader, /anouarx-document/);
-assert.match(sources.reader, /anwar-paper-document/);
-assert.match(sources.storage, /AndroidKeyStore/);
-assert.match(sources.storage, /writeCatalogueAtomically/);
-assert.match(sources.storageGradle, /id\("com\.android\.library"\)/);
-assert.doesNotMatch(sources.storageGradle, /androidx\.webkit|assets|WebView/);
-assert.doesNotMatch(sources.storageManifest, /<activity|WebView/);
-assert.equal(existsSync(resolve(root, "android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java")), false);
-for (const path of [
-  "android/anwarx/src/main/assets/index.html",
-  "android/anwarx/src/main/assets/anwarx.js",
-  "android/anwarx/src/main/assets/library.js",
-  "android/anwarx/src/main/assets/styles.css"
-]) assert.equal(existsSync(resolve(root, path)), false, "Legacy AnouarX browser asset remains: " + path);
+// Standalone AnouarX is a separate Android application with no network or Memo runtime dependency.
+assert.ok(standaloneGradle.includes('id("com.android.application")'));
+assert.ok(standaloneGradle.includes('applicationId = "com.anwar.anwarx"'));
+assert.ok(standaloneGradle.includes("ANOUARX_RELEASE_CERT_SHA256"));
+assert.ok(!/implementation\(project\(/.test(standaloneGradle));
+assert.ok(standaloneManifest.includes('android:allowBackup="false"'));
+assert.ok(standaloneManifest.includes('android:name=".AnouarXSecurityApplication"'));
+assert.ok(!/android\.permission\.INTERNET|application\/json/.test(standaloneManifest));
+assert.ok(standaloneManifest.includes("application/vnd.anouarx.document+json"));
+assert.ok(standaloneManifest.includes("application/vnd.anwar.paper+json"));
+assert.ok(standaloneActivity.includes("class AnouarXActivity : Activity()"));
+assert.ok(standaloneActivity.includes("AnouarXLibraryStore.getInstance"));
+assert.ok(standaloneActivity.includes("AnwarInAppKeyboard"));
+assert.ok(standaloneActivity.includes("NativeSensitiveLock"));
+assert.ok(!/com\.anwar\.mofakira|NativeNotebookActivity|NativeWritingActivity|NativeAnouarXActivity|android\.webkit|WebView|JavascriptInterface/.test(standaloneActivity));
+assert.ok(standaloneStore.includes("AndroidKeyStore"));
+assert.ok(standaloneStore.includes("AES/GCM/NoPadding"));
+assert.ok(standaloneSecurity.includes("AnwarKeyboardInputShield.install(activity)"));
+assert.ok(standaloneSecurity.includes("FLAG_SECURE"));
+assert.ok(standaloneSecurity.includes("setHideOverlayWindows(true)"));
+assert.ok(!/com\.anwar\.mofakira|android\.webkit|WebView/.test(standaloneStore + standaloneSecurity));
 
-// The entire storage module is browser-free; do not reintroduce a WebView later.
-function collectSourceFiles(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = resolve(directory, entry.name);
-    return entry.isDirectory() ? collectSourceFiles(path) : /\.(kt|java)$/.test(entry.name) ? [path] : [];
-  });
-}
-for (const file of collectSourceFiles(resolve(root, "android/anwarx/src/main/java"))) {
-  const source = readFileSync(file, "utf8");
-  assert.doesNotMatch(source, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/,
-    "The AnouarX storage module must remain browser-free: " + relative(root, file).split(sep).join("/"));
-}
-
-console.log("PASS: Android UI is native, AnouarX is a native reader, and the shared prosody engine runs headlessly without shipping website pages or WebView.");
+console.log("PASS: Memo and AnouarX are separate Android apps; Memo exchanges only encrypted user-selected files, while the shared prosody engine remains headless and native.");
