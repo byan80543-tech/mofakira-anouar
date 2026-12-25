@@ -47,7 +47,7 @@ has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
 has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
 has(main, "finish()");
-lacks(main, /AnouarXExternalBridge|NativeAnouarXActivity|com\\.anwar\\.anwarx/, "Memo does not know or launch the AnouarX package");
+lacks(main, /AnouarXExternalBridge|NativeAnouarXActivity|com\.anwar\.anwarx/, "Memo does not know or launch the AnouarX package");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeNotebookActivity::class.java)");
