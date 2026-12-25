@@ -185,7 +185,7 @@ object Mp3QuranV4Catalog {
             if (status !in 200..299) {
                 throw IOException("MP3Quran v4 returned HTTP $status")
             }
-            val declared = connection.contentLengthLong
+            val declared = connection.contentLength.toLong()
             require(declared < 0L || declared <= MAX_JSON_BYTES) {
                 "MP3Quran v4 response is too large"
             }

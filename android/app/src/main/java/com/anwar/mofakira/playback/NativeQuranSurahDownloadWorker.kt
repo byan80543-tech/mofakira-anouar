@@ -168,7 +168,7 @@ class NativeQuranSurahDownloadWorker(
                     throw IllegalArgumentException("Audio server returned HTTP $status")
                 }
 
-                val declared = connection.contentLengthLong
+                val declared = connection.contentLength.toLong()
                 if (declared > MAX_TRACK_BYTES ||
                     (expectedBytes != null && declared > 0L && declared != expectedBytes)
                 ) throw IOException("Audio file size does not match MP3Quran metadata")
