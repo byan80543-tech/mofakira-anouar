@@ -51,7 +51,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
@@ -474,6 +473,7 @@ private fun HomeSearchField(
 ) {
     val focusManager = LocalFocusManager.current
     val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
     var keyboardVisible by rememberSaveable { mutableStateOf(false) }
     var englishKeyboard by rememberSaveable { mutableStateOf(false) }
     var numericKeyboard by rememberSaveable { mutableStateOf(false) }
@@ -499,7 +499,7 @@ private fun HomeSearchField(
         val start = fieldValue.selection.min.coerceIn(0, text.length)
         val end = fieldValue.selection.max.coerceIn(start, text.length)
         val copied = if (start == end) text else text.substring(start, end)
-        if (copied.isNotEmpty()) clipboardManager.setText(AnnotatedString(copied))
+        if (copied.isNotEmpty()) AnwarClipboardGuard.copy(context, copied)
     }
 
     fun pasteClipboard() {

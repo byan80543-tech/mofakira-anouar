@@ -1,8 +1,10 @@
 package com.anwar.mofakira
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,6 +32,34 @@ class AnwarClipboardGuardInstrumentedTest {
 
             assertNull("The app-owned clipboard item should expire.", clipboard.primaryClip)
         } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
+    fun copiedTextHidesSystemPreviewOnAndroid13Plus() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            lateinit var clipboard: ClipboardManager
+            scenario.onActivity { activity ->
+                clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                AnwarClipboardGuard.copy(activity, "نص سري", clearAfterMs = 30_000L)
+            }
+
+            assertEquals(
+                true,
+                clipboard.primaryClipDescription?.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE)
+            )
+        } finally {
+            scenario.onActivity { activity ->
+                val manager = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    manager.clearPrimaryClip()
+                } else {
+                    manager.setPrimaryClip(ClipData.newPlainText("", ""))
+                }
+            }
             scenario.close()
         }
     }
