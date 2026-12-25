@@ -528,7 +528,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 passwordBytes.size <= 512
             passwordBytes.fill(0)
             if (!validPassword) {
-                password.fill('\\u0000')
+                password.fill('\u0000')
                 Toast.makeText(
                     this,
                     "استخدم عبارة مرور من 12 إلى 128 محرفاً، وبحد أقصى 512 بايت، حتى يفتح AnouarX الأرشيف لاحقاً.",
@@ -540,13 +540,13 @@ class NativeNotebookActivity : FragmentActivity() {
             val writingSnapshot = try {
                 NativeWritingStore.exportSnapshot(this)
             } catch (error: Exception) {
-                password.fill('\\u0000')
+                password.fill('\u0000')
                 Toast.makeText(this, error.message ?: "تعذّر قراءة مسودة المحرر؛ لم نبدأ الإخلاء.", Toast.LENGTH_LONG).show()
                 return@askPassphrase
             }
             val noteModels = notes.toList()
             val passwordForWorker = password.copyOf()
-            password.fill('\\u0000')
+            password.fill('\u0000')
             Toast.makeText(this, "يجري إنشاء الأرشيف المشفر والتحقق من جميع الأعمال…", Toast.LENGTH_SHORT).show()
             Thread {
                 var archiveBytes: ByteArray? = null
@@ -604,7 +604,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     }
                 } finally {
                     archiveBytes?.fill(0)
-                    passwordForWorker.fill('\\u0000')
+                    passwordForWorker.fill('\u0000')
                 }
             }.start()
         }
