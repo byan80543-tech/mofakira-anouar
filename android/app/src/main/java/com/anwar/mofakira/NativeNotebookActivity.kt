@@ -622,7 +622,7 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun buildSafeAnouarXDocument(
-        password: String,
+        password: CharArray,
         notebookSnapshot: String,
         writingDraftSnapshot: String?,
         noteModels: List<Note>
@@ -689,13 +689,14 @@ class NativeNotebookActivity : FragmentActivity() {
                 val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
                 val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
                 val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
+                val aad = portableAad(PORTABLE_FORMAT, saltText)
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(
                     Cipher.ENCRYPT_MODE,
                     derivePortableKey(password, salt),
                     GCMParameterSpec(128, iv)
                 )
-                cipher.updateAAD(portableAad(PORTABLE_FORMAT, saltText))
+                cipher.updateAAD(aad)
                 val ciphertext = cipher.doFinal(plaintext)
                 try {
                     val envelope = JSONObject()
@@ -725,6 +726,7 @@ class NativeNotebookActivity : FragmentActivity() {
                     ciphertext.fill(0)
                     salt.fill(0)
                     iv.fill(0)
+                    aad.fill(0)
                 }
             } finally {
                 plaintext.fill(0)
@@ -736,7 +738,7 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun decryptSafeAnouarXArchive(
-        password: String,
+        password: CharArray,
         wrapper: JSONObject
     ): VerifiedNativeArchive {
         require(wrapper.optString("format") == "anouarx-document" &&
@@ -756,22 +758,25 @@ class NativeNotebookActivity : FragmentActivity() {
         val salt = Base64.decode(saltText, Base64.DEFAULT)
         val iv = Base64.decode(envelope.optString("iv"), Base64.DEFAULT)
         val ciphertext = Base64.decode(envelope.optString("ciphertext"), Base64.DEFAULT)
-        require(salt.size == 16 && iv.size == 12 &&
-            ciphertext.size in 16..(MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES + 16)
-        ) { "بنية أرشيف AnouarX غير مكتملة أو تجاوزت الحد الآمن." }
+        var aad: ByteArray? = null
         val plaintext = try {
+            require(salt.size == 16 && iv.size == 12 &&
+                ciphertext.size in 16..(MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES + 16)
+            ) { "بنية أرشيف AnouarX غير مكتملة أو تجاوزت الحد الآمن." }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(
                 Cipher.DECRYPT_MODE,
                 derivePortableKey(password, salt),
                 GCMParameterSpec(128, iv)
             )
-            cipher.updateAAD(portableAad(PORTABLE_FORMAT, saltText))
+            aad = portableAad(PORTABLE_FORMAT, saltText)
+            cipher.updateAAD(aad)
             cipher.doFinal(ciphertext)
         } finally {
             salt.fill(0)
             iv.fill(0)
             ciphertext.fill(0)
+            aad?.fill(0)
         }
         try {
             require(plaintext.size <= MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES) {
