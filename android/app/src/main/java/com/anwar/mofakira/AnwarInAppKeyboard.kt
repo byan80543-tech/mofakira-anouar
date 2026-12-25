@@ -2,12 +2,17 @@ package com.anwar.mofakira
 
 import android.app.Activity
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
+import android.text.TextWatcher
+import android.text.Editable
+import android.text.method.PasswordTransformationMethod
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -15,8 +20,11 @@ import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.PopupWindow
 import android.widget.TextView
+import java.util.ArrayDeque
+import java.util.WeakHashMap
 
 /**
  * One local-only keyboard shared by the native writing, notebook and adhkar
@@ -59,6 +67,14 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var activePanel: View? = null
     private var panelSeal: String? = null
     private var panelMonitor: Pair<ViewTreeObserver, ViewTreeObserver.OnGlobalLayoutListener>? = null
+    private var toolsExpanded = false
+    private val editHistories = WeakHashMap<EditText, AnwarKeyboardEditHistory>()
+
+    /** Read-only instrumentation hooks; no text or key history is exposed. */
+    internal val panelForInstrumentation: View?
+        get() = activePanel
+    internal val toolsExpandedForInstrumentation: Boolean
+        get() = toolsExpanded
 
     /** Read-only state exposed for deterministic native instrumentation tests. */
     internal val isPanelShowing: Boolean
@@ -145,6 +161,10 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     fun dispose() {
         dismiss()
+        editHistories.forEach { (field, history) ->
+            field.removeTextChangedListener(history.watcher)
+        }
+        editHistories.clear()
         attached.clear()
     }
 
@@ -156,6 +176,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             failClosed(field)
             return
         }
+        bindTextHistory(field)
         activeField = field
         numeric = (field.inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER
         english = (field.inputType and InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_URI
@@ -239,10 +260,15 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             numeric = !numeric
             refresh(field)
         }, weighted(0.72f))
+        controls.addView(key(field, if (toolsExpanded) "إغلاق" else "أدوات") {
+            toolsExpanded = !toolsExpanded
+            refresh(field)
+        }, weighted(0.86f))
         controls.addView(key(field, "إخفاء") {
             hide()
         }, weighted(0.72f))
         panel.addView(controls, rowParams())
+        if (toolsExpanded) panel.addView(buildQuickTools(field), rowParams())
 
         if (!numeric && !english) {
             AnwarKeyboardLayout.arabicDiacritics.chunked(5).forEach { marks ->
@@ -282,6 +308,153 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         }, weighted(0.72f))
         panel.addView(actions, rowParams())
         return panel
+    }
+
+    /**
+     * A compact, horizontally scrollable command strip. Every command is a
+     * normal sealed Anwar key, so the same signer, field, panel and touch checks
+     * apply before it can edit text.
+     */
+    private fun buildQuickTools(field: EditText): View {
+        val secure = isSecureField(field)
+        val row = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        fun addTool(label: String, action: () -> Unit) {
+            val button = key(field, label, action = action).apply {
+                minWidth = dp(52)
+                contentDescription = label
+            }
+            row.addView(
+                button,
+                LinearLayout.LayoutParams(dp(60), dp(42)).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+            )
+        }
+
+        if (!secure && editHistories.containsKey(field)) {
+            addTool("تراجع") { editHistories[field]?.undo() }
+            addTool("إعادة") { editHistories[field]?.redo() }
+        }
+        addTool("تحديد") { selectAll(field) }
+        if (!secure) {
+            addTool("نسخ") { copySelection(field) }
+            addTool("قص") { cutSelection(field) }
+            addTool("لصق") { pasteClipboard(field) }
+        }
+        addTool("←") { moveCursor(field, -1) }
+        addTool("→") { moveCursor(field, 1) }
+
+        if (!numeric && (field.inputType and InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_NUMBER) {
+            addTool("،") { insert(field, "،") }
+            addTool("؛") { insert(field, "؛") }
+            addTool("؟") { insert(field, "؟") }
+            addTool("…") { insert(field, "…") }
+            addTool("«»") { insertPair(field, "«", "»") }
+            addTool("ـ") { insert(field, "ـ") }
+        }
+
+        return HorizontalScrollView(activity).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            filterTouchesWhenObscured = true
+            addView(
+                row,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+    }
+
+    private fun bindTextHistory(field: EditText) {
+        if (isSecureField(field) || editHistories.containsKey(field) ||
+            (field.text?.length ?: 0) > 64_000
+        ) return
+        val history = AnwarKeyboardEditHistory(field)
+        editHistories[field] = history
+        field.addTextChangedListener(history.watcher)
+    }
+
+    private fun isSecureField(field: EditText): Boolean {
+        if (field.transformationMethod is PasswordTransformationMethod) return true
+        val inputClass = field.inputType and InputType.TYPE_MASK_CLASS
+        val variation = field.inputType and InputType.TYPE_MASK_VARIATION
+        return when (inputClass) {
+            InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            InputType.TYPE_CLASS_NUMBER ->
+                variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+    }
+
+    private fun selectAll(field: EditText) {
+        val length = field.text?.length ?: return
+        field.setSelection(0, length)
+    }
+
+    private fun copySelection(field: EditText) {
+        if (isSecureField(field)) return
+        val editable = field.text ?: return
+        val (start, end) = selectionBounds(field, editable.length)
+        if (start == end) return
+        val selected = editable.subSequence(start, end).toString()
+        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText("نص من مفكرة أنوار", selected))
+    }
+
+    private fun cutSelection(field: EditText) {
+        if (isSecureField(field)) return
+        val editable = field.text ?: return
+        val (start, end) = selectionBounds(field, editable.length)
+        if (start == end) return
+        copySelection(field)
+        editable.delete(start, end)
+        field.setSelection(start.coerceAtMost(editable.length))
+    }
+
+    private fun pasteClipboard(field: EditText) {
+        if (isSecureField(field)) return
+        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        val clip = clipboard.primaryClip ?: return
+        if (clip.itemCount == 0) return
+        val pasted = runCatching {
+            clip.getItemAt(0).coerceToText(activity)?.toString()
+        }.getOrNull() ?: return
+        if (pasted.isEmpty() || pasted.length > 50_000) return
+        insert(field, pasted)
+    }
+
+    private fun moveCursor(field: EditText, direction: Int) {
+        val editable = field.text ?: return
+        val length = editable.length
+        val rawStart = field.selectionStart.takeIf { it >= 0 } ?: length
+        val rawEnd = field.selectionEnd.takeIf { it >= 0 } ?: rawStart
+        val cursor = if (rawStart != rawEnd) {
+            if (direction < 0) minOf(rawStart, rawEnd) else maxOf(rawStart, rawEnd)
+        } else rawStart.coerceIn(0, length)
+        val next = when {
+            direction < 0 && cursor > 0 -> Character.offsetByCodePoints(editable, cursor, -1)
+            direction > 0 && cursor < length -> Character.offsetByCodePoints(editable, cursor, 1)
+            else -> cursor
+        }
+        field.setSelection(next.coerceIn(0, length))
+    }
+
+    private fun insertPair(field: EditText, opening: String, closing: String) {
+        val editable = field.text ?: return
+        val (start, end) = selectionBounds(field, editable.length)
+        editable.replace(start, end, opening + closing)
+        field.setSelection((start + opening.length).coerceIn(0, editable.length))
+        field.requestFocus()
     }
 
     private fun keyRow(
@@ -457,6 +630,99 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         (value * activity.resources.displayMetrics.density + 0.5f).toInt()
 }
 
+
+/**
+ * Bounded, in-memory editing history. It stores only ordinary text fields,
+ * never password inputs, and never writes snapshots to disk or diagnostics.
+ */
+private class AnwarKeyboardEditHistory(private val field: EditText) {
+    private data class Snapshot(
+        val text: String,
+        val selectionStart: Int,
+        val selectionEnd: Int
+    )
+
+    private val undoStack = ArrayDeque<Snapshot>()
+    private val redoStack = ArrayDeque<Snapshot>()
+    private var restoring = false
+    private var pendingBefore: Snapshot? = null
+    private var lastSnapshot = capture()
+
+    val watcher = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
+            if (!restoring) pendingBefore = capture()
+        }
+
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
+        override fun afterTextChanged(s: Editable?) {
+            if (restoring) return
+            val before = pendingBefore ?: lastSnapshot
+            val after = capture()
+            if (before.text != after.text) {
+                if (before.text.length <= MAX_SNAPSHOT_CHARS &&
+                    after.text.length <= MAX_SNAPSHOT_CHARS
+                ) {
+                    addBounded(undoStack, before)
+                    redoStack.clear()
+                } else {
+                    undoStack.clear()
+                    redoStack.clear()
+                }
+            }
+            lastSnapshot = after
+            pendingBefore = null
+        }
+    }
+
+    fun undo(): Boolean {
+        if (undoStack.isEmpty()) return false
+        addBounded(redoStack, capture())
+        restore(undoStack.removeLast())
+        return true
+    }
+
+    fun redo(): Boolean {
+        if (redoStack.isEmpty()) return false
+        addBounded(undoStack, capture())
+        restore(redoStack.removeLast())
+        return true
+    }
+
+    private fun capture(): Snapshot {
+        val text = field.text?.toString().orEmpty()
+        val (start, end) = normalizedAnwarSelectionBounds(
+            field.selectionStart,
+            field.selectionEnd,
+            text.length
+        )
+        return Snapshot(text, start, end)
+    }
+
+    private fun restore(snapshot: Snapshot) {
+        restoring = true
+        try {
+            field.setText(snapshot.text)
+            val start = snapshot.selectionStart.coerceIn(0, field.text.length)
+            val end = snapshot.selectionEnd.coerceIn(0, field.text.length)
+            field.setSelection(minOf(start, end), maxOf(start, end))
+        } finally {
+            restoring = false
+        }
+        lastSnapshot = capture()
+        pendingBefore = null
+    }
+
+    private fun addBounded(stack: ArrayDeque<Snapshot>, snapshot: Snapshot) {
+        stack.addLast(snapshot)
+        while (stack.size > MAX_HISTORY_STEPS) stack.removeFirst()
+    }
+
+    private companion object {
+        const val MAX_HISTORY_STEPS = 16
+        const val MAX_SNAPSHOT_CHARS = 64_000
+    }
+}
 
 /** Compact native keyboard glyph used by the editor and adhkar toolbars. */
 internal class AnwarKeyboardGlyphView(

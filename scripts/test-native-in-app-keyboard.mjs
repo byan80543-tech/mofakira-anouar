@@ -5,7 +5,7 @@ const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [
   keyboard, lockedField, securityApp, writer, notebook, adhkar,
   audio, prayer, tasbih, anouarx, home, manifest, gradle, defense,
-  defenseUnitTest, defenseInstrumentedTest
+  defenseUnitTest, defenseInstrumentedTest, smartToolsInstrumentedTest
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarInAppKeyboard.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt"),
@@ -22,7 +22,8 @@ const [
   read("android/app/build.gradle.kts"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarKeyboardDefense.kt"),
   read("android/app/src/test/java/com/anwar/mofakira/AnwarKeyboardDefenseTest.kt"),
-  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardDefenseInstrumentedTest.kt")
+  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardDefenseInstrumentedTest.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt")
 ]);
 
 // Local keyboard behavior and Arabic layout.
@@ -71,6 +72,15 @@ assert.match(keyboard, /fun attachManually\(vararg fields: EditText\)/);
 assert.match(keyboard, /fun showFor\(field: EditText\)/);
 assert.match(keyboard, /fun showForActiveField\(\): Boolean/);
 assert.match(keyboard, /Character\.offsetByCodePoints/);
+assert.match(keyboard, /private fun buildQuickTools/);
+assert.match(keyboard, /private fun bindTextHistory/);
+assert.match(keyboard, /PasswordTransformationMethod/);
+assert.match(keyboard, /private fun copySelection/);
+assert.match(keyboard, /private fun pasteClipboard/);
+assert.match(keyboard, /MAX_HISTORY_STEPS = 16/);
+assert.match(keyboard, /MAX_SNAPSHOT_CHARS = 64_000/);
+assert.match(smartToolsInstrumentedTest, /quickEditToolsProvideUndoRedoAndClipboard/);
+assert.match(smartToolsInstrumentedTest, /passwordFieldsNeverExposeClipboardOrHistoryTools/);
 assert.match(keyboard, /editable\.replace\(start, end, value\)/);
 assert.match(keyboard, /editable\.delete\(previous, start\)/);
 assert.match(keyboard, /isOutsideTouchable = true/);
@@ -167,7 +177,7 @@ assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /create\("release"\)/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
-assert.match(gradle, /versionCode = 41/);
-assert.match(gradle, /versionName = "0\.10\.22"/);
+assert.match(gradle, /versionCode = 42/);
+assert.match(gradle, /versionName = "0\.10\.23"/);
 
 console.log("PASS: Golden Android rejects external IME and hardware keyboard text across native screens while retaining the local Anwar keyboard.");
