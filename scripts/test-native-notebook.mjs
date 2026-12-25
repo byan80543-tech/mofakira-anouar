@@ -33,7 +33,7 @@ assert.match(nativeHome, /HomeServiceItem\("مكتبة أنوار الأصلية
 assert.match(nativeHome, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
 assert.match(nativeHome, /صفحة كتابة جديدة/);
 assert.match(nativeHome, /HomeDrawerRow/);
-assert.match(nativeHome, /HomeGlyph\.MENU/);
+assert.ok(nativeHome.includes("HomeGlyph.MENU"));
 assert.match(nativeHome, /كتاباتي المحفوظة/);
 assert.doesNotMatch(activity, /val serviceRow = LinearLayout\(this\)|streakLabel|اكتب اليوم لتبدأ سلسلتك/);
 assert.match(activity, /gravity = Gravity\.TOP or Gravity\.START/);
@@ -57,7 +57,7 @@ assert.ok(nativeHome.includes("HomeGlyph.LOCK"));
 assert.ok(!nativeHome.includes('text = "مفكرة أنوار"'));
 assert.doesNotMatch(nativeHome, /🔒|🔐|🔓/);
 assert.match(nativeHome, /HomeDrawerRow/);
-assert.match(nativeHome, /HomeGlyph\\.MENU/);
+assert.ok(nativeHome.includes("HomeGlyph.MENU"));
 assert.doesNotMatch(nativeHome, /HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
