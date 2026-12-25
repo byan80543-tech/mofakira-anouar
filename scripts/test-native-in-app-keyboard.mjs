@@ -95,6 +95,9 @@ assert.match(clipboardGuard, /primaryClipDescription\?\.label\?\.toString\(\) !=
 assert.match(clipboardGuard, /EXTRA_IS_SENSITIVE/);
 assert.match(clipboardGuardTest, /copiedTextIsClearedAfterItsRetentionWindow/);
 assert.match(clipboardGuardTest, /delayedCleanupDoesNotEraseNewerClipboardContent/);
+assert.match(clipboardGuardTest, /copiedTextHidesSystemPreviewOnAndroid13Plus/);
+assert.match(home, /AnwarClipboardGuard\.copy\(context, copied\)/);
+assert.doesNotMatch(home, /clipboardManager\.setText\(/);
 assert.match(privateStore, /plaintext\.fill\(0\)/);
 assert.match(privateStore, /ciphertext\.fill\(0\)/);
 assert.match(privateStore, /iv\.fill\(0\)/);
