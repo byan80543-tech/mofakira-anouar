@@ -948,17 +948,22 @@ class NativeNotebookActivity : FragmentActivity() {
         expectedNotebookSnapshot: String,
         expectedWritingDraftSnapshot: String?
     ) {
-        if (!authenticated || !notebookOpened || !storageAvailable) return
+        if (!authenticated || !notebookOpened || !storageAvailable) {
+            clearPendingAnouarXTransfer()
+            return
+        }
         val currentNotebookSnapshot = String(encodeNotes(), StandardCharsets.UTF_8)
         val currentWritingSnapshot = try {
             NativeWritingStore.exportSnapshot(this)
         } catch (error: Exception) {
+            clearPendingAnouarXTransfer()
             Toast.makeText(this, error.message ?: "تعذّر مراجعة مسودة المحرر قبل الإخلاء.", Toast.LENGTH_LONG).show()
             return
         }
         if (currentNotebookSnapshot != expectedNotebookSnapshot ||
             currentWritingSnapshot != expectedWritingDraftSnapshot
         ) {
+            clearPendingAnouarXTransfer()
             Toast.makeText(
                 this,
                 "تغيّرت الأعمال بعد إعداد الأرشيف؛ أوقفنا الإخلاء وأبقينا جميع النسخ المحلية.",
@@ -976,6 +981,7 @@ class NativeNotebookActivity : FragmentActivity() {
             if (writingDraftRemoved && expectedWritingDraftSnapshot != null) {
                 runCatching { NativeWritingStore.restoreSnapshot(this, expectedWritingDraftSnapshot) }
             }
+            clearPendingAnouarXTransfer()
             Toast.makeText(
                 this,
                 (error.message ?: "تعذّر إكمال إزالة النسخ المحلية.") +
