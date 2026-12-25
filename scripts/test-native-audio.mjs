@@ -97,7 +97,7 @@ assert.match(catalog, /total <= MAX_CATALOG_BYTES/);
 assert.match(catalog, /fun isAllowedMediaUrl/);
 assert.match(service, /onAddMediaItems/);
 assert.match(service, /Futures\.immediateFuture/);
-assert.match(service, /NativeMediaCatalog\.isAllowedMediaUrl/);
+assert.match(service, /OfflineQuranPlaybackPolicy\.isAllowed/);
 
 assert.match(service, /ApprovedRedirectHttpDataSource\.Factory\(\)/,
   'the shared playback service constructs the guarded HTTP source');
