@@ -2,92 +2,87 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const appManifest = read("../android/app/src/main/AndroidManifest.xml");
-const moduleManifest = read("../android/anwarx/src/main/AndroidManifest.xml");
-const appGradle = read("../android/app/build.gradle.kts");
-const moduleGradle = read("../android/anwarx/build.gradle.kts");
-const nativeReader = read("../android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt");
+const memoManifest = read("../android/app/src/main/AndroidManifest.xml");
+const memoGradle = read("../android/app/build.gradle.kts");
+const standaloneManifest = read("../android/anouarx-standalone/src/main/AndroidManifest.xml");
+const standaloneGradle = read("../android/anouarx-standalone/build.gradle.kts");
+const standaloneActivity = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt");
+const standaloneStore = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const nativeWriting = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const nativeNotebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const bridge = read("../android/app/src/main/java/com/anwar/mofakira/AnouarXExternalBridge.kt");
 const palette = read("../android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt");
-const libraryStore = read("../android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const cryptoSource = read("../vault-crypto.js");
 
-const oldReaderPath = new URL("../android/anwarx/src/main/java/com/anwar/anwarx/MainActivity.java", import.meta.url);
-const oldWebAssets = [
-  "../android/anwarx/src/main/assets/index.html",
-  "../android/anwarx/src/main/assets/anwarx.js",
-  "../android/anwarx/src/main/assets/library.js",
-  "../android/anwarx/src/main/assets/styles.css"
-];
-assert.ok(!existsSync(oldReaderPath), "the previous WebView-based AnouarX Activity must be removed");
-for (const path of oldWebAssets) {
-  assert.ok(!existsSync(new URL(path, import.meta.url)), "legacy reader web asset remains: " + path);
-}
+assert.ok(!memoGradle.includes('implementation(project(":anwarx"))'));
+assert.ok(!memoManifest.includes(".NativeAnouarXActivity"));
+assert.ok(!memoManifest.includes('android:mimeType="application/json"'));
+assert.ok(!nativeWriting.includes("AnouarXLibraryStore"));
+assert.ok(!nativeWriting.includes("NativeAnouarXActivity"));
+assert.ok(!nativeNotebook.includes("AnouarXLibraryStore"));
+assert.ok(!nativeNotebook.includes("NativeAnouarXActivity"));
+assert.ok(nativeWriting.includes("Intent.ACTION_CREATE_DOCUMENT"));
+assert.ok(nativeWriting.includes("readBack.contentEquals(bytes)"));
+assert.ok(nativeNotebook.includes("Intent.ACTION_CREATE_DOCUMENT"));
+assert.ok(nativeNotebook.includes("Intent.ACTION_OPEN_DOCUMENT"));
+assert.ok(nativeNotebook.includes("readBack.contentEquals(bytes)"));
+assert.ok(bridge.includes('PACKAGE_NAME = "com.anwar.anwarx"'));
+assert.ok(bridge.includes("Intent.ACTION_VIEW"));
 
-assert.match(appGradle, /implementation\(project\(":anwarx"\)\)/);
-assert.match(moduleGradle, /id\("com\.android\.library"\)/);
-assert.doesNotMatch(moduleGradle, /androidx\.webkit|syncAnouarXCrypto|src\/main\/assets/,
-  "the AnouarX storage module must not bundle a browser runtime or web assets");
-assert.doesNotMatch(moduleManifest, /<activity|WebView|android\.intent\.action\.MAIN/);
-assert.match(appManifest, /android:name="\.NativeAnouarXActivity"/);
-assert.match(appManifest, /android:exported="true"/);
-assert.match(appManifest, /application\/vnd\.anouarx\.document\+json/);
-assert.match(appManifest, /application\/vnd\.anwar\.paper\+json/);
-assert.match(appManifest, /android:mimeType="application\/json"/);
-assert.match(appManifest, /android:allowBackup="false"/);
+assert.ok(standaloneGradle.includes('id("com.android.application")'));
+assert.ok(standaloneGradle.includes('applicationId = "com.anwar.anwarx"'));
+assert.ok(standaloneGradle.includes("ANOUARX_RELEASE_CERT_SHA256"));
+assert.ok(!standaloneGradle.includes('implementation(project('));
+assert.ok(standaloneManifest.includes('android:allowBackup="false"'));
+assert.ok(standaloneManifest.includes("android:usesCleartextTraffic=\\"false\\""));
+assert.ok(!/android\.permission\.INTERNET|application\/json/.test(standaloneManifest));
+assert.ok(standaloneManifest.includes("application/vnd.anouarx.document+json"));
+assert.ok(standaloneManifest.includes("application/vnd.anwar.paper+json"));
 
-assert.match(nativeReader, /class NativeAnouarXActivity : Activity\(\)/);
-assert.doesNotMatch(nativeReader, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/);
-assert.match(nativeReader, /createConfirmDeviceCredentialIntent/);
-assert.match(nativeReader, /FLAG_SECURE/);
-assert.match(nativeReader, /ACTION_OPEN_DOCUMENT/);
-assert.match(nativeReader, /ACTION_CREATE_DOCUMENT/);
-assert.match(nativeReader, /store\.importDocument\(/);
-assert.match(nativeReader, /store\.readDocument\(/);
-assert.match(nativeReader, /store\.updateMetadata\(/);
-assert.match(nativeReader, /store\.removeDocument\(/);
-assert.match(nativeReader, /PBKDF2-HMAC-SHA-256/);
-assert.match(nativeReader, /HmacSHA256/);
-assert.match(nativeReader, /AES\/GCM\/NoPadding/);
-assert.match(nativeReader, /GCMParameterSpec\(128, iv\)/);
-assert.match(nativeReader, /aes\.updateAAD\(aad\)/);
-assert.match(nativeReader, /KDF_ITERATIONS = 600_000/);
-assert.match(nativeReader, /"anwar-vault"/);
-assert.match(nativeReader, /"AES-256-GCM"/);
-assert.match(nativeReader, /"anouarx-document"/);
-assert.match(nativeReader, /"anwar-paper-document"/);
-assert.match(nativeReader, /"anouarx-document-content"/);
-assert.match(nativeReader, /"anwar-paper-content"/);
-assert.match(nativeReader, /NativePrintAdapter/);
-assert.match(nativeReader, /PrintManager/);
-assert.match(nativeReader, /HtmlCompat\.fromHtml/);
-assert.match(nativeReader, /normalize\(openedText\)/);
-assert.match(nativeReader, /bookmark_/);
+assert.match(standaloneActivity, /class AnouarXActivity : Activity\(\)/);
+assert.doesNotMatch(standaloneActivity, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/);
+assert.match(standaloneActivity, /createConfirmDeviceCredentialIntent/);
+assert.match(standaloneActivity, /FLAG_SECURE/);
+assert.match(standaloneActivity, /ACTION_OPEN_DOCUMENT/);
+assert.match(standaloneActivity, /ACTION_CREATE_DOCUMENT/);
+assert.match(standaloneActivity, /store\.importDocument\(/);
+assert.match(standaloneActivity, /store\.readDocument\(/);
+assert.match(standaloneActivity, /store\.updateMetadata\(/);
+assert.match(standaloneActivity, /store\.removeDocument\(/);
+assert.match(standaloneActivity, /PBKDF2-HMAC-SHA-256/);
+assert.match(standaloneActivity, /HmacSHA256/);
+assert.match(standaloneActivity, /AES\/GCM\/NoPadding/);
+assert.match(standaloneActivity, /GCMParameterSpec\(128, iv\)/);
+assert.match(standaloneActivity, /aes\.updateAAD\(aad\)/);
+assert.match(standaloneActivity, /KDF_ITERATIONS = 600_000/);
+assert.match(standaloneActivity, /"anwar-vault"/);
+assert.match(standaloneActivity, /"AES-256-GCM"/);
+assert.match(standaloneActivity, /"anouarx-document"/);
+assert.match(standaloneActivity, /"anwar-paper-document"/);
+assert.match(standaloneActivity, /"anouarx-document-content"/);
+assert.match(standaloneActivity, /"anwar-paper-content"/);
+assert.match(standaloneActivity, /PrintManager/);
+assert.match(standaloneActivity, /HtmlCompat\.fromHtml/);
+assert.match(standaloneActivity, /normalize\(openedText\)/);
+assert.match(standaloneActivity, /bookmark_/);
 
-assert.doesNotMatch(nativeWriting, /AnouarXReaderActivity|com\.anwar\.anwarx\.MainActivity/);
-assert.match(nativeWriting, /NativeAnouarXActivity::class\.java/);
-assert.match(nativeWriting, /NativeAnouarXActivity\.EXTRA_OPEN_LIBRARY_ITEM_ID/);
-assert.doesNotMatch(nativeNotebook, /AnouarXReaderActivity|com\.anwar\.anwarx\.MainActivity/);
-assert.match(nativeNotebook, /NativeAnouarXActivity::class\.java/);
-
-assert.match(libraryStore, /AndroidKeyStore/);
-assert.match(libraryStore, /AES\/GCM\/NoPadding/);
-assert.match(libraryStore, /GCMParameterSpec/);
-assert.match(libraryStore, /CATALOG_AAD/);
-assert.match(libraryStore, /writeCatalogueAtomically/);
-assert.match(libraryStore, /SHA-256/);
-assert.match(libraryStore, /MAX_LIBRARY_BYTES/);
-assert.match(libraryStore, /MAX_ITEMS/);
-assert.match(libraryStore, /sha256\(bytes\)/);
-assert.match(libraryStore, /public synchronized JSONObject getIndex/);
-assert.match(libraryStore, /public synchronized byte\[\] readDocument/);
-assert.match(libraryStore, /public synchronized JSONObject updateMetadata/);
-assert.match(libraryStore, /public synchronized JSONObject updatePreview/);
-assert.match(libraryStore, /public synchronized JSONObject removeDocument/);
-assert.match(libraryStore, /public synchronized String getExportFileName/);
-assert.match(libraryStore, /public synchronized JSONObject importDocument/);
-assert.doesNotMatch(libraryStore, /getExternalStorageDirectory|Environment\.getExternalStorage|WRITE_EXTERNAL_STORAGE/);
+assert.match(standaloneStore, /AndroidKeyStore/);
+assert.match(standaloneStore, /AES\/GCM\/NoPadding/);
+assert.match(standaloneStore, /GCMParameterSpec/);
+assert.match(standaloneStore, /CATALOG_AAD/);
+assert.match(standaloneStore, /writeCatalogueAtomically/);
+assert.match(standaloneStore, /SHA-256/);
+assert.match(standaloneStore, /MAX_LIBRARY_BYTES/);
+assert.match(standaloneStore, /MAX_ITEMS/);
+assert.match(standaloneStore, /sha256\(bytes\)/);
+assert.match(standaloneStore, /public synchronized JSONObject getIndex/);
+assert.match(standaloneStore, /public synchronized byte\[\] readDocument/);
+assert.match(standaloneStore, /public synchronized JSONObject updateMetadata/);
+assert.match(standaloneStore, /public synchronized JSONObject updatePreview/);
+assert.match(standaloneStore, /public synchronized JSONObject removeDocument/);
+assert.match(standaloneStore, /public synchronized String getExportFileName/);
+assert.match(standaloneStore, /public synchronized JSONObject importDocument/);
+assert.doesNotMatch(standaloneStore, /getExternalStorageDirectory|Environment\.getExternalStorage|WRITE_EXTERNAL_STORAGE/);
 
 assert.match(palette, /#305B6C/);
 assert.match(palette, /#23434F/);
@@ -99,22 +94,25 @@ assert.doesNotMatch(palette, /#09264D|#0D3B32|#C9A96A|#F7F3EA/,
 assert.match(cryptoSource, /PBKDF2-HMAC-SHA-256/);
 assert.match(cryptoSource, /AES-256-GCM/);
 assert.match(cryptoSource, /600000/);
-assert.match(nativeReader, /KDF_ITERATIONS = 600_000/,
-  "the native reader must use the current shared document KDF iteration count");
+assert.match(standaloneActivity, /KDF_ITERATIONS = 600_000/,
+  "standalone AnouarX must use the current shared document KDF iteration count");
 
-const moduleJavaRoot = new URL("../android/anwarx/src/main/java/", import.meta.url);
+const standaloneJavaRoot = new URL("../android/anouarx-standalone/src/main/java/", import.meta.url);
 function collectFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = new URL(entry.name + (entry.isDirectory() ? "/" : ""), "file://" + directory + "/");
     return entry.isDirectory() ? collectFiles(path.pathname) : [path.pathname];
   });
 }
-const moduleFiles = collectFiles(new URL("../android/anwarx/src/main/java/", import.meta.url).pathname);
-for (const file of moduleFiles) {
+const standaloneFiles = collectFiles(standaloneJavaRoot.pathname);
+for (const file of standaloneFiles) {
   if (!file.endsWith(".java") && !file.endsWith(".kt")) continue;
   const source = readFileSync(file, "utf8");
-  assert.doesNotMatch(source, /android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/,
-    "the AnouarX module must be storage-only: " + file);
+  assert.doesNotMatch(source, /com\.anwar\.mofakira|android\.webkit|WebView|JavascriptInterface|evaluateJavascript|loadUrl\(/,
+    "standalone AnouarX must not import Memo or browser runtime code: " + file);
 }
 
-console.log("PASS: AnouarX is now a native Android reader/library, the storage module has no browser UI, and existing encrypted .anouarx/.anwarx formats remain wired into the shared AndroidKeyStore library.");
+assert.ok(!existsSync(new URL("../android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt", import.meta.url)),
+  "the former in-Memo AnouarX activity must be removed");
+
+console.log("PASS: AnouarX is a separate native app with its own Keystore-backed library; Memo exchanges only encrypted files through SAF.");
