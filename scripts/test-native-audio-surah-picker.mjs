@@ -10,7 +10,9 @@ const quranStart = activity.indexOf("private fun renderQuran()");
 const radioStart = activity.indexOf("private fun renderRadio()", quranStart);
 assert.notEqual(quranStart, -1, "The native Quran section must exist.");
 assert.notEqual(radioStart, -1, "The radio section must remain separate.");
-const quranScreen = activity.slice(quranStart, radioStart);
+const downloadableStart = activity.indexOf("private fun renderDownloadableQuranCatalog()", quranStart);
+assert.notEqual(downloadableStart, -1, "The native Quran download section must exist.");
+const quranScreen = activity.slice(quranStart, downloadableStart);
 
 assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
 assert.ok(quranScreen.includes("مكتبة التلاوات المحلية"));
@@ -18,7 +20,8 @@ assert.ok(quranScreen.includes("قراء المغرب"));
 
 const libraryStart = activity.indexOf("private fun renderOfflineQuranLibrary()");
 assert.notEqual(libraryStart, -1, "The bundled offline Quran catalogue must render.");
-const library = activity.slice(libraryStart, radioStart);
+const library = activity.slice(libraryStart, downloadableStart);
+const downloadable = activity.slice(downloadableStart, radioStart);
 assert.ok(library.includes("OfflineQuranCatalog.load(this)"));
 assert.ok(library.includes("LinearLayout(this)"),
   "Reciters are rendered with native Android layouts.");
@@ -30,7 +33,12 @@ assert.ok(library.includes("OfflineQuranCatalog.installApprovedTrack"));
 assert.ok(library.includes("NativeMediaCatalog.surahNames.getOrNull"));
 
 assert.doesNotMatch(quranScreen, /ابحث عن قارئ|ListView|Spinner|طريقة التشغيل|تلاوة متتابعة|سورة واحدة|surahPicker|showSurahPickerDialog/,
-  "The retired web-era Quran search, lists, selection bars and playback controls must stay out of the Quran screen.");
+  "The local Moroccan archive section must stay free of the retired web-era picker.");
+assert.ok(downloadable.includes("NativeQuranDownloadManager.download"));
+assert.ok(downloadable.includes("NativeQuranDownloadManager.findDownloaded"));
+assert.ok(downloadable.includes("حفظ السورة على الجهاز"));
+assert.ok(downloadable.includes("تشغيل النسخة المحفوظة"));
+assert.ok(downloadable.includes("استماع الآن عبر الإنترنت"));
 assert.doesNotMatch(activity, /showSurahPickerDialog|applyReciterFilter|playQuran\(|NativeMediaCatalog\.loadReciters\(\)|QURAN_PLAY_MODE_/,
   "The retired online Quran picker and streaming path must not remain callable.");
 assert.match(activity, /MODE_QURAN -> Unit/,
