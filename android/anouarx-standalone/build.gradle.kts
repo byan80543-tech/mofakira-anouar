@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val anouarxReleaseCertSha256 = providers.gradleProperty("ANOUARX_RELEASE_CERT_SHA256").orElse("").get()
+
 android {
     namespace = "com.anwar.anwarx"
     compileSdk = 36
@@ -14,6 +16,14 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigField("String", "EXPECTED_RELEASE_CERTIFICATE_SHA256", "\"$anouarxReleaseCertSha256\"")
     }
 
     compileOptions {
