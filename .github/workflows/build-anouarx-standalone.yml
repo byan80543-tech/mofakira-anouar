@@ -96,7 +96,7 @@ jobs:
             find "$HOME/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anouarx-isolation-api35.ini" -print 2>/dev/null || true
             exit 1
           fi
-          $ANDROID_HOME/emulator/emulator -avd anouarx-isolation-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 > "$RUNNER_TEMP/anouarx-emulator.log" 2>&1 &
+          $ANDROID_HOME/emulator/emulator -avd anouarx-isolation-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 -accel auto > "$RUNNER_TEMP/anouarx-emulator.log" 2>&1 &
           emulator_pid=$!
           device_ready=false
           for attempt in {1..90}; do
