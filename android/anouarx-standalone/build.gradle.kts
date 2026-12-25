@@ -5,6 +5,12 @@ plugins {
 
 val anouarxReleaseCertSha256 = providers.gradleProperty("ANOUARX_RELEASE_CERT_SHA256").orElse("").get()
 
+if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) } &&
+    !Regex("^[0-9a-fA-F]{64}$").matches(anouarxReleaseCertSha256)
+) {
+    throw GradleException("Set ANOUARX_RELEASE_CERT_SHA256 before building a production AnouarX release.")
+}
+
 android {
     namespace = "com.anwar.anwarx"
     compileSdk = 36
@@ -13,8 +19,8 @@ android {
         applicationId = "com.anwar.anwarx"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 8
+        versionName = "1.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "EXPECTED_RELEASE_CERTIFICATE_SHA256", "\"$anouarxReleaseCertSha256\"")
     }
