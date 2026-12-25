@@ -1,4 +1,4 @@
-package com.anwar.mofakira
+package com.anwar.anwarx
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.print.PrintAttributes
@@ -37,9 +38,6 @@ import android.widget.Toast
 import android.graphics.drawable.GradientDrawable
 import android.util.Base64
 import androidx.core.text.HtmlCompat
-import com.anwar.anwarx.AnouarXLibraryStore
-import com.anwar.mofakira.NativeShadowLedger
-import com.anwar.mofakira.NativeShadowSignal
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -64,7 +62,7 @@ private const val ANOUARX_READER_PREFERENCES = "anouarx_reader"
  * AndroidKeyStore-backed catalogue retain their existing portable formats.
  * This screen does not load HTML pages, CSS or a JavaScript bridge.
  */
-class NativeAnouarXActivity : Activity() {
+class AnouarXActivity : Activity() {
     private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var store: AnouarXLibraryStore
@@ -91,6 +89,9 @@ class NativeAnouarXActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setHideOverlayWindows(true)
+        }
         applySystemBars()
         store = AnouarXLibraryStore.getInstance(this)
         val rawItemId = intent.getStringExtra(EXTRA_OPEN_LIBRARY_ITEM_ID)
@@ -387,7 +388,7 @@ class NativeAnouarXActivity : Activity() {
         inAppKeyboard.attach(titleInput)
         val categories = arrayOf("قصائد", "نصوص أدبية", "مقالات وبحوث", "كتب ومراجع", "أخرى")
         val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@NativeAnouarXActivity,
+            adapter = ArrayAdapter(this@AnouarXActivity,
                 android.R.layout.simple_spinner_dropdown_item, categories)
             setSelection(categories.indexOf(item.optString("category")).coerceAtLeast(0))
         }
@@ -501,7 +502,7 @@ class NativeAnouarXActivity : Activity() {
     private fun openIncomingUri() {
         val uri = pendingUri ?: return
         pendingUri = null
-        openFileOnce(uri)
+        importFile(uri)
     }
 
     private fun openLibraryDocument(id: String) {
@@ -646,13 +647,6 @@ class NativeAnouarXActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(8), dp(7), dp(8), dp(8))
             setBackgroundColor(AnwarAndroidPalette.Surface)
-        }
-        openedArchiveId?.let { archiveId ->
-            footer.addView(action("استعادة المفكرة", AnwarAndroidPalette.Tertiary) {
-                startActivity(Intent(this, NativeNotebookActivity::class.java).putExtra(
-                    NativeNotebookActivity.EXTRA_RESTORE_ANOUARX_DOCUMENT_ID, archiveId
-                ))
-            }, weight())
         }
         footer.addView(action("حفظ موضع القراءة", AnwarAndroidPalette.Secondary) { saveBookmark() }, weight())
         footer.addView(action("استعادة الموضع", AnwarAndroidPalette.Primary) { restoreBookmark() }, weight())

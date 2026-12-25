@@ -35,7 +35,6 @@ class MainActivity : ComponentActivity() {
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
                     onOpenAdhkar = { open(NativeAdhkarActivity::class.java) },
-                    onOpenAnouarX = { open(NativeAnouarXActivity::class.java) },
                     onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) },
                     onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) },
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false) },

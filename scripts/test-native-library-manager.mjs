@@ -66,7 +66,7 @@ assert.match(gate, /مكتبة أنوار الأصلية/);
 assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
   "the service gateway routes directly to the native library manager");
 assert.match(notebook, /"فتح مكتبة أنوار الأصلية"/);
-assert.match(notebook, /4 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
+assert.match(notebook, /3 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
 assert.match(prayer, /ReligiousGateActivity::class\.java/);
 assert.doesNotMatch(prayer, /LegacyWebActivity/);
 

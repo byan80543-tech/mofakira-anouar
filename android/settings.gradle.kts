@@ -14,4 +14,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AnwarBackgroundAdhan"
 include(":app")
-include(":anwarx")

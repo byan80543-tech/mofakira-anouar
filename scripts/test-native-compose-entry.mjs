@@ -47,7 +47,7 @@ has(main, "onLockApp = { lockApp() }");
 has(main, "private fun lockApp()");
 has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
 has(main, "finish()");
-has(main, "onOpenAnouarX = { open(NativeAnouarXActivity::class.java) }");
+lacks(main, /AnouarXExternalBridge|NativeAnouarXActivity|com\.anwar\.anwarx/, "Memo does not know or launch the AnouarX package");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false) }");
 has(main, "Intent(this, NativeNotebookActivity::class.java)");
@@ -73,7 +73,7 @@ lacks(home, /🔒|🔐|🔓/, "the lock is a native drawn icon, not a keyboard e
 has(home, 'label = "قفل المفكرة"');
 has(home, "HomeGlyph.LOCK");
 has(home, "Arrangement.SpaceEvenly");
-has(home, "مكتبة AnouarX");
+has(home, "الأرشيف");
 has(home, "HomeHeaderAction");
 has(home, 'HomeServiceItem("مركز أدوات أنوار")');
 has(home, 'HomeServiceItem("القرآن الكريم")');
@@ -87,7 +87,7 @@ lacks(home, /onOpenNotebook|HomeLandingAction|HomeServicesLauncher|label = "ال
 lacks(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 has(home, "HomeGlyph.RADIO");
 has(home, "HomeGlyph.ARCHIVE");
-has(home, "onOpenArchive = onOpenAnouarX");
+has(home, "onOpenArchive = onOpenPdfLibrary");
 
 has(gate, "class NativeAppGateActivity");
 has(gate, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME");
@@ -110,7 +110,7 @@ has(manifest, 'android:exported="false"');
 has(manifest, 'android:name=".NativeWritingActivity"');
 has(manifest, 'android:name=".NativeNotebookActivity"');
 has(manifest, 'android:name=".NativeLibraryActivity"');
-has(manifest, 'android:name=".NativeAnouarXActivity"');
+lacks(manifest, /android:name=".NativeAnouarXActivity"/, "AnouarX is no longer an in-Memo activity");
 has(manifest, "android.intent.action.MAIN");
 has(manifest, "android.intent.category.LAUNCHER");
 assert.equal((manifest.match(/android.intent.category.LAUNCHER/g) || []).length, 1,

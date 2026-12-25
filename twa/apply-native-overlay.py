@@ -69,7 +69,7 @@ def main() -> None:
     require(reader_source)
     shutil.copy2(reader_source, destination / "MainActivity.java")
     # The storage-only module remains the single source for encrypted catalogue code.
-    library_source = ROOT / "android/anwarx/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java"
+    library_source = ROOT / "android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java"
     require(library_source)
     shutil.copy2(library_source, destination / "AnouarXLibraryStore.java")
 

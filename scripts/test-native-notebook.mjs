@@ -39,7 +39,8 @@ assert.match(activity, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
 assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.match(home, /onOpenAnouarX = \{ open\(NativeAnouarXActivity::class\.java\) \}/);
+assert.ok(!home.includes("AnouarXExternalBridge") && !home.includes("NativeAnouarXActivity"));
+assert.ok(!home.includes("NativeAnouarXActivity"));
 assert.doesNotMatch(home, /openSavedWorks|onOpenNotebook/);
 assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(home, /private fun lockApp\(\)/);
@@ -270,7 +271,7 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
 
 assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity/);
 assert.match(activity, /"فتح مكتبة أنوار الأصلية"/);
-assert.match(activity, /4 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
+assert.match(activity, /3 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
 assert.match(gradle, /versionCode = \d+/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
