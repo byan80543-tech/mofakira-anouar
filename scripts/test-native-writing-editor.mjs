@@ -257,7 +257,7 @@ assert.match(home, /HomeDrawerRow/);
 assert.match(home, /HomeGlyph\.MENU/);
 assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes('HomeServiceItem("ساعة العقارب العروضية")'));
-assert.match(home, /onOpenArchive = onOpenPdfLibrary/);
+assert.match(home, /onOpenPdfLibrary\(\)/);
 assert.match(home, /onOpenNotebook/);
 assert.match(home, /createNewNote = true/);
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|الأعمال السابقة/);
