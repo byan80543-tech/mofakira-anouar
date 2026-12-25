@@ -2,6 +2,7 @@ package com.anwar.mofakira
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.graphics.Canvas
 import android.graphics.Color
@@ -42,7 +43,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
-import com.anwar.anwarx.AnouarXLibraryStore
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -153,6 +153,10 @@ class NativeNotebookActivity : FragmentActivity() {
     private var pendingExportJson: String? = null
     private var pendingImportJson: String? = null
     private var pendingBookPdf: ByteArray? = null
+    private var pendingAnouarXArchiveBytes: ByteArray? = null
+    private var pendingEvacuationNotebookSnapshot: String? = null
+    private var pendingEvacuationWritingSnapshot: String? = null
+    private var pendingEvacuationVerified: VerifiedNativeArchive? = null
 
     private lateinit var rootContent: LinearLayout
     private lateinit var noteContainer: LinearLayout
@@ -168,7 +172,6 @@ class NativeNotebookActivity : FragmentActivity() {
     private var archiveOnly = false
     private var unlockToHome = false
     private var startSafeEvacuationAfterAuth = false
-    private var restoreAnouarXDocumentId: String? = null
     private var sensitiveLock: NativeSensitiveLock? = null
     private var externalActivityPending = false
     private var saveActiveEditorOnPause: (() -> Unit)? = null
@@ -182,8 +185,6 @@ class NativeNotebookActivity : FragmentActivity() {
         archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
         unlockToHome = intent.getBooleanExtra(EXTRA_UNLOCK_TO_HOME, false)
         startSafeEvacuationAfterAuth = intent.getBooleanExtra(EXTRA_START_SAFE_EVACUATION, false)
-        restoreAnouarXDocumentId = intent.getStringExtra(EXTRA_RESTORE_ANOUARX_DOCUMENT_ID)
-            ?.takeIf { it.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) }
         window.statusBarColor = navy
         window.navigationBarColor = navy
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -487,34 +488,37 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun showArchiveMenu() {
         val choices = arrayOf(
-            "مكتبة الأعمال AnouarX",
+            "فتح تطبيق AnouarX المستقل",
             "إنشاء كتاب PDF من الأعمال",
             "تصدير نسخة مشفرة",
             "استيراد نسخة مشفرة",
             "فتح مكتبة أنوار الأصلية",
-            "الإخلاء الآمن إلى AnouarX"
+            "الإخلاء الآمن إلى ملف AnouarX",
+            "استعادة أرشيف من ملف AnouarX"
         )
         AlertDialog.Builder(this)
             .setTitle("إدارة الأعمال والنسخ")
             .setItems(choices) { _, which ->
                 when (which) {
-                    0 -> startActivity(Intent(this, NativeAnouarXActivity::class.java))
+                    0 -> if (!AnouarXExternalBridge.openLibrary(this)) {
+                        Toast.makeText(this, "ثبّت تطبيق AnouarX المستقل أولاً.", Toast.LENGTH_LONG).show()
+                    }
                     1 -> showNativeBookExportOptions()
                     2 -> exportPortableBackup()
                     3 -> selectBackupFile()
                     4 -> startActivity(Intent(this, NativeLibraryActivity::class.java))
                     5 -> beginSafeEvacuation()
+                    6 -> selectAnouarXRestoreFile()
                 }
             }
             .setNegativeButton("إغلاق", null)
             .show()
     }
 
-
     /**
-     * Safe evacuation is deliberately manual. The old notebook and the current
-     * encrypted writing draft are packaged together, stored in AnouarX, read
-     * back, decrypted and compared before the user is offered local cleanup.
+     * Evacuation now crosses the app boundary only as an encrypted .anouarx file.
+     * The file is written through SAF and read back byte-for-byte before local
+     * records can be removed. No AnouarX class or private store is loaded here.
      */
     private fun beginSafeEvacuation() {
         if (!authenticated || !notebookOpened || !storageAvailable) {
@@ -527,6 +531,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 passwordBytes.size <= 512
             passwordBytes.fill(0)
             if (!validPassword) {
+                password.fill('\\u0000')
                 Toast.makeText(
                     this,
                     "استخدم عبارة مرور من 12 إلى 128 محرفاً، وبحد أقصى 512 بايت، حتى يفتح AnouarX الأرشيف لاحقاً.",
@@ -538,73 +543,59 @@ class NativeNotebookActivity : FragmentActivity() {
             val writingSnapshot = try {
                 NativeWritingStore.exportSnapshot(this)
             } catch (error: Exception) {
+                password.fill('\\u0000')
                 Toast.makeText(this, error.message ?: "تعذّر قراءة مسودة المحرر؛ لم نبدأ الإخلاء.", Toast.LENGTH_LONG).show()
                 return@askPassphrase
             }
             val noteModels = notes.toList()
             val passwordForWorker = password.copyOf()
+            password.fill('\\u0000')
             Toast.makeText(this, "يجري إنشاء الأرشيف المشفر والتحقق من جميع الأعمال…", Toast.LENGTH_SHORT).show()
             Thread {
+                var archiveBytes: ByteArray? = null
                 try {
-                    var archiveBytes: ByteArray? = null
-                    var storedBytes: ByteArray? = null
                     val outcome = runCatching {
                         archiveBytes = buildSafeAnouarXDocument(
                             passwordForWorker, notebookSnapshot, writingSnapshot, noteModels
                         )
-                        val store = AnouarXLibraryStore.getInstance(applicationContext)
-                        val imported = store.importDocument(
-                            archiveBytes!!,
-                            "أرشيف-مفكرة-أنوار-الآمن.anouarx"
-                        )
-                        val id = imported.optString("id")
-                        require(id.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))) {
-                            "لم يُرجع فهرس AnouarX معرّفاً صالحاً للأرشيف."
-                        }
-                        storedBytes = store.readDocument(id, false)
-                        require(storedBytes!!.contentEquals(archiveBytes!!)) {
-                            "لم تتطابق الوثيقة التي أُعيدت قراءتها من مكتبة AnouarX مع النسخة المنشأة."
-                        }
-                        val storedWrapper = JSONObject(String(storedBytes!!, StandardCharsets.UTF_8))
-                        val verified = decryptSafeAnouarXArchive(passwordForWorker, storedWrapper)
+                        val wrapper = JSONObject(String(archiveBytes!!, StandardCharsets.UTF_8))
+                        val verified = decryptSafeAnouarXArchive(passwordForWorker, wrapper)
                         require(verified.notebookSnapshot == notebookSnapshot &&
                             verified.writingDraftSnapshot == writingSnapshot &&
                             verified.notes.size == noteModels.size
                         ) {
                             "لم تتطابق مراجعة محتوى الأرشيف مع الأعمال الأصلية."
                         }
-                        id to verified
+                        verified
                     }
-                    archiveBytes?.fill(0)
-                    storedBytes?.fill(0)
                     runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        outcome.onSuccess { (id, verified) ->
-                            val message = buildString {
-                                append("اكتمل حفظ أرشيف مشفّر في مكتبة AnouarX، ثم أُعيد فتحه وفك تشفيره ومقارنة محتواه بالأصل.\n\n")
-                                append("سجلات المفكرة: ").append(verified.notes.size).append('\n')
-                                append("مسودة المحرر: ")
-                                append(if (verified.writingDraftSnapshot != null) "موجودة ومتحقق منها" else "لا توجد مسودة محفوظة")
-                                append("\nإجمالي الأعمال: ").append(verified.totalWorkCount)
-                                append("\n\nلن تبدأ إزالة النسخ المحلية إلا بعد موافقتك الآن.")
+                        if (isFinishing || isDestroyed) {
+                            archiveBytes?.fill(0)
+                            return@runOnUiThread
+                        }
+                        outcome.onSuccess { verified ->
+                            pendingAnouarXArchiveBytes?.fill(0)
+                            pendingAnouarXArchiveBytes = archiveBytes?.copyOf()
+                            pendingEvacuationNotebookSnapshot = notebookSnapshot
+                            pendingEvacuationWritingSnapshot = writingSnapshot
+                            pendingEvacuationVerified = verified
+                            if (pendingAnouarXArchiveBytes == null) {
+                                clearPendingAnouarXTransfer()
+                                Toast.makeText(this, "تعذّر تجهيز ملف الإخلاء؛ بقيت جميع البيانات الأصلية.", Toast.LENGTH_LONG).show()
+                                return@onSuccess
                             }
-                            AlertDialog.Builder(this)
-                                .setTitle("الأرشيف جاهز وتم التحقق منه")
-                                .setMessage(message)
-                                .setNegativeButton("الاحتفاظ بالأصل") { _, _ ->
-                                    Toast.makeText(this, "بقيت جميع النسخ المحلية كما هي، وأُضيفت نسخة AnouarX احتياطية.", Toast.LENGTH_LONG).show()
+                            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = AnouarXExternalBridge.DOCUMENT_MIME
+                                putExtra(Intent.EXTRA_TITLE, "أرشيف-مفكرة-أنوار-الآمن.anouarx")
+                            }
+                            externalActivityPending = true
+                            runCatching { startActivityForResult(intent, REQUEST_ANOUARX_EXPORT) }
+                                .onFailure {
+                                    externalActivityPending = false
+                                    clearPendingAnouarXTransfer()
+                                    Toast.makeText(this, "تعذّر فتح اختيار مكان حفظ الأرشيف؛ لم تُحذف أي بيانات.", Toast.LENGTH_LONG).show()
                                 }
-                                .setPositiveButton("إخلاء النسخ المحلية الآن") { _, _ ->
-                                    completeSafeEvacuation(
-                                        id,
-                                        verified.notebookSnapshot,
-                                        verified.writingDraftSnapshot
-                                    )
-                                }
-                                .setOnCancelListener {
-                                    Toast.makeText(this, "لم تُحذف أي بيانات محلية.", Toast.LENGTH_SHORT).show()
-                                }
-                                .show()
                         }.onFailure { error ->
                             Toast.makeText(
                                 this,
@@ -615,10 +606,116 @@ class NativeNotebookActivity : FragmentActivity() {
                         }
                     }
                 } finally {
-                    passwordForWorker.fill('\u0000')
+                    archiveBytes?.fill(0)
+                    passwordForWorker.fill('\\u0000')
                 }
             }.start()
         }
+    }
+
+    private fun selectAnouarXRestoreFile() {
+        if (!authenticated || !notebookOpened || !storageAvailable) {
+            Toast.makeText(this, "افتح المفكرة وتحقق من سلامة سجلها أولاً.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                AnouarXExternalBridge.DOCUMENT_MIME,
+                "application/vnd.anwar.paper+json"
+            ))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        externalActivityPending = true
+        runCatching { startActivityForResult(intent, REQUEST_ANOUARX_IMPORT) }
+            .onFailure {
+                externalActivityPending = false
+                Toast.makeText(this, "تعذّر فتح اختيار ملف AnouarX.", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun persistAnouarXArchive(uri: Uri) {
+        val bytes = pendingAnouarXArchiveBytes
+        if (bytes == null) {
+            clearPendingAnouarXTransfer()
+            Toast.makeText(this, "انتهت بيانات الإخلاء المؤقتة؛ لم تُحذف أي بيانات.", Toast.LENGTH_LONG).show()
+            return
+        }
+        Thread {
+            val result = runCatching {
+                contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                    output.write(bytes)
+                    output.flush()
+                } ?: throw IllegalStateException("تعذّر فتح ملف الأرشيف للكتابة.")
+                val readBack = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("تعذّرت إعادة قراءة ملف الأرشيف بعد حفظه.")
+                try {
+                    require(readBack.size == bytes.size && readBack.contentEquals(bytes)) {
+                        "لم تتطابق مراجعة ملف الإخلاء المحفوظ مع النسخة المشفرة المنشأة."
+                    }
+                } finally {
+                    readBack.fill(0)
+                }
+                true
+            }
+            runOnUiThread {
+                externalActivityPending = false
+                if (isFinishing || isDestroyed) {
+                    clearPendingAnouarXTransfer()
+                    return@runOnUiThread
+                }
+                result.onSuccess {
+                    val verified = pendingEvacuationVerified
+                    val notebookSnapshot = pendingEvacuationNotebookSnapshot
+                    val writingSnapshot = pendingEvacuationWritingSnapshot
+                    if (verified == null || notebookSnapshot == null) {
+                        clearPendingAnouarXTransfer()
+                        Toast.makeText(this, "تعذّر استكمال مراجعة الأرشيف؛ بقيت النسخ المحلية.", Toast.LENGTH_LONG).show()
+                        return@onSuccess
+                    }
+                    val message = buildString {
+                        append("حُفظ ملف AnouarX المشفر وأُعيدت قراءته، وتطابقت بايتاته مع الملف المنشأ.\n\n")
+                        append("سجلات المفكرة: ").append(verified.notes.size).append('\n')
+                        append("مسودة المحرر: ")
+                        append(if (verified.writingDraftSnapshot != null) "موجودة ومتحقق منها" else "لا توجد مسودة محفوظة")
+                        append("\nإجمالي الأعمال: ").append(verified.totalWorkCount)
+                        append("\n\nلن تبدأ إزالة النسخ المحلية إلا بعد موافقتك الآن.")
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle("ملف الإخلاء جاهز وتم التحقق منه")
+                        .setMessage(message)
+                        .setNegativeButton("الاحتفاظ بالأصل") { _, _ ->
+                            clearPendingAnouarXTransfer()
+                            Toast.makeText(this, "بقيت جميع النسخ المحلية كما هي، وحُفظ ملف AnouarX المشفر.", Toast.LENGTH_LONG).show()
+                        }
+                        .setPositiveButton("إخلاء النسخ المحلية الآن") { _, _ ->
+                            completeSafeEvacuation(uri, notebookSnapshot, writingSnapshot)
+                        }
+                        .setOnCancelListener {
+                            clearPendingAnouarXTransfer()
+                            Toast.makeText(this, "لم تُحذف أي بيانات محلية.", Toast.LENGTH_SHORT).show()
+                        }
+                        .show()
+                }.onFailure { error ->
+                    clearPendingAnouarXTransfer()
+                    Toast.makeText(
+                        this,
+                        (error.message ?: "تعذّر حفظ ملف AnouarX والتحقق منه.") +
+                            " بقيت الخزنة والمسودة المحليتان دون تغيير.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun clearPendingAnouarXTransfer() {
+        pendingAnouarXArchiveBytes?.fill(0)
+        pendingAnouarXArchiveBytes = null
+        pendingEvacuationNotebookSnapshot = null
+        pendingEvacuationWritingSnapshot = null
+        pendingEvacuationVerified = null
     }
 
     private fun buildSafeAnouarXDocument(
