@@ -30,7 +30,7 @@ assert.equal(ownershipDialogs.length, 1, "There must be one dedicated ownership 
 
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /versionCode = 48/);
-assert.match(gradle, /versionName = "0\.10\.28"/);
+assert.match(gradle, /versionName = "0\.10\.29"/);
 assert.match(gradle, /keyAlias = "anwar-release"/);
 
 console.log("Native support, ownership identity, contact links, and release identity checks passed.");
