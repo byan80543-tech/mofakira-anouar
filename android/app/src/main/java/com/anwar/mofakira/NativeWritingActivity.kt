@@ -2877,6 +2877,8 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        pendingAnouarXExport?.fill(0)
+        pendingAnouarXExport = null
         sensitiveLock?.stop()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
