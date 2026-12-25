@@ -159,10 +159,11 @@ class NativeTasbihActivity : Activity() {
     private val manualDhikrFastIntervalMs = 300L
     private val manualDhikrFastIntervalsRequired = 3
     private val manualDhikrRecoveryMs = 3_500L
-    private var selectedKey = "builtin:legacy-default"
-    private var selectedTitle = "سبوح قدوس رب الملائكة والروح"
-    private var selectedText = "سبوح قدوس رب الملائكة والروح."
-    private var themeKey = "pink"
+    private var selectedKey = "official:tasbih-after-prayer"
+    private var selectedTitle = "سبحان الله"
+    private var selectedText = "سُبْحَانَ اللَّهِ."
+    private var themeKey = "glass"
+    private var activeDhikrFilter = "tasbih"
     private var storageAvailable = true
     private var storageFailureMessage = ""
 
@@ -174,6 +175,8 @@ class NativeTasbihActivity : Activity() {
     private lateinit var listToggle: TextView
     private lateinit var listPanel: LinearLayout
     private lateinit var listContainer: LinearLayout
+    private lateinit var managementPanel: LinearLayout
+    private val filterButtons = linkedMapOf<String, TextView>()
     private lateinit var themePanel: LinearLayout
     private lateinit var themeToggle: FrameLayout
     private lateinit var customInput: EditText
@@ -279,15 +282,16 @@ class NativeTasbihActivity : Activity() {
             count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
             autoSpeedKey = json.optString("autoSpeed", "normal")
                 .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
-            themeKey = json.optString("theme", "pink")
-                .let { saved -> if (saved == "emerald") "pink" else saved }
-                .takeIf { value -> themes.any { it.key == value } } ?: "pink"
+            themeKey = json.optString("theme", "glass")
+                .takeIf { value -> themes.any { it.key == value } } ?: "glass"
             customDhikrs.clear()
             val custom = json.optJSONArray("customDhikrs") ?: JSONArray()
             for (index in 0 until custom.length()) {
                 val value = custom.optString(index).replace(WHITESPACE, " ").trim()
+                val duplicateKey = NativeDhikrText.duplicateKey(value)
                 if (value.isNotBlank() && value.length <= MAX_CUSTOM_LENGTH &&
-                    !customDhikrs.contains(value) && customDhikrs.size < MAX_CUSTOM_DHIKRS
+                    customDhikrs.none { NativeDhikrText.duplicateKey(it) == duplicateKey } &&
+                    customDhikrs.size < MAX_CUSTOM_DHIKRS
                 ) customDhikrs.add(value)
             }
             removedDhikrs.clear()
@@ -306,10 +310,22 @@ class NativeTasbihActivity : Activity() {
                 selectedTitle = "سبوح قدوس رب الملائكة والروح"
                 selectedText = "سبوح قدوس رب الملائكة والروح."
             }
-            if (selectedKey.startsWith("custom:") && !customDhikrs.contains(selectedText)) {
-                selectedKey = "builtin:legacy-default"
-                selectedTitle = "سبوح قدوس رب الملائكة والروح"
-                selectedText = "سبوح قدوس رب الملائكة والروح."
+            if (selectedKey.startsWith("custom:") &&
+                customDhikrs.none { NativeDhikrText.duplicateKey(it) == NativeDhikrText.duplicateKey(selectedText) }
+            ) {
+                selectedKey = "official:tasbih-after-prayer"
+                selectedTitle = "سبحان الله"
+                selectedText = "سُبْحَانَ اللَّهِ."
+            }
+            if (selectedKey.startsWith("builtin:")) {
+                val canonical = officialDhikrs.firstOrNull {
+                    NativeDhikrText.duplicateKey(it.text) == NativeDhikrText.duplicateKey(selectedText)
+                } ?: officialDhikrs.firstOrNull { it.id == "tasbih-after-prayer" }
+                if (canonical != null) {
+                    selectedKey = "official:" + canonical.id
+                    selectedTitle = canonical.title
+                    selectedText = canonical.text
+                }
             }
         } catch (error: Exception) {
             storageAvailable = false
@@ -449,7 +465,7 @@ class NativeTasbihActivity : Activity() {
             setPadding(dp(8), dp(9), dp(8), dp(9))
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(42, 79, 66), Color.rgb(27, 57, 49))
+                intArrayOf(palette.tapStart, palette.tapEnd)
             ).apply {
                 cornerRadius = dp(18).toFloat()
                 setStroke(dp(1), palette.border)
@@ -537,14 +553,33 @@ class NativeTasbihActivity : Activity() {
             background = rounded(palette.background, 18, palette.border)
             visibility = View.VISIBLE
         }
-        listPanel.addView(textView(
-            "أعظمها كلمات الذكر:",
-            13f,
-            palette.text,
-            true,
-            Gravity.CENTER,
-            bottom = 7
-        ))
+        listPanel.addView(textView("الأذكار بحسب القسم", 13f, palette.text, true, Gravity.START, bottom = 6))
+        val filterRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        filterButtons.clear()
+        val filterScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(filterRow, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+        }
+        listOf("tasbih" to "التسبيح", "morning" to "الصباح", "evening" to "المساء", "daily" to "اليومية", "custom" to "أذكاري")
+            .forEach { (key, label) ->
+                val choice = actionButton(label, palette.surface, palette.text, 10f) {
+                    activeDhikrFilter = key
+                    renderDhikrList()
+                }
+                choice.minWidth = dp(76)
+                filterButtons[key] = choice
+                filterRow.addView(choice, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)
+                ).apply { marginStart = dp(3); marginEnd = dp(3) })
+            }
+        listPanel.addView(filterScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
         listContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -574,14 +609,8 @@ class NativeTasbihActivity : Activity() {
         ).apply { bottomMargin = dp(7) })
 
         val counterFrame = FrameLayout(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(255, 237, 239), Color.rgb(244, 218, 223), Color.rgb(255, 247, 235))
-            ).apply {
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(2), Color.rgb(194, 157, 91))
-            }
-            elevation = dp(3).toFloat()
+            background = rounded(palette.background, 24, palette.border, 2)
+            elevation = dp(2).toFloat()
         }
         clockFace = AnalogClockView(this)
         counterFrame.addView(clockFace, FrameLayout.LayoutParams(
@@ -600,7 +629,7 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(5), dp(14), dp(5))
-            background = rounded(Color.rgb(255, 251, 242), 15, Color.rgb(190, 151, 78), 2)
+            background = rounded(palette.surface, 15, palette.border, 2)
             elevation = dp(2).toFloat()
             isClickable = true
             isFocusable = true
@@ -626,12 +655,12 @@ class NativeTasbihActivity : Activity() {
         countView = textView(
             arabicNumber(count),
             34f,
-            Color.rgb(35, 83, 59),
+            palette.text,
             true,
             Gravity.CENTER
         )
         counterCenter.addView(countView)
-        counterCenter.addView(textView("تسبيحة", 12f, Color.rgb(128, 98, 46), true, Gravity.CENTER).apply {
+        counterCenter.addView(textView("تسبيحة", 12f, palette.muted, true, Gravity.CENTER).apply {
             setPadding(dp(7), dp(2), dp(7), dp(2))
         })
         counterColumn.addView(counterCenter, LinearLayout.LayoutParams(
@@ -644,7 +673,7 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        countActions.addView(actionButton("+", palette.surface, Color.rgb(42, 79, 66), 21f) {
+        countActions.addView(actionButton("＋", palette.surface, palette.text, 21f) {
             addCount(1)
         }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3) })
         countActions.addView(actionButton("−", palette.surface, Color.rgb(42, 79, 66), 21f) {
@@ -652,7 +681,7 @@ class NativeTasbihActivity : Activity() {
         }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3) })
         counterColumn.addView(countActions, marginTop(7))
 
-        counterColumn.addView(actionButton("تصفير", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
+        counterColumn.addView(actionButton("تصفير", palette.accent, Color.WHITE, 11f) {
             resetCount()
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
             topMargin = dp(6)
@@ -681,7 +710,7 @@ class NativeTasbihActivity : Activity() {
         }
         counterColumn.addView(autoSpeedRow, marginTop(2))
         autoStartButton = actionButton(
-            "ابدأ العد التلقائي", Color.rgb(48, 91, 74), Color.WHITE, 12f
+            "ابدأ العد التلقائي", palette.accent, Color.WHITE, 12f
         ) { toggleAutoCount() }
         counterColumn.addView(autoStartButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
@@ -697,7 +726,7 @@ class NativeTasbihActivity : Activity() {
 
         outer.addView(mainRow, marginTop(10))
 
-        val managementPanel = LinearLayout(this).apply {
+        managementPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -727,7 +756,7 @@ class NativeTasbihActivity : Activity() {
         customRow.addView(customInput, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
             marginEnd = dp(5)
         })
-        customRow.addView(actionButton("إضافة", Color.rgb(48, 91, 74), Color.WHITE, 11f) {
+        customRow.addView(actionButton("إضافة", palette.accent, Color.WHITE, 11f) {
             addCustomDhikr()
         }, LinearLayout.LayoutParams(dp(76), dp(48)))
         managementPanel.addView(customRow)
@@ -752,7 +781,8 @@ class NativeTasbihActivity : Activity() {
             topMargin = dp(7)
         })
         managementPanel.addView(managementActions)
-        outer.addView(managementPanel, marginTop(10))
+        managementPanel.visibility = if (activeDhikrFilter == "custom") View.VISIBLE else View.GONE
+        listPanel.addView(managementPanel, marginTop(8))
 
         if (!storageAvailable) {
             rootContent.addView(textView(
@@ -770,51 +800,36 @@ class NativeTasbihActivity : Activity() {
     private fun renderDhikrList() {
         if (!::listContainer.isInitialized) return
         listContainer.removeAllViews()
+        managementPanel.visibility = if (activeDhikrFilter == "custom") View.VISIBLE else View.GONE
 
-        val featuredIds = listOf("subhan", "hamd", "tahlil", "takbir")
-        val featured = builtInDhikrs.filter {
-            it.id in featuredIds && !removedDhikrs.contains("builtin:" + it.id)
+        filterButtons.forEach { (key, button) ->
+            val selected = key == activeDhikrFilter
+            button.background = rounded(if (selected) palette.accentSoft else palette.surface, 12,
+                if (selected) palette.accent else palette.border, if (selected) 2 else 1)
+            button.setTextColor(palette.text)
+            button.isSelected = selected
+            button.alpha = if (selected) 1f else 0.82f
         }
-        if (featured.isNotEmpty()) addDhikrSection("أعظمها كلمات الذكر:", featured, false)
 
-        val periods = listOf(
-            "tasbih" to "أذكار السبحة الرسمية",
-            "morning" to "أذكار الصباح الرسمية",
-            "evening" to "أذكار المساء الرسمية",
-            "daily" to "أذكار يومية"
-        )
-        periods.forEach { (period, title) ->
-            val items = officialDhikrs.filter {
-                it.period == period && !removedDhikrs.contains("official:" + it.id)
+        val isOfficial = activeDhikrFilter != "custom"
+        val items = if (isOfficial) {
+            officialDhikrs.filter {
+                it.period == activeDhikrFilter && !removedDhikrs.contains("official:" + it.id)
             }
-            if (items.isNotEmpty()) addDhikrSection(title, items, true)
-        }
-
-        builtInDhikrs.filterNot { it.id in featuredIds }
-            .groupBy { it.category }
-            .forEach { (category, items) ->
-                val visible = items.filter { !removedDhikrs.contains("builtin:" + it.id) }
-                if (visible.isNotEmpty()) addDhikrSection(category, visible, false)
+        } else {
+            customDhikrs.mapIndexed { index, value ->
+                DhikrItem("custom-$index", value, value, "custom", "أذكاري")
             }
-
-        if (customDhikrs.isNotEmpty()) {
-            val customItems = customDhikrs.mapIndexed { index, value ->
-                DhikrItem("custom-$index", value, value, "custom", "أذكاري المضافة")
-            }
-            addDhikrSection("أذكاري المضافة", customItems, false, custom = true)
+        }
+        if (items.isNotEmpty()) {
+            addDhikrSection("", items, isOfficial, custom = !isOfficial)
+        } else {
+            val message = if (activeDhikrFilter == "custom") {
+                "لم تضف ذكرًا خاصًا بعد. أضفه من الحقل أدناه."
+            } else "لا توجد أذكار في هذا القسم."
+            listContainer.addView(textView(message, 12f, palette.muted, false, Gravity.CENTER, top = 14, bottom = 14))
         }
 
-        if (listContainer.childCount == 0) {
-            listContainer.addView(textView(
-                "القائمة فارغة. يمكنك إضافة ذكر خاص أو استعادة الأذكار التي أزلتها.",
-                11f,
-                palette.muted,
-                false,
-                Gravity.CENTER,
-                top = 8,
-                bottom = 8
-            ))
-        }
         restoreButton.visibility = if (removedDhikrs.isEmpty()) View.GONE else View.VISIBLE
         removeButton.isEnabled = selectedKey.isNotBlank()
         removeButton.alpha = if (selectedKey.isNotBlank()) 1f else 0.45f
@@ -837,13 +852,6 @@ class NativeTasbihActivity : Activity() {
             ))
         }
 
-        val cardColors = listOf(
-            Color.rgb(249, 220, 226),
-            Color.rgb(224, 234, 220),
-            Color.rgb(250, 232, 203),
-            Color.rgb(235, 225, 239),
-            Color.rgb(224, 235, 234)
-        )
         items.forEach { item ->
             val key = when {
                 custom -> "custom:" + item.text
@@ -851,8 +859,7 @@ class NativeTasbihActivity : Activity() {
                 else -> "builtin:" + item.id
             }
             val selected = key == selectedKey
-            val colorIndex = listContainer.childCount % cardColors.size
-            val cardColor = cardColors[colorIndex]
+            val cardColor = if (selected) palette.accentSoft else palette.surface
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -899,7 +906,7 @@ class NativeTasbihActivity : Activity() {
             if (official) {
                 val details = mutableListOf<String>()
                 if (item.occasion.isNotBlank()) details.add(item.occasion)
-                details.add(item.count?.let { arabicNumber(it) + " مرة" } ?: "غير محدد العدد")
+                details.add(item.count?.let { arabicNumber(it) + " مرة" } ?: "ذكر مطلق · لم يرد عدد محدد")
                 if (item.source.isNotBlank()) details.add(item.source)
                 card.addView(textView(
                     details.joinToString("  •  "),
@@ -918,6 +925,7 @@ class NativeTasbihActivity : Activity() {
         selectedKey = key
         selectedTitle = item.title
         selectedText = item.text
+        activeDhikrFilter = if (item.period in setOf("tasbih", "morning", "evening", "daily")) item.period else "custom"
         count = 0
         saveEncryptedState()
         updateSelectedPhrase()
@@ -1033,8 +1041,9 @@ class NativeTasbihActivity : Activity() {
             return
         }
 
+        val duplicateKey = NativeDhikrText.duplicateKey(value)
         val removedOfficial = officialDhikrs.firstOrNull {
-            it.text == value && removedDhikrs.contains("official:" + it.id)
+            NativeDhikrText.duplicateKey(it.text) == duplicateKey && removedDhikrs.contains("official:" + it.id)
         }
         if (removedOfficial != null) {
             removedDhikrs.remove("official:" + removedOfficial.id)
@@ -1044,7 +1053,9 @@ class NativeTasbihActivity : Activity() {
             return
         }
 
-        val alreadyVisible = visibleDhikrs().firstOrNull { it.text == value }
+        val alreadyVisible = visibleDhikrs().firstOrNull {
+            NativeDhikrText.duplicateKey(it.text) == duplicateKey
+        }
         if (alreadyVisible != null) {
             customInput.setText("")
             chooseDhikr(dhikrKey(alreadyVisible), alreadyVisible)
@@ -1052,7 +1063,7 @@ class NativeTasbihActivity : Activity() {
             return
         }
 
-        if (customDhikrs.contains(value)) {
+        if (customDhikrs.any { NativeDhikrText.duplicateKey(it) == duplicateKey }) {
             customInput.setText("")
             val item = DhikrItem("custom", value, value, "custom", "أذكاري المضافة")
             chooseDhikr("custom:" + value, item)
@@ -1065,6 +1076,7 @@ class NativeTasbihActivity : Activity() {
         }
 
         customDhikrs.add(value)
+        activeDhikrFilter = "custom"
         customInput.setText("")
         val item = DhikrItem("custom", value, value, "custom", "أذكاري المضافة")
         chooseDhikr("custom:" + value, item)
@@ -1114,11 +1126,10 @@ class NativeTasbihActivity : Activity() {
                     it.period == period && !removedDhikrs.contains("official:" + it.id)
                 }
             }
-        val builtIns = builtInDhikrs.filter { !removedDhikrs.contains("builtin:" + it.id) }
         val custom = customDhikrs.map {
-            DhikrItem("custom", it, it, "custom", "أذكاري المضافة")
+            DhikrItem("custom", it, it, "custom", "أذكاري")
         }
-        return officialOrder + builtIns + custom
+        return officialOrder + custom
     }
 
     private fun dhikrKey(item: DhikrItem): String {
@@ -1416,61 +1427,30 @@ class NativeTasbihActivity : Activity() {
      * Its hands always show the device's local time; the tasbih total remains
      * a separate, tappable counter directly beneath the dial.
      */
+    /** Native analog clock; local time and dhikr progress remain separate. */
     private inner class AnalogClockView(activity: Activity) : View(activity) {
         private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-        }
-        private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
+        private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(35, 76, 54)
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("serif", Typeface.BOLD)
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.MEDIUM)
         }
-        private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
-        private val flowerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val leafPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val goldPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
 
         init {
-            contentDescription = "ساعة تناظرية تعرض الوقت المحلي، وعدّاد التسبيح أسفلها"
+            contentDescription = "ساعة محلية تعرض الوقت الحالي، وعدّاد التسبيح مستقل أسفلها"
             isFocusable = false
         }
 
-        fun refreshClock() {
-            invalidate()
-        }
+        fun refreshClock() = invalidate()
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val w = width.toFloat()
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
-
-            // Native blush ground and small tulip ornaments frame the Android clock.
-            backgroundPaint.shader = RadialGradient(
-                w * 0.48f, h * 0.44f, maxOf(w, h) * 0.82f,
-                intArrayOf(Color.rgb(255, 250, 244), Color.rgb(248, 221, 225), Color.rgb(238, 204, 211)),
-                null,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRoundRect(
-                0f, 0f, w, h, dp(18).toFloat(), dp(18).toFloat(), backgroundPaint
-            )
-            backgroundPaint.shader = null
-            drawTulip(canvas, w * 0.075f, h * 0.22f, dp(20).toFloat(), Color.rgb(221, 119, 145))
-            drawTulip(canvas, w * 0.925f, h * 0.22f, dp(20).toFloat(), Color.rgb(222, 126, 153))
-            drawTulip(canvas, w * 0.075f, h * 0.79f, dp(17).toFloat(), Color.rgb(235, 145, 164))
-            drawTulip(canvas, w * 0.925f, h * 0.79f, dp(17).toFloat(), Color.rgb(224, 123, 151))
-
             val cx = w / 2f
             val cy = h / 2f
             val radius = minOf(w, h) * 0.435f
@@ -1482,55 +1462,32 @@ class NativeTasbihActivity : Activity() {
             val minuteAngle = (minute + second / 60f) * 6f
             val secondAngle = second * 6f
 
-            // Polished double gold bezel and warm ivory dial.
+            canvas.drawRoundRect(0f, 0f, w, h, dp(18).toFloat(), dp(18).toFloat(),
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.background })
             rimPaint.shader = RadialGradient(
-                cx - radius * 0.28f,
-                cy - radius * 0.34f,
-                radius * 1.55f,
-                intArrayOf(
-                    Color.rgb(255, 231, 164),
-                    Color.rgb(211, 169, 91),
-                    Color.rgb(137, 95, 37),
-                    Color.rgb(202, 157, 72)
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            )
+                cx - radius * 0.25f, cy - radius * 0.30f, radius * 1.5f,
+                intArrayOf(palette.surface, palette.accent, palette.text), null, Shader.TileMode.CLAMP)
             canvas.drawCircle(cx, cy, radius, rimPaint)
             rimPaint.shader = null
-
             facePaint.shader = RadialGradient(
-                cx - radius * 0.24f,
-                cy - radius * 0.30f,
-                radius * 1.45f,
-                intArrayOf(
-                    Color.rgb(255, 255, 250),
-                    Color.rgb(255, 250, 235),
-                    Color.rgb(239, 225, 194)
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            )
+                cx - radius * 0.20f, cy - radius * 0.25f, radius * 1.4f,
+                intArrayOf(palette.surface, palette.background, palette.accentSoft), null, Shader.TileMode.CLAMP)
             canvas.drawCircle(cx, cy, radius - dp(5), facePaint)
             facePaint.shader = null
 
-            ringPaint.color = Color.rgb(255, 252, 239)
+            ringPaint.color = palette.surface
             ringPaint.strokeWidth = dp(2).toFloat()
             canvas.drawCircle(cx, cy, radius - dp(8), ringPaint)
-            ringPaint.color = Color.argb(175, 177, 137, 62)
+            ringPaint.color = palette.border
             ringPaint.strokeWidth = dp(1).toFloat()
             canvas.drawCircle(cx, cy, radius - dp(13), ringPaint)
-            ringPaint.color = Color.argb(120, 185, 146, 70)
-            ringPaint.strokeWidth = dp(1).toFloat()
-            canvas.drawCircle(cx, cy, radius * 0.70f, ringPaint)
 
-            // Sixty minute marks, with stronger marks at every hour.
             for (index in 0 until 60) {
                 val major = index % 5 == 0
                 val angle = index * 6f
                 val outer = radius * 0.88f
-                val inner = outer - if (major) radius * 0.085f else radius * 0.038f
-                tickPaint.color = if (major) Color.rgb(58, 91, 62) else Color.rgb(178, 143, 77)
+                val inner = outer - if (major) radius * 0.085f else radius * 0.036f
+                tickPaint.color = if (major) palette.text else palette.border
                 tickPaint.strokeWidth = if (major) dp(2).toFloat() else dp(1).toFloat()
                 canvas.save()
                 canvas.rotate(angle, cx, cy)
@@ -1538,7 +1495,7 @@ class NativeTasbihActivity : Activity() {
                 canvas.restore()
             }
 
-            // Twelve upright numerals, positioned like the reference clock.
+            numberPaint.color = palette.text
             numberPaint.textSize = (radius * 0.115f).coerceAtLeast(dp(11).toFloat())
             val numberRadius = radius * 0.72f
             for (number in 1..12) {
@@ -1548,105 +1505,33 @@ class NativeTasbihActivity : Activity() {
                     (numberPaint.fontMetrics.ascent + numberPaint.fontMetrics.descent) / 2f
                 canvas.drawText(number.toString(), x, y, numberPaint)
             }
-
-            // Hour and minute hands use the same deep green tones as the web clock.
-            drawHand(canvas, cx, cy, radius, hourAngle, 0.34f, dp(5).toFloat(), Color.rgb(12, 57, 40), Color.rgb(53, 117, 82))
-            drawHand(canvas, cx, cy, radius, minuteAngle, 0.49f, dp(3).toFloat(), Color.rgb(15, 65, 46), Color.rgb(69, 139, 100))
-
-            // The gold seconds hand advances in exact one-second steps.
+            drawClockHand(canvas, cx, cy, radius, hourAngle, 0.34f, dp(5).toFloat(), palette.text)
+            drawClockHand(canvas, cx, cy, radius, minuteAngle, 0.49f, dp(3).toFloat(), palette.accent)
             canvas.save()
             canvas.rotate(secondAngle, cx, cy)
-            handPaint.color = Color.rgb(126, 87, 31)
-            handPaint.strokeWidth = dp(2).toFloat()
-            canvas.drawLine(cx, cy + radius * 0.13f, cx, cy - radius * 0.57f, handPaint)
-            handPaint.color = Color.rgb(218, 177, 94)
-            handPaint.strokeWidth = (dp(1).toFloat() * 0.8f)
-            canvas.drawLine(cx, cy + radius * 0.12f, cx, cy - radius * 0.53f, handPaint)
-            goldPaint.color = Color.rgb(190, 143, 58)
-            canvas.drawCircle(cx, cy + radius * 0.13f, dp(2).toFloat(), goldPaint)
+            handPaint.color = palette.accent
+            handPaint.strokeWidth = dp(1.5f).toFloat()
+            canvas.drawLine(cx, cy + radius * 0.12f, cx, cy - radius * 0.58f, handPaint)
             canvas.restore()
 
-            // Gold central pivot, kept above all three hands.
-            goldPaint.shader = RadialGradient(
-                cx - dp(1).toFloat(), cy - dp(1).toFloat(), dp(5).toFloat(),
-                intArrayOf(Color.rgb(255, 244, 205), Color.rgb(196, 148, 59), Color.rgb(105, 75, 30)),
-                null,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx, cy, dp(5).toFloat(), goldPaint)
-            goldPaint.shader = null
-
-            // Keep the seconds pointer synchronized without a busy animation loop.
+            rimPaint.shader = RadialGradient(
+                cx - dp(1).toFloat(), cy - dp(1).toFloat(), dp(6).toFloat(),
+                intArrayOf(palette.surface, palette.accent, palette.text), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, dp(5).toFloat(), rimPaint)
+            rimPaint.shader = null
             if (isShown) {
                 val delay = 1000L - (System.currentTimeMillis() % 1000L)
                 postInvalidateDelayed(delay.coerceIn(40L, 1000L))
             }
         }
 
-        private fun drawHand(
-            canvas: Canvas,
-            cx: Float,
-            cy: Float,
-            radius: Float,
-            angle: Float,
-            length: Float,
-            width: Float,
-            dark: Int,
-            light: Int
-        ) {
+        private fun drawClockHand(canvas: Canvas, cx: Float, cy: Float, radius: Float,
+                                  angle: Float, length: Float, width: Float, color: Int) {
             canvas.save()
             canvas.rotate(angle, cx, cy)
-            handPaint.color = dark
-            handPaint.strokeWidth = width + dp(1).toFloat()
+            handPaint.color = color
+            handPaint.strokeWidth = width
             canvas.drawLine(cx, cy + dp(2), cx, cy - radius * length, handPaint)
-            handPaint.color = light
-            handPaint.strokeWidth = (width * 0.48f).coerceAtLeast(dp(1).toFloat())
-            canvas.drawLine(cx, cy + dp(1), cx, cy - radius * (length * 0.94f), handPaint)
-            canvas.restore()
-        }
-
-        private fun drawTulip(
-            canvas: Canvas,
-            centerX: Float,
-            centerY: Float,
-            size: Float,
-            petalColor: Int
-        ) {
-            canvas.save()
-            canvas.rotate(-12f, centerX, centerY)
-            leafPaint.color = Color.rgb(67, 119, 75)
-            canvas.save()
-            canvas.rotate(-32f, centerX - size * 0.32f, centerY + size * 0.20f)
-            canvas.drawOval(
-                centerX - size * 0.78f, centerY + size * 0.03f,
-                centerX - size * 0.05f, centerY + size * 0.38f,
-                leafPaint
-            )
-            canvas.restore()
-            canvas.save()
-            canvas.rotate(34f, centerX + size * 0.28f, centerY + size * 0.20f)
-            canvas.drawOval(
-                centerX + size * 0.02f, centerY + size * 0.05f,
-                centerX + size * 0.77f, centerY + size * 0.40f,
-                leafPaint
-            )
-            canvas.restore()
-
-            flowerPaint.color = petalColor
-            for (petal in 0 until 5) {
-                canvas.save()
-                canvas.rotate(petal * 24f - 48f, centerX, centerY)
-                canvas.drawOval(
-                    centerX - size * 0.25f,
-                    centerY - size * 0.98f,
-                    centerX + size * 0.25f,
-                    centerY - size * 0.10f,
-                    flowerPaint
-                )
-                canvas.restore()
-            }
-            goldPaint.color = Color.rgb(207, 169, 91)
-            canvas.drawCircle(centerX, centerY - size * 0.06f, size * 0.14f, goldPaint)
             canvas.restore()
         }
     }
