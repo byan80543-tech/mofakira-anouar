@@ -5,7 +5,6 @@ on:
     paths:
       - "android/anouarx-standalone/**"
       - "android/app/**"
-      - "android/app/**"
       - "android/anouarx-standalone/settings.gradle.kts"
       - "android/anouarx-standalone/gradle.properties"
       - "scripts/test-anouarx-standalone.mjs"
@@ -15,7 +14,7 @@ on:
     branches: [main, stable/native-golden]
     paths:
       - "android/anouarx-standalone/**"
-      - "android/settings.gradle.kts"
+      - "android/app/**"
       - "scripts/test-anouarx-standalone.mjs"
       - ".github/workflows/build-anouarx-standalone.yml"
   workflow_dispatch:
