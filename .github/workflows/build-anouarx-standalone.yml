@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-anouarx-standalone-${{ github.event.pull_request.number || github.ref }}
+  group: build-anouarx-standalone-\${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -65,20 +65,7 @@ jobs:
           emulator_pid=$!
           device_ready=false
           for attempt in {1..90}; do
-            if adb devices | grep -Eq '^emulator-[0-9]+[[:space:]]+device      - name: Run standalone AnouarX Android isolation tests
-        run: gradle -p android :anouarx-standalone:connectedDebugAndroidTest
-      - name: Upload standalone APK and emulator log
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: anouarx-standalone-debug-apk
-          path: |
-            android/anouarx-standalone/build/outputs/apk/debug/*.apk
-            android/anouarx-standalone/build/reports/androidTests/connected/debug/
-            ${{ runner.temp }}/anouarx-emulator.log
-          if-no-files-found: warn
-          retention-days: 14
-; then
+            if adb devices | grep -Eq '^emulator-[0-9]+[[:space:]]+device$'; then
               device_ready=true
               break
             fi
@@ -116,6 +103,6 @@ jobs:
           path: |
             android/anouarx-standalone/build/outputs/apk/debug/*.apk
             android/anouarx-standalone/build/reports/androidTests/connected/debug/
-            ${{ runner.temp }}/anouarx-emulator.log
+            \${{ runner.temp }}/anouarx-emulator.log
           if-no-files-found: warn
           retention-days: 14
