@@ -36,15 +36,89 @@
         "https://www.pjd.ma/209866-",
         "https://le12.ma/المقرىء-الحاج-الطيب-لكحل-العيون-في-ذمة/"
       ]
+    },
+    {
+      "id": "abdelhamid-ihsain",
+      "name": "عبد الحميد أحساين",
+      "countryCode": "MA",
+      "countryName": "المغرب",
+      "priority": 3,
+      "narration": "ورش عن نافع",
+      "style": "الترتيل المغربي والإذاعة الوطنية والمسيرة الرمضانية",
+      "rightsStatus": "pending_review",
+      "rightsEvidence": "",
+      "tracks": [],
+      "biographySources": [
+        "https://www.aljazeera.net/amp/doc/2019/5/27/عبد-الحميد-إحساين-مقرئ-المسيرة-الرمضانية",
+        "https://al3omk.com/531770.html"
+      ]
+    },
+    {
+      "id": "mohamed-eltrabi",
+      "name": "محمد الترابي",
+      "countryCode": "MA",
+      "countryName": "المغرب",
+      "priority": 4,
+      "narration": "قيد توثيق الرواية لكل تسجيل",
+      "style": "من أعلام الإقراء المغربي؛ من أوائل من سجلت الإذاعة تلاوته",
+      "rightsStatus": "pending_review",
+      "rightsEvidence": "",
+      "tracks": [],
+      "biographySources": [
+        "https://www.youtube.com/watch?v=JJqByXAuuFg"
+      ]
+    },
+    {
+      "id": "mohamed-kantaoui",
+      "name": "محمد الكنتاوي",
+      "countryCode": "MA",
+      "countryName": "المغرب",
+      "priority": 5,
+      "narration": "قراءات متعددة؛ تُوثق لكل تسجيل",
+      "style": "المصحف الحسني المرتل والتلاوة المغربية التلفزيونية",
+      "rightsStatus": "pending_review",
+      "rightsEvidence": "",
+      "tracks": [],
+      "biographySources": [
+        "https://www.al-watan.com/article/81024/NEWS/الكنتاوي-قارئ-الإفطار-في-المغرب"
+      ]
     }
   ],
   "plannedCountries": [
-    { "code": "EG", "name": "مصر", "priority": 2 },
-    { "code": "DZ", "name": "الجزائر", "priority": 3 },
-    { "code": "LY", "name": "ليبيا", "priority": 4 },
-    { "code": "SA", "name": "السعودية", "priority": 5 },
-    { "code": "SY", "name": "سوريا", "priority": 6 },
-    { "code": "AE", "name": "الإمارات", "priority": 7 },
-    { "code": "AR", "name": "بلدان عربية أخرى", "priority": 8 }
+    {
+      "code": "EG",
+      "name": "مصر",
+      "priority": 2
+    },
+    {
+      "code": "DZ",
+      "name": "الجزائر",
+      "priority": 3
+    },
+    {
+      "code": "LY",
+      "name": "ليبيا",
+      "priority": 4
+    },
+    {
+      "code": "SA",
+      "name": "السعودية",
+      "priority": 5
+    },
+    {
+      "code": "SY",
+      "name": "سوريا",
+      "priority": 6
+    },
+    {
+      "code": "AE",
+      "name": "الإمارات",
+      "priority": 7
+    },
+    {
+      "code": "AR",
+      "name": "بلدان عربية أخرى",
+      "priority": 8
+    }
   ]
 }
