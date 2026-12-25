@@ -2478,7 +2478,7 @@ class NativeWritingActivity : ComponentActivity() {
                 val passBytes = encodeAnouarXPassword(pass)
                 val charCount = Character.codePointCount(pass, 0, pass.size)
                 if (charCount !in 12..128 || passBytes.size > 512) {
-                    pass.fill('\\u0000')
+                    pass.fill('\u0000')
                     passBytes.fill(0)
                     password.error = "استخدم 12 إلى 128 محرفاً (بحد أقصى 512 بايت)."
                     return@setOnClickListener
@@ -2490,7 +2490,7 @@ class NativeWritingActivity : ComponentActivity() {
                     val result = runCatching {
                         createAnouarXDocument(pass, payload, title, kind, createdAt)
                     }
-                    pass.fill('\\u0000')
+                    pass.fill('\u0000')
                     passBytes.fill(0)
                     runOnUiThread {
                         if (isFinishing || isDestroyed) {
@@ -2620,7 +2620,7 @@ class NativeWritingActivity : ComponentActivity() {
             }
         } finally {
             passwordBytes.fill(0)
-            password.fill('\\u0000')
+            password.fill('\u0000')
         }
     }
 
