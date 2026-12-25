@@ -35,8 +35,12 @@ assert.equal(supportDialogs.length, 1, "There must be one dedicated support dial
 assert.equal(ownershipDialogs.length, 1, "There must be one dedicated ownership dialog.");
 
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
-assert.match(gradle, /versionCode = 48/);
-assert.match(gradle, /versionName = "0\.10\.29"/);
+const versionCode = Number(gradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
+const versionName = gradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
+assert.ok(Number.isSafeInteger(versionCode) && versionCode >= 49,
+  "The signed release must use a versionCode above the last published build.");
+assert.match(versionName, /^\d+\.\d+\.\d+$/,
+  "The Android release versionName must use semantic versioning.");
 assert.match(gradle, /keyAlias = "anwar-release"/);
 
 console.log("Native support, ownership identity, contact links, and release identity checks passed.");
