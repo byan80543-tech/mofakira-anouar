@@ -16,7 +16,7 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeAnouarXActivity.kt"),
+  read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/build.gradle.kts"),
@@ -25,6 +25,8 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardDefenseInstrumentedTest.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt")
 ]);
+
+const standaloneSecurityApp = await read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXSecurityApplication.kt");
 
 const [clipboardGuard, clipboardGuardTest, backupRules, extractionRules, privateStore] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarClipboardGuard.kt"),
@@ -170,6 +172,7 @@ assert.match(lockedField, /hideSoftInputFromWindow/);
 assert.match(lockedField, /focused !is AnwarLockedEditText/);
 assert.match(lockedField, /focused\.clearFocus\(\)/);
 assert.match(securityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
+assert.match(standaloneSecurityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
 
 // Every EditText created by these native screens must use the locked subclass.
 const nativeScreens = [writer, notebook, adhkar, audio, prayer, tasbih, anouarx];
