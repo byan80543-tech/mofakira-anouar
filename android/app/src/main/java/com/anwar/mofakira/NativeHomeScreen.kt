@@ -286,7 +286,7 @@ private fun NativeMemoTopBar(
                 }
                 HomeHeaderAction(
                     glyph = HomeGlyph.ARCHIVE,
-                    label = "مكتبة AnouarX",
+                    label = "تطبيق AnouarX",
                     onClick = onOpenArchive
                 )
                 HomeHeaderAction(
