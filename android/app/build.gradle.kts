@@ -14,8 +14,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 42
-        versionName = "0.10.23"
+        versionCode = 43
+        versionName = "0.10.24"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

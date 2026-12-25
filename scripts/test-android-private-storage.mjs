@@ -14,7 +14,11 @@ const gradle = read('android/app/build.gradle.kts');
 assert.match(secure, /KeyStore\.getInstance\("AndroidKeyStore"\)/, 'private data key is held by Android Keystore');
 assert.match(secure, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/, 'private preference values use authenticated AES-GCM');
 assert.match(secure, /\.setKeySize\(256\)/, 'the Keystore key is 256 bits');
-assert.match(secure, /cipher\.updateAAD\(namespace\.toByteArray/, 'encrypted records are bound to their namespace');
+assert.match(secure, /aad = namespace\.toByteArray[\s\S]*?cipher\.updateAAD\(aad\)/, 'encrypted records are bound to their namespace');
+assert.match(secure, /plaintext\.fill\(0\)/, 'decrypted temporary plaintext bytes are cleared');
+assert.match(secure, /ciphertext\.fill\(0\)/, 'temporary ciphertext buffers are cleared');
+assert.match(secure, /iv\.fill\(0\)/, 'temporary initialization vectors are cleared');
+assert.match(secure, /aad\?\.fill\(0\)/, 'temporary authenticated-data bytes are cleared');
 assert.match(secure, /if \(read\(context, namespace\) != plaintext\)/, 'writes are read back and verified');
 const singleMigration = secure.slice(secure.indexOf('fun readOrMigrate'), secure.indexOf('fun readPreferencesJson'));
 const firstMigrationPath = singleMigration.slice(singleMigration.indexOf('val plaintext = legacy.getString'));
@@ -62,6 +66,14 @@ assert.match(notebook, /setAllowedAuthenticators\(authenticators\)/, 'the system
 assert.match(notebook, /REQUEST_DEVICE_UNLOCK/, 'older Android versions use system device credential confirmation');
 assert.match(notebook, /authenticationRequiredOnResume = true/, 'leaving the foreground marks the notebook as requiring authentication again');
 assert.match(notebook, /notes\.clear\(\)/, 'private note models are cleared from the active screen on relock');
+assert.match(notebook, /private inline fun <T> withDecryptedState/);
+assert.match(notebook, /plain\.fill\(0\)/, 'primary notebook plaintext buffers are cleared after load and save');
+assert.match(notebook, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/, 'save verification buffers are cleared');
+assert.match(notebook, /envelope\.fill\(0\)/, 'decoded notebook envelopes are cleared');
+assert.match(notebook, /iv\?\.fill\(0\)/, 'notebook IV buffers are cleared');
+assert.match(notebook, /ciphertext\?\.fill\(0\)/, 'notebook ciphertext buffers are cleared');
+assert.match(notebook, /verifiedBackup\.fill\(0\)/, 'migration verification buffers are cleared');
+
 assert.match(notebook, /externalActivityPending = true[\s\S]*?REQUEST_EXPORT/, 'the encrypted backup file picker is not mistaken for an app-background lock');
 assert.match(gradle, /androidx\.biometric:biometric:1\.1\.0/, 'AndroidX Biometric is included');
 

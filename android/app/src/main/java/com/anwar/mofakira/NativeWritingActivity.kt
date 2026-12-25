@@ -1,8 +1,6 @@
 package com.anwar.mofakira
 
 import android.app.AlertDialog
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
@@ -1506,8 +1504,7 @@ class NativeWritingActivity : ComponentActivity() {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 val value = resultValue
                 if (!value.isNullOrBlank()) {
-                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText(tool.title, value))
+                    AnwarClipboardGuard.copy(this, value)
                     status.text = "نُسخت النتيجة."
                 }
             }
@@ -2618,8 +2615,7 @@ class NativeWritingActivity : ComponentActivity() {
             Toast.makeText(this, "لا يوجد نص لنسخه بعد.", Toast.LENGTH_SHORT).show()
             return
         }
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("مفكرة أنوار", text))
+        AnwarClipboardGuard.copy(this, text)
         Toast.makeText(this, "نُسخ النص.", Toast.LENGTH_SHORT).show()
     }
 

@@ -219,7 +219,12 @@ assert.match(activity, /ACTION_CREATE_DOCUMENT/);
 assert.match(activity, /ACTION_OPEN_DOCUMENT/);
 assert.match(activity, /AES\/GCM\/NoPadding/);
 assert.match(activity, /Mac\.getInstance\("HmacSHA256"\)/);
-assert.match(activity, /password\.toByteArray\(StandardCharsets\.UTF_8\)/);
+assert.match(activity, /encoder\.encode\(CharBuffer\.wrap\(password\)\)/);
+assert.match(activity, /derivePortableKey\(password: CharArray/);
+assert.match(activity, /password\.fill\('\\u0000'\)/);
+assert.match(activity, /onSubmit: \(CharArray\) -> Unit/);
+assert.doesNotMatch(activity, /passwordInput\.text\.toString\(\)/);
+assert.doesNotMatch(activity, /confirmInput\.text\.toString\(\)/);
 assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
 assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
 assert.match(activity, /PORTABLE_FORMAT = "anwar-vault"/);
@@ -248,8 +253,11 @@ assert.match(activity, /private fun decryptState/);
 assert.match(activity, /putString\(BACKUP_KEY, oldPrimary\)/,
   'the previous encrypted record is backed up before replacing the primary record');
 assert.match(activity, /backupReadBack/);
-assert.match(activity, /decryptState\(backupReadBack\)\.contentEquals\(oldPlain\)/);
-assert.match(activity, /verified\.contentEquals\(plain\)/,
+assert.match(activity, /val verifiedBackup = decryptState\(backupReadBack\)/);
+assert.match(activity, /verifiedBackup\.contentEquals\(oldPlain\)/);
+assert.match(activity, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
+assert.match(activity, /val verified = decryptState\(saved\)/);
+assert.match(activity, /verified\.contentEquals\(plainBytes\)/,
   'the newly committed encrypted state is decrypted and compared');
 assert.match(activity, /primaryMayHaveChanged/);
 assert.match(activity, /storageAvailable = false/);

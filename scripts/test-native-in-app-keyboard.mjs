@@ -26,6 +26,14 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt")
 ]);
 
+const [clipboardGuard, clipboardGuardTest, backupRules, extractionRules, privateStore] = await Promise.all([
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarClipboardGuard.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarClipboardGuardInstrumentedTest.kt"),
+  read("android/app/src/main/res/xml/backup_rules.xml"),
+  read("android/app/src/main/res/xml/data_extraction_rules.xml"),
+  read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt")
+]);
+
 // Local keyboard behavior and Arabic layout.
 assert.match(keyboard, /class AnwarInAppKeyboard/);
 assert.match(keyboard, /showSoftInputOnFocus = false/);
@@ -81,6 +89,29 @@ assert.match(keyboard, /MAX_HISTORY_STEPS = 16/);
 assert.match(keyboard, /MAX_SNAPSHOT_CHARS = 64_000/);
 assert.match(smartToolsInstrumentedTest, /quickEditToolsProvideUndoRedoAndClipboard/);
 assert.match(smartToolsInstrumentedTest, /passwordFieldsNeverExposeClipboardOrHistoryTools/);
+assert.match(clipboardGuard, /CLEAR_DELAY_MS = 30_000L/);
+assert.match(clipboardGuard, /UUID\.randomUUID\(\)/);
+assert.match(clipboardGuard, /primaryClipDescription\?\.label\?\.toString\(\) != marker/);
+assert.match(clipboardGuard, /EXTRA_IS_SENSITIVE/);
+assert.match(clipboardGuardTest, /copiedTextIsClearedAfterItsRetentionWindow/);
+assert.match(clipboardGuardTest, /delayedCleanupDoesNotEraseNewerClipboardContent/);
+assert.match(privateStore, /plaintext\.fill\(0\)/);
+assert.match(privateStore, /ciphertext\.fill\(0\)/);
+assert.match(privateStore, /iv\.fill\(0\)/);
+assert.match(privateStore, /aad\?\.fill\(0\)/);
+
+assert.doesNotMatch(keyboard + notebook + writer, /setPrimaryClip\(/);
+assert.match(manifest, /android:allowBackup="false"/);
+assert.match(manifest, /android:fullBackupContent="@xml\/backup_rules"/);
+assert.match(manifest, /android:dataExtractionRules="@xml\/data_extraction_rules"/);
+assert.match(backupRules, /<exclude domain="sharedpref" path="\."\s*\/>/);
+assert.match(backupRules, /<exclude domain="database" path="\."\s*\/>/);
+assert.match(extractionRules, /<cloud-backup>/);
+assert.match(extractionRules, /<device-transfer>/);
+assert.match(extractionRules, /<exclude domain="sharedpref" path="\."\s*\/>/);
+assert.match(extractionRules, /<exclude domain="database" path="\."\s*\/>/);
+
+
 assert.match(keyboard, /editable\.replace\(start, end, value\)/);
 assert.match(keyboard, /editable\.delete\(previous, start\)/);
 assert.match(keyboard, /isOutsideTouchable = true/);
@@ -177,7 +208,7 @@ assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /create\("release"\)/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
-assert.match(gradle, /versionCode = 42/);
-assert.match(gradle, /versionName = "0\.10\.23"/);
+assert.match(gradle, /versionCode = 43/);
+assert.match(gradle, /versionName = "0\.10\.24"/);
 
 console.log("PASS: Golden Android rejects external IME and hardware keyboard text across native screens while retaining the local Anwar keyboard.");
