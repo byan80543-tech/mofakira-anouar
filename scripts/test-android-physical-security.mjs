@@ -38,7 +38,7 @@ assert.match(notebook, /store\.importDocument\(/, "evacuation must store the com
 assert.match(notebook, /storedBytes!!\.contentEquals\(archiveBytes!!\)/, "evacuation must verify the stored document bytes");
 assert.match(notebook, /decryptSafeAnouarXArchive\(passwordForWorker, storedWrapper\)/, "evacuation must decrypt and validate the saved archive");
 assert.match(notebook, /passwordForWorker = password\.copyOf\(\)/, "background archive work must use a private mutable passphrase copy");
-assert.match(notebook, /passwordForWorker\.fill\('\u0000'\)/, "background passphrase copies must be cleared after use");
+assert.match(notebook, /passwordForWorker\.fill\('\\u0000'\)/, "background passphrase copies must be cleared after use");
 assert.match(notebook, /verified\.writingDraftSnapshot == writingSnapshot/, "evacuation must verify the editor draft too");
 assert.match(notebook, /إخلاء النسخ المحلية الآن/, "local cleanup must require an explicit second confirmation");
 
