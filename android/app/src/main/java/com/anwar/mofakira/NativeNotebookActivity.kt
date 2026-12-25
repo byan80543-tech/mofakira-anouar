@@ -522,9 +522,11 @@ class NativeNotebookActivity : FragmentActivity() {
             return
         }
         askPassphrase("حماية أرشيف الإخلاء في AnouarX", confirm = true) { password ->
-            if (password.codePointCount(0, password.length) !in 12..128 ||
-                password.toByteArray(StandardCharsets.UTF_8).size > 512
-            ) {
+            val passwordBytes = encodePortablePassword(password)
+            val validPassword = Character.codePointCount(password, 0, password.size) in 12..128 &&
+                passwordBytes.size <= 512
+            passwordBytes.fill(0)
+            if (!validPassword) {
                 Toast.makeText(
                     this,
                     "استخدم عبارة مرور من 12 إلى 128 محرفاً، وبحد أقصى 512 بايت، حتى يفتح AnouarX الأرشيف لاحقاً.",
@@ -540,75 +542,80 @@ class NativeNotebookActivity : FragmentActivity() {
                 return@askPassphrase
             }
             val noteModels = notes.toList()
+            val passwordForWorker = password.copyOf()
             Toast.makeText(this, "يجري إنشاء الأرشيف المشفر والتحقق من جميع الأعمال…", Toast.LENGTH_SHORT).show()
             Thread {
-                var archiveBytes: ByteArray? = null
-                var storedBytes: ByteArray? = null
-                val outcome = runCatching {
-                    archiveBytes = buildSafeAnouarXDocument(
-                        password, notebookSnapshot, writingSnapshot, noteModels
-                    )
-                    val store = AnouarXLibraryStore.getInstance(applicationContext)
-                    val imported = store.importDocument(
-                        archiveBytes!!,
-                        "أرشيف-مفكرة-أنوار-الآمن.anouarx"
-                    )
-                    val id = imported.optString("id")
-                    require(id.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))) {
-                        "لم يُرجع فهرس AnouarX معرّفاً صالحاً للأرشيف."
-                    }
-                    storedBytes = store.readDocument(id, false)
-                    require(storedBytes!!.contentEquals(archiveBytes!!)) {
-                        "لم تتطابق الوثيقة التي أُعيدت قراءتها من مكتبة AnouarX مع النسخة المنشأة."
-                    }
-                    val storedWrapper = JSONObject(String(storedBytes!!, StandardCharsets.UTF_8))
-                    val verified = decryptSafeAnouarXArchive(password, storedWrapper)
-                    require(verified.notebookSnapshot == notebookSnapshot &&
-                        verified.writingDraftSnapshot == writingSnapshot &&
-                        verified.notes.size == noteModels.size
-                    ) {
-                        "لم تتطابق مراجعة محتوى الأرشيف مع الأعمال الأصلية."
-                    }
-                    id to verified
-                }
-                archiveBytes?.fill(0)
-                storedBytes?.fill(0)
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    outcome.onSuccess { (id, verified) ->
-                        val message = buildString {
-                            append("اكتمل حفظ أرشيف مشفّر في مكتبة AnouarX، ثم أُعيد فتحه وفك تشفيره ومقارنة محتواه بالأصل.\n\n")
-                            append("سجلات المفكرة: ").append(verified.notes.size).append('\n')
-                            append("مسودة المحرر: ")
-                            append(if (verified.writingDraftSnapshot != null) "موجودة ومتحقق منها" else "لا توجد مسودة محفوظة")
-                            append("\nإجمالي الأعمال: ").append(verified.totalWorkCount)
-                            append("\n\nلن تبدأ إزالة النسخ المحلية إلا بعد موافقتك الآن.")
+                try {
+                    var archiveBytes: ByteArray? = null
+                    var storedBytes: ByteArray? = null
+                    val outcome = runCatching {
+                        archiveBytes = buildSafeAnouarXDocument(
+                            passwordForWorker, notebookSnapshot, writingSnapshot, noteModels
+                        )
+                        val store = AnouarXLibraryStore.getInstance(applicationContext)
+                        val imported = store.importDocument(
+                            archiveBytes!!,
+                            "أرشيف-مفكرة-أنوار-الآمن.anouarx"
+                        )
+                        val id = imported.optString("id")
+                        require(id.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))) {
+                            "لم يُرجع فهرس AnouarX معرّفاً صالحاً للأرشيف."
                         }
-                        AlertDialog.Builder(this)
-                            .setTitle("الأرشيف جاهز وتم التحقق منه")
-                            .setMessage(message)
-                            .setNegativeButton("الاحتفاظ بالأصل") { _, _ ->
-                                Toast.makeText(this, "بقيت جميع النسخ المحلية كما هي، وأُضيفت نسخة AnouarX احتياطية.", Toast.LENGTH_LONG).show()
-                            }
-                            .setPositiveButton("إخلاء النسخ المحلية الآن") { _, _ ->
-                                completeSafeEvacuation(
-                                    id,
-                                    verified.notebookSnapshot,
-                                    verified.writingDraftSnapshot
-                                )
-                            }
-                            .setOnCancelListener {
-                                Toast.makeText(this, "لم تُحذف أي بيانات محلية.", Toast.LENGTH_SHORT).show()
-                            }
-                            .show()
-                    }.onFailure { error ->
-                        Toast.makeText(
-                            this,
-                            (error.message ?: "تعذّر إنشاء أرشيف AnouarX والتحقق منه.") +
-                                " بقيت الخزنة والمسودة المحليتان دون تغيير.",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        storedBytes = store.readDocument(id, false)
+                        require(storedBytes!!.contentEquals(archiveBytes!!)) {
+                            "لم تتطابق الوثيقة التي أُعيدت قراءتها من مكتبة AnouarX مع النسخة المنشأة."
+                        }
+                        val storedWrapper = JSONObject(String(storedBytes!!, StandardCharsets.UTF_8))
+                        val verified = decryptSafeAnouarXArchive(passwordForWorker, storedWrapper)
+                        require(verified.notebookSnapshot == notebookSnapshot &&
+                            verified.writingDraftSnapshot == writingSnapshot &&
+                            verified.notes.size == noteModels.size
+                        ) {
+                            "لم تتطابق مراجعة محتوى الأرشيف مع الأعمال الأصلية."
+                        }
+                        id to verified
                     }
+                    archiveBytes?.fill(0)
+                    storedBytes?.fill(0)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        outcome.onSuccess { (id, verified) ->
+                            val message = buildString {
+                                append("اكتمل حفظ أرشيف مشفّر في مكتبة AnouarX، ثم أُعيد فتحه وفك تشفيره ومقارنة محتواه بالأصل.\n\n")
+                                append("سجلات المفكرة: ").append(verified.notes.size).append('\n')
+                                append("مسودة المحرر: ")
+                                append(if (verified.writingDraftSnapshot != null) "موجودة ومتحقق منها" else "لا توجد مسودة محفوظة")
+                                append("\nإجمالي الأعمال: ").append(verified.totalWorkCount)
+                                append("\n\nلن تبدأ إزالة النسخ المحلية إلا بعد موافقتك الآن.")
+                            }
+                            AlertDialog.Builder(this)
+                                .setTitle("الأرشيف جاهز وتم التحقق منه")
+                                .setMessage(message)
+                                .setNegativeButton("الاحتفاظ بالأصل") { _, _ ->
+                                    Toast.makeText(this, "بقيت جميع النسخ المحلية كما هي، وأُضيفت نسخة AnouarX احتياطية.", Toast.LENGTH_LONG).show()
+                                }
+                                .setPositiveButton("إخلاء النسخ المحلية الآن") { _, _ ->
+                                    completeSafeEvacuation(
+                                        id,
+                                        verified.notebookSnapshot,
+                                        verified.writingDraftSnapshot
+                                    )
+                                }
+                                .setOnCancelListener {
+                                    Toast.makeText(this, "لم تُحذف أي بيانات محلية.", Toast.LENGTH_SHORT).show()
+                                }
+                                .show()
+                        }.onFailure { error ->
+                            Toast.makeText(
+                                this,
+                                (error.message ?: "تعذّر إنشاء أرشيف AnouarX والتحقق منه.") +
+                                    " بقيت الخزنة والمسودة المحليتان دون تغيير.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                } finally {
+                    passwordForWorker.fill('\u0000')
                 }
             }.start()
         }
