@@ -588,7 +588,7 @@ class NativeAudioActivity : Activity() {
                 .getWorkInfosForUniqueWorkLiveData(workName)
             val workObserver = Observer<List<WorkInfo>> { infos ->
                     if (isFinishing || isDestroyed) return@Observer
-                    val info = infos.lastOrNull() ?: return@observe
+                    val info = infos.lastOrNull() ?: return@Observer
                     when (info.state) {
                         WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
                             statusText.text = "التنزيل في قائمة Android وينتظر اتصالاً صالحاً."
