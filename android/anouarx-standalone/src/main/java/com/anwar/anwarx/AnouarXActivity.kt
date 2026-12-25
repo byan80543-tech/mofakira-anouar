@@ -502,7 +502,7 @@ class AnouarXActivity : Activity() {
     private fun openIncomingUri() {
         val uri = pendingUri ?: return
         pendingUri = null
-        openFileOnce(uri)
+        importFile(uri)
     }
 
     private fun openLibraryDocument(id: String) {
