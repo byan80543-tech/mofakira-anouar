@@ -55,7 +55,7 @@ assert.ok(!main.includes("NativeAnouarXActivity"));
 assert.match(home, /HomeSearchField/);
 assert.match(home, /HomeCategoryChip/);
 assert.match(home, /HomeDrawerRow/);
-assert.match(home, /HomeGlyph\\.MENU/);
+assert.ok(home.includes("HomeGlyph.MENU"));
 assert.doesNotMatch(home, /HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/);
 assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));
 assert.match(notebook, /unlockToHome/);
