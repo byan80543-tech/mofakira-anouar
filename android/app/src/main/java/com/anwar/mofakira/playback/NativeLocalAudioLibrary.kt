@@ -155,7 +155,7 @@ object NativeLocalAudioLibrary {
                 path.startsWith("/sdcard/") ||
                 path.startsWith("/mnt/media_rw/")
         }
-        "content" -> uri.authority?.lowercase() in localContentAuthorities
+        "content" -> uri.authority?.lowercase()?.let(localContentAuthorities::contains) == true
         else -> false
     }
 
