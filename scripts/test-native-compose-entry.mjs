@@ -73,7 +73,7 @@ lacks(home, /🔒|🔐|🔓/, "the lock is a native drawn icon, not a keyboard e
 has(home, 'label = "قفل المفكرة"');
 has(home, "HomeGlyph.LOCK");
 has(home, "Arrangement.SpaceEvenly");
-has(home, "مكتبة AnouarX");
+has(home, "تطبيق AnouarX");
 has(home, "HomeHeaderAction");
 has(home, 'HomeServiceItem("مركز أدوات أنوار")');
 has(home, 'HomeServiceItem("القرآن الكريم")');
