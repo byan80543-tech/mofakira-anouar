@@ -47,6 +47,8 @@ import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
@@ -3155,7 +3157,7 @@ class NativeNotebookActivity : FragmentActivity() {
             }
     }
 
-    private fun askPassphrase(title: String, confirm: Boolean, onSubmit: (String) -> Unit) {
+    private fun askPassphrase(title: String, confirm: Boolean, onSubmit: (CharArray) -> Unit) {
         val fields = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -3195,64 +3197,96 @@ class NativeNotebookActivity : FragmentActivity() {
             .setNegativeButton("إلغاء", null)
             .create()
         dialog.setOnCancelListener {
-            passwordInput.setText("")
-            confirmInput?.setText("")
+            passwordInput.text?.clear()
+            confirmInput?.text?.clear()
             if (!confirm) pendingImportJson = null
         }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val password = passwordInput.text.toString()
-                if (password.length < MIN_EXPORT_PASSWORD_LENGTH || password.length > MAX_EXPORT_PASSWORD_LENGTH) {
+                val passwordLength = passwordInput.text.length
+                if (passwordLength < MIN_EXPORT_PASSWORD_LENGTH || passwordLength > MAX_EXPORT_PASSWORD_LENGTH) {
                     passwordInput.error = "استخدم عبارة مرور بين 12 و2048 محرفًا."
                     return@setOnClickListener
                 }
-                if (confirmInput != null && confirmInput.text.toString() != password) {
-                    confirmInput.error = "عبارتا المرور غير متطابقتين."
-                    return@setOnClickListener
+                val password = CharArray(passwordLength)
+                passwordInput.text.getChars(0, passwordLength, password, 0)
+                if (confirmInput != null) {
+                    val confirmationLength = confirmInput.text.length
+                    val confirmation = CharArray(confirmationLength)
+                    confirmInput.text.getChars(0, confirmationLength, confirmation, 0)
+                    val matches = password.contentEquals(confirmation)
+                    confirmation.fill('\u0000')
+                    if (!matches) {
+                        password.fill('\u0000')
+                        confirmInput.error = "عبارتا المرور غير متطابقتين."
+                        return@setOnClickListener
+                    }
                 }
-                passwordInput.setText("")
-                confirmInput?.setText("")
+                passwordInput.text?.clear()
+                confirmInput?.text?.clear()
                 dialog.dismiss()
-                onSubmit(password)
+                try {
+                    onSubmit(password)
+                } finally {
+                    password.fill('\u0000')
+                }
             }
         }
         dialog.show()
     }
 
-    private fun encryptPortableBackup(password: String): JSONObject {
+    private fun encryptPortableBackup(password: CharArray): JSONObject {
         val plaintext = buildPortableSnapshot().toByteArray(StandardCharsets.UTF_8)
-        require(plaintext.size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
-            "حجم النسخة الاحتياطية يتجاوز الحد الآمن."
-        }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.ENCRYPT_MODE,
-            derivePortableKey(password, salt),
-            GCMParameterSpec(128, iv)
-        )
-        cipher.updateAAD(portableAad(PORTABLE_FORMAT, saltText))
-        val ciphertext = cipher.doFinal(plaintext)
-        return JSONObject()
-            .put("format", PORTABLE_FORMAT)
-            .put("version", PORTABLE_VERSION)
-            .put("kdf", PORTABLE_KDF)
-            .put("iterations", PORTABLE_ITERATIONS)
-            .put("cipher", PORTABLE_CIPHER)
-            .put("salt", saltText)
-            .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-            .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+        val aad = portableAad(PORTABLE_FORMAT, saltText)
+        var ciphertext: ByteArray? = null
+        try {
+            require(plaintext.size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
+                "حجم النسخة الاحتياطية يتجاوز الحد الآمن."
+            }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.ENCRYPT_MODE,
+                derivePortableKey(password, salt),
+                GCMParameterSpec(128, iv)
+            )
+            cipher.updateAAD(aad)
+            val encryptedBytes = cipher.doFinal(plaintext)
+            ciphertext = encryptedBytes
+            return JSONObject()
+                .put("format", PORTABLE_FORMAT)
+                .put("version", PORTABLE_VERSION)
+                .put("kdf", PORTABLE_KDF)
+                .put("iterations", PORTABLE_ITERATIONS)
+                .put("cipher", PORTABLE_CIPHER)
+                .put("salt", saltText)
+                .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                .put("ciphertext", Base64.encodeToString(encryptedBytes, Base64.NO_WRAP))
+        } finally {
+            plaintext.fill(0)
+            salt.fill(0)
+            iv.fill(0)
+            aad.fill(0)
+            ciphertext?.fill(0)
+        }
     }
 
-    private fun derivePortableKey(password: String, salt: ByteArray): SecretKeySpec {
-        require(password.length in MIN_EXPORT_PASSWORD_LENGTH..MAX_EXPORT_PASSWORD_LENGTH) {
+    private fun derivePortableKey(password: CharArray, salt: ByteArray): SecretKeySpec {
+        require(password.size in MIN_EXPORT_PASSWORD_LENGTH..MAX_EXPORT_PASSWORD_LENGTH) {
             "عبارة المرور يجب أن تتراوح بين 12 و2048 محرفًا."
         }
-        // Implement PBKDF2 directly over UTF-8 bytes so this matches WebCrypto's
-        // TextEncoder behavior on Arabic passwords, including older Android providers.
-        val passwordBytes = password.toByteArray(StandardCharsets.UTF_8)
+        // Encode directly from the mutable character array. The replacement
+        // sequence matches TextEncoder for malformed UTF-16 without creating a String.
+        val encoder = StandardCharsets.UTF_8.newEncoder()
+            .onMalformedInput(CodingErrorAction.REPLACE)
+            .onUnmappableCharacter(CodingErrorAction.REPLACE)
+            .replaceWith(byteArrayOf(0xEF.toByte(), 0xBF.toByte(), 0xBD.toByte()))
+        val encodedPassword = encoder.encode(CharBuffer.wrap(password))
+        val passwordBytes = ByteArray(encodedPassword.remaining())
+        encodedPassword.get(passwordBytes)
+        if (encodedPassword.hasArray()) encodedPassword.array().fill(0)
         val mac = Mac.getInstance("HmacSHA256")
         return try {
             mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
@@ -3286,7 +3320,7 @@ class NativeNotebookActivity : FragmentActivity() {
         listOf(format, PORTABLE_VERSION, PORTABLE_KDF, PORTABLE_CIPHER, PORTABLE_ITERATIONS, salt)
             .joinToString("|").toByteArray(StandardCharsets.UTF_8)
 
-    private fun decryptPortableBackup(password: String, envelope: JSONObject): String {
+    private fun decryptPortableBackup(password: CharArray, envelope: JSONObject): String {
         val format = envelope.optString("format")
         require(format == PORTABLE_FORMAT) {
             "صيغة النسخة الاحتياطية غير مدعومة."
@@ -3303,21 +3337,34 @@ class NativeNotebookActivity : FragmentActivity() {
         val salt = Base64.decode(saltText, Base64.NO_WRAP)
         val iv = Base64.decode(envelope.optString("iv"), Base64.NO_WRAP)
         val ciphertext = Base64.decode(envelope.optString("ciphertext"), Base64.NO_WRAP)
-        require(salt.size == 16 && iv.size == 12 && ciphertext.size in 16..MAX_PORTABLE_CIPHERTEXT_BYTES) {
-            "بنية ملف النسخة الاحتياطية غير صالحة أو يتجاوز حجمها الحد الآمن."
+        var aad: ByteArray? = null
+        try {
+            require(salt.size == 16 && iv.size == 12 && ciphertext.size in 16..MAX_PORTABLE_CIPHERTEXT_BYTES) {
+                "بنية ملف النسخة الاحتياطية غير صالحة أو يتجاوز حجمها الحد الآمن."
+            }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                derivePortableKey(password, salt),
+                GCMParameterSpec(128, iv)
+            )
+            aad = portableAad(format, saltText)
+            cipher.updateAAD(aad)
+            val plaintext = cipher.doFinal(ciphertext)
+            try {
+                require(plaintext.size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
+                    "محتوى النسخة الاحتياطية يتجاوز الحد الآمن."
+                }
+                return String(plaintext, StandardCharsets.UTF_8)
+            } finally {
+                plaintext.fill(0)
+            }
+        } finally {
+            salt.fill(0)
+            iv.fill(0)
+            ciphertext.fill(0)
+            aad?.fill(0)
         }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            derivePortableKey(password, salt),
-            GCMParameterSpec(128, iv)
-        )
-        cipher.updateAAD(portableAad(format, saltText))
-        val plaintext = cipher.doFinal(ciphertext)
-        require(plaintext.size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
-            "محتوى النسخة الاحتياطية يتجاوز الحد الآمن."
-        }
-        return String(plaintext, StandardCharsets.UTF_8)
     }
 
     private fun buildPortableSnapshot(): String {
