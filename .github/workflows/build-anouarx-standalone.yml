@@ -1,0 +1,82 @@
+name: Build standalone AnouarX Android app
+
+on:
+  pull_request:
+    paths:
+      - "android/anouarx-standalone/**"
+      - "android/settings.gradle.kts"
+      - "scripts/test-anouarx-standalone.mjs"
+      - ".github/workflows/build-anouarx-standalone.yml"
+  push:
+    branches: [main, stable/native-golden]
+    paths:
+      - "android/anouarx-standalone/**"
+      - "android/settings.gradle.kts"
+      - "scripts/test-anouarx-standalone.mjs"
+      - ".github/workflows/build-anouarx-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-anouarx-standalone-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Set up Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+      - name: Install Android API 36 and API 35 emulator
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-35;default;x86_64"
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+      - name: Verify the standalone source boundary
+        run: node scripts/test-anouarx-standalone.mjs
+      - name: Build standalone APK and run JVM tests
+        run: gradle -p android :anouarx-standalone:assembleDebug :anouarx-standalone:testDebugUnitTest
+      - name: Create Android API 35 emulator
+        run: |
+          echo no | avdmanager create avd --force --name anouarx-isolation-api35 --package system-images;android-35;default;x86_64
+      - name: Boot Android emulator
+        run: |
+          $ANDROID_HOME/emulator/emulator -avd anouarx-isolation-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 > $RUNNER_TEMP/anouarx-emulator.log 2>&1 &
+          adb wait-for-device
+          for attempt in {1..60}; do
+            if [ $(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') = 1 ]; then break; fi
+            sleep 3
+          done
+          test $(adb shell getprop sys.boot_completed | tr -d '\r') = 1
+      - name: Run standalone AnouarX Android isolation tests
+        run: gradle -p android :anouarx-standalone:connectedDebugAndroidTest
+      - name: Upload standalone APK and emulator log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anouarx-standalone-debug-apk
+          path: |
+            android/anouarx-standalone/build/outputs/apk/debug/*.apk
+            android/anouarx-standalone/build/reports/androidTests/connected/debug/
+            ${{ runner.temp }}/anouarx-emulator.log
+          if-no-files-found: warn
+          retention-days: 14
