@@ -2643,10 +2643,20 @@ class NativeWritingActivity : ComponentActivity() {
                     output.write(bytes)
                     output.flush()
                 } ?: throw IllegalStateException("تعذّر فتح ملف الحفظ للكتابة.")
-                val readBack = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw IllegalStateException("تعذّرت إعادة قراءة ملف AnouarX بعد حفظه.")
+                val readBack = ByteArray(bytes.size + 1)
                 try {
-                    require(readBack.size == bytes.size && readBack.contentEquals(bytes)) {
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("تعذّرت إعادة قراءة ملف AnouarX بعد حفظه.")
+                    var total = 0
+                    input.use { stream ->
+                        while (total < readBack.size) {
+                            val count = stream.read(readBack, total, readBack.size - total)
+                            if (count < 0) break
+                            if (count == 0) continue
+                            total += count
+                        }
+                    }
+                    require(total == bytes.size && bytes.indices.all { readBack[it] == bytes[it] }) {
                         "لم تتطابق مراجعة ملف AnouarX المحفوظ مع النسخة المشفرة."
                     }
                 } finally {
