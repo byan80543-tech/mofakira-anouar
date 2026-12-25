@@ -2680,14 +2680,14 @@ class NativeNotebookActivity : FragmentActivity() {
 
             oldPrimary = preferences.getString(PRIMARY_KEY, null)
             if (oldPrimary != null) {
-                val oldPlain = decryptState(oldPrimary).also(decryptedBuffers::add)
+                val oldPlain = decryptState(oldPrimary).also { decryptedBuffers.add(it) }
                 parseNotes(oldPlain)
                 if (!preferences.edit().putString(BACKUP_KEY, oldPrimary).commit()) {
                     throw IllegalStateException("تعذّر تثبيت النسخة الاحتياطية المشفرة.")
                 }
                 val backupReadBack = preferences.getString(BACKUP_KEY, null)
                     ?: throw IllegalStateException("لم نعثر على النسخة الاحتياطية بعد حفظها.")
-                val verifiedBackup = decryptState(backupReadBack).also(decryptedBuffers::add)
+                val verifiedBackup = decryptState(backupReadBack).also { decryptedBuffers.add(it) }
                 if (!verifiedBackup.contentEquals(oldPlain)) {
                     throw IllegalStateException("لم تتطابق مراجعة النسخة الاحتياطية.")
                 }
@@ -2700,7 +2700,7 @@ class NativeNotebookActivity : FragmentActivity() {
             }
             val saved = preferences.getString(PRIMARY_KEY, null)
                 ?: throw IllegalStateException("لم نعثر على سجل الكتابة بعد الحفظ.")
-            val verified = decryptState(saved).also(decryptedBuffers::add)
+            val verified = decryptState(saved).also { decryptedBuffers.add(it) }
             if (!verified.contentEquals(plainBytes)) {
                 throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع النص الأصلي.")
             }
@@ -2998,11 +2998,11 @@ class NativeNotebookActivity : FragmentActivity() {
             runCatching {
                 // Compare the new pair to the exact plaintext represented by the staged
                 // ciphertexts; valid authentication tags alone are not enough.
-                val expectedPrimary = decryptLegacyState(stagedPrimary).also(decryptedBuffers::add)
+                val expectedPrimary = decryptLegacyState(stagedPrimary).also { decryptedBuffers.add(it) }
                 val expectedBackup = if (stagedBackup == MIGRATION_BACKUP_ABSENT) {
                     expectedPrimary
                 } else {
-                    runCatching { decryptState(stagedBackup).also(decryptedBuffers::add) }
+                    runCatching { decryptState(stagedBackup).also { decryptedBuffers.add(it) } }
                         .getOrElse { expectedPrimary }
                 }
                 val currentPrimary = preferences.getString(PRIMARY_KEY, null)
@@ -3010,8 +3010,8 @@ class NativeNotebookActivity : FragmentActivity() {
                 val currentBackup = preferences.getString(BACKUP_KEY, null)
                     ?: throw IllegalStateException("النسخة الاحتياطية غير موجودة.")
                 require(isAuthBoundStateEnvelope(currentPrimary) && isAuthBoundStateEnvelope(currentBackup))
-                val actualPrimary = decryptAuthBoundState(currentPrimary).also(decryptedBuffers::add)
-                val actualBackup = decryptAuthBoundState(currentBackup).also(decryptedBuffers::add)
+                val actualPrimary = decryptAuthBoundState(currentPrimary).also { decryptedBuffers.add(it) }
+                val actualBackup = decryptAuthBoundState(currentBackup).also { decryptedBuffers.add(it) }
                 parseNotes(actualPrimary)
                 parseNotes(actualBackup)
                 actualPrimary.contentEquals(expectedPrimary) && actualBackup.contentEquals(expectedBackup)
