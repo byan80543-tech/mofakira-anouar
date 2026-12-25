@@ -386,7 +386,7 @@ fun NativeHomeScreen(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Text("مفكرة أنوار", color = accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text("تطبيق مفكرة أنوار", color = accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                             Text("تطبيق أصلي من ابتكار وتطوير:")
                             Text("أنوار أومليلي", fontWeight = FontWeight.Bold)
                             Text("مطوّر تطبيق مفكرة أنوار")
