@@ -116,6 +116,7 @@ fun NativeHomeScreen(
                     Surface(
                         modifier = Modifier
                             .size(44.dp)
+                            .semantics { contentDescription = "فتح قوائم المفكرة" }
                             .clip(CircleShape)
                             .clickable { drawerOpen = true },
                         color = Color.White.copy(alpha = 0.10f),
