@@ -1204,10 +1204,9 @@ class NativeTasbihActivity : Activity() {
     }
 
     /**
-     * The royal counter keeps the deep emerald face and double antique-gold
-     * rim of the native Anwar palette, while each selectable theme supplies
-     * its own accent. Insets create a second fine inner rim without an image
-     * dependency, so the Android view remains crisp at every screen density.
+     * The counter face uses the shared Anwar Android palette only. Layered
+     * vector drawables create a fine inner rim without image assets, keeping
+     * the native view crisp at every screen density.
      */
     private fun counterBackground(): LayerDrawable {
         val outer = GradientDrawable(
