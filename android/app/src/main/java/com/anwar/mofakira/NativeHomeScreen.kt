@@ -316,26 +316,59 @@ fun NativeHomeScreen(
             if (supportDialogOpen) {
                 AlertDialog(
                     onDismissRequest = { supportDialogOpen = false },
-                    title = { Text("دعم مفكرة أنوار", fontWeight = FontWeight.SemiBold) },
+                    title = { Text("الدعم والتواصل", fontWeight = FontWeight.SemiBold) },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("الدعم مستقل عن معلومات الملكية.")
-                            Text("للتواصل بشأن الأعطال والاقتراحات، افتح قناة المشروع الرسمية.")
-                            Text("رقم الهاتف وWhatsApp غير مضبوطين بعد؛ لن نعرض رقمًا غير موثّق.")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 440.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "دعمكم يشجع استمرار التطوير",
+                                color = accent,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                            Text(
+                                "نسعد باستقبال ملاحظاتكم واستفساراتكم ومقترحاتكم، كما نرحب بدعمكم المادي التشجيعي، الذي يسهم في مواصلة تطوير مفكرة أنوار، وتحسين أدواتها، وإضافة ابتكارات وميزات جديدة، وتعزيز مستويات الحماية والخصوصية."
+                            )
+                            Text("رقم التواصل", color = accent, fontWeight = FontWeight.SemiBold)
+                            HomeContactAction(
+                                label = "+212 705 094 082",
+                                brand = "phone",
+                                onClick = {
+                                    openHomeLink(context, "tel:+212705094082")
+                                }
+                            )
+                            Text("WhatsApp", color = accent, fontWeight = FontWeight.SemiBold)
+                            HomeContactAction(
+                                label = "مراسلة عبر WhatsApp",
+                                brand = "whatsapp",
+                                onClick = {
+                                    openHomeLink(context, "https://wa.me/212705094082")
+                                }
+                            )
+                            Text("الدعم والمساعدة المادية", color = accent, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "مساهمتكم، مهما كان قدرها، دعم تشجيعي يساعد على استمرار المشروع وتطويره."
+                            )
+                            Text(
+                                "التواصل مخصص للدعم الفني والمادي، واستقبال الملاحظات والمقترحات المتعلقة بالتطبيق."
+                            )
+                            Text("صفحة المطوّر على Facebook", color = accent, fontWeight = FontWeight.SemiBold)
+                            Text("أنوار أومليلي – تواصل ومتابعة")
+                            HomeContactAction(
+                                label = "فتح صفحة Facebook",
+                                brand = "facebook",
+                                onClick = {
+                                    openHomeLink(context, "https://facebook.com/share/19kXoPHSL/")
+                                }
+                            )
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = {
-                            supportDialogOpen = false
-                            runCatching {
-                                context.startActivity(Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/byan80543-tech/mofakira-anouar/issues")
-                                ))
-                            }
-                        }) { Text("فتح قناة الدعم") }
-                    },
-                    dismissButton = {
                         TextButton(onClick = { supportDialogOpen = false }) { Text("إغلاق") }
                     }
                 )
@@ -344,13 +377,33 @@ fun NativeHomeScreen(
             if (ownershipDialogOpen) {
                 AlertDialog(
                     onDismissRequest = { ownershipDialogOpen = false },
-                    title = { Text("الملكية الفكرية", fontWeight = FontWeight.SemiBold) },
+                    title = { Text("الملكية الفكرية وهوية المطوّر", fontWeight = FontWeight.SemiBold) },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("اسم المشروع: مفكرة أنوار")
-                            Text("صاحب المشروع: أنوار أومليلي")
-                            Text("تُحفظ الحقوق في الأعمال الأصلية التي أنشأها صاحب المشروع أو يملكها، وفق ما يقرره القانون.")
-                            Text("المكتبات والخطوط والتسجيلات ومساهمات الغير تبقى خاضعة لتراخيص أصحابها.")
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 440.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Text("تطبيق مفكرة أنوار", color = accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text("تطبيق أصلي من ابتكار وتطوير:")
+                            Text("أنوار أومليلي", fontWeight = FontWeight.Bold)
+                            Text("مطوّر تطبيق مفكرة أنوار")
+                            Text("الحسيمة – المملكة المغربية")
+                            Text(
+                                "مفكرة أنوار مشروع تقني وإبداعي يهدف إلى تقديم تجربة كتابة عربية متكاملة، تجمع بين الابتكار وسهولة الاستخدام، مع إيلاء عناية خاصة بأمن البيانات والخصوصية."
+                            )
+                            Text("يرتكز المشروع على مجموعة من المبادئ والتقنيات، من أبرزها:", fontWeight = FontWeight.SemiBold)
+                            Text("• الابتكار والتطوير المستمر: ابتكار أدوات وخصائص تخدم الكتابة وتنظم المحتوى وتثري تجربة المستخدم.")
+                            Text("• التحصين الأمني الصارم: اعتماد إجراءات حماية متعددة، والتحقق من سلامة البيانات، والحد من الوصول غير المصرح به.")
+                            Text("• الخصوصية: إعطاء المستخدم الأولوية في التحكم بكتاباته وبياناته.")
+                            Text("• التشفير وحماية المحتوى: توفير آليات تشفير للبيانات والنسخ المحمية، بما يعزز سرية المحتوى وسلامته.")
+                            Text("• التصميم المحلي: الحرص على تقليل الاعتماد على الخدمات الخارجية، وتقديم وظائف تعمل محليًا حيثما أمكن.")
+                            Text(
+                                "مفكرة أنوار ثمرة ابتكار وتطوير متواصل، وهدفها أن تكون مساحة كتابة موثوقة تجمع بين الإبداع والأمان واحترام الخصوصية."
+                            )
+                            Text("جميع الحقوق محفوظة © 2026", fontWeight = FontWeight.SemiBold)
                         }
                     },
                     confirmButton = {
@@ -358,6 +411,60 @@ fun NativeHomeScreen(
                     }
                 )
             }
+        }
+    }
+}
+
+private fun openHomeLink(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+}
+
+@Composable
+private fun HomeContactAction(
+    label: String,
+    brand: String,
+    onClick: () -> Unit
+) {
+    TextButton(onClick = onClick) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when (brand) {
+                            "facebook" -> Color(0xFF1877F2)
+                            "whatsapp" -> Color(0xFF25D366)
+                            else -> HomeNavy
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (brand == "facebook") {
+                    Text("f", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                } else {
+                    Canvas(Modifier.size(19.dp)) {
+                        val s = size.minDimension
+                        val handset = Path().apply {
+                            moveTo(s * 0.27f, s * 0.22f)
+                            cubicTo(s * 0.20f, s * 0.30f, s * 0.28f, s * 0.49f, s * 0.43f, s * 0.63f)
+                            cubicTo(s * 0.57f, s * 0.77f, s * 0.73f, s * 0.79f, s * 0.80f, s * 0.69f)
+                            lineTo(s * 0.68f, s * 0.56f)
+                            cubicTo(s * 0.64f, s * 0.52f, s * 0.59f, s * 0.55f, s * 0.55f, s * 0.59f)
+                            cubicTo(s * 0.46f, s * 0.54f, s * 0.39f, s * 0.46f, s * 0.35f, s * 0.37f)
+                            cubicTo(s * 0.40f, s * 0.33f, s * 0.42f, s * 0.28f, s * 0.38f, s * 0.24f)
+                            close()
+                        }
+                        drawPath(handset, color = Color.White, style = Stroke(width = s * 0.075f))
+                    }
+                }
+            }
+            Text(label, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
         }
     }
 }
