@@ -120,38 +120,13 @@ class NativeTasbihActivity : Activity() {
         )
     )
 
-    private val builtInDhikrs = listOf(
-        DhikrItem("legacy-default", "سبوح قدوس رب الملائكة والروح", "سبوح قدوس رب الملائكة والروح.", "builtin", "التسبيح والتحميد"),
-        DhikrItem("subhan", "سبحان الله", "سبحان الله", "builtin", "التسبيح والتحميد"),
-        DhikrItem("hamd", "الحمد لله", "الحمد لله", "builtin", "التسبيح والتحميد"),
-        DhikrItem("takbir", "الله أكبر", "الله أكبر", "builtin", "التسبيح والتحميد"),
-        DhikrItem("tahlil", "لا إله إلا الله", "لا إله إلا الله", "builtin", "التسبيح والتحميد"),
-        DhikrItem("subhan-hamd", "سبحان الله وبحمده", "سبحان الله وبحمده", "builtin", "التسبيح والتحميد"),
-        DhikrItem("subhan-azim", "سبحان الله العظيم", "سبحان الله العظيم", "builtin", "التسبيح والتحميد"),
-        DhikrItem("four-words", "سبحان الله والحمد لله ولا إله إلا الله والله أكبر", "سبحان الله والحمد لله ولا إله إلا الله والله أكبر", "builtin", "التسبيح والتحميد"),
-        DhikrItem("hawqala", "لا حول ولا قوة إلا بالله", "لا حول ولا قوة إلا بالله", "builtin", "التسبيح والتحميد"),
-        DhikrItem("istighfar", "أستغفر الله", "أستغفر الله", "builtin", "الاستغفار والتوبة"),
-        DhikrItem("istighfar-tawbah", "أستغفر الله العظيم وأتوب إليه", "أستغفر الله العظيم وأتوب إليه", "builtin", "الاستغفار والتوبة"),
-        DhikrItem("istighfar-long", "أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه", "أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه", "builtin", "الاستغفار والتوبة"),
-        DhikrItem("rabb-ighfir", "رب اغفر لي وتب علي إنك أنت التواب الرحيم", "رب اغفر لي وتب علي إنك أنت التواب الرحيم", "builtin", "الاستغفار والتوبة"),
-        DhikrItem("afw", "اللهم إنك عفو تحب العفو فاعف عني", "اللهم إنك عفو تحب العفو فاعف عني", "builtin", "الاستغفار والتوبة"),
-        DhikrItem("salawat", "اللهم صل وسلم على نبينا محمد", "اللهم صل وسلم على نبينا محمد", "builtin", "أذكار وأدعية جامعة"),
-        DhikrItem("dua-help", "اللهم أعني على ذكرك وشكرك وحسن عبادتك", "اللهم أعني على ذكرك وشكرك وحسن عبادتك", "builtin", "أذكار وأدعية جامعة"),
-        DhikrItem("yunus", "لا إله إلا أنت سبحانك إني كنت من الظالمين", "لا إله إلا أنت سبحانك إني كنت من الظالمين", "builtin", "أذكار وأدعية جامعة"),
-        DhikrItem("hasbi", "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم", "حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم", "builtin", "أذكار وأدعية جامعة"),
-        DhikrItem("contentment", "رضيت بالله رباً وبالإسلام ديناً وبمحمد نبياً", "رضيت بالله رباً وبالإسلام ديناً وبمحمد نبياً", "builtin", "أذكار وأدعية جامعة"),
-        DhikrItem("living", "يا حي يا قيوم برحمتك أستغيث", "يا حي يا قيوم برحمتك أستغيث", "builtin", "أذكار وأدعية جامعة"),
-        DhikrItem("good", "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار", "ربنا آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار", "builtin", "أذكار وأدعية جامعة"),
-        DhikrItem("halal", "اللهم اكفني بحلالك عن حرامك وأغنني بفضلك عمن سواك", "اللهم اكفني بحلالك عن حرامك وأغنني بفضلك عمن سواك", "builtin", "أذكار وأدعية جامعة")
-    )
-
     private val preferences by lazy { getSharedPreferences(PREFS_NAME, MODE_PRIVATE) }
     private val customDhikrs = mutableListOf<String>()
     private val removedDhikrs = linkedSetOf<String>()
     private var officialDhikrs: List<DhikrItem> = emptyList()
 
     private var count = 0
-    // Manual dhikr taps have their own respectful rhythm guard; auto/voice counting is unaffected.
+    // Manual taps have a respectful rhythm guard; automatic counting follows its own timer.
     private var previousManualDhikrTapAt = 0L
     private var manualDhikrFastStreak = 0
     private var manualDhikrPauseUntil = 0L

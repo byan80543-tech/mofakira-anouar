@@ -105,6 +105,9 @@ assert.match(activity, /private fun restoreRemovedDhikrs\(\)/);
 assert.match(activity, /private fun renderDhikrList\(\)/);
 
 assert.match(activity, /الباقيات الصالحات/);
+assert.doesNotMatch(activity, /private val builtInDhikrs/);
+assert.match(activity, /selectedKey.startsWith\("builtin:"\)/,
+  'legacy selections are migrated without keeping a second uncurated phrase catalog');
 assert.match(activity, /الأذكار بحسب القسم/);
 assert.match(activity, /palette\.background/);
 assert.match(activity, /palette\.accent/);
