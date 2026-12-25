@@ -39,7 +39,7 @@ assert.match(activity, /textAlignment = View\.TEXT_ALIGNMENT_VIEW_START/);
 assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false\) \}/);
-assert.ok(home.includes("AnouarXExternalBridge.openLibrary(this@MainActivity)"));
+assert.ok(!home.includes("AnouarXExternalBridge") && !home.includes("NativeAnouarXActivity"));
 assert.ok(!home.includes("NativeAnouarXActivity"));
 assert.doesNotMatch(home, /openSavedWorks|onOpenNotebook/);
 assert.match(home, /onLockApp = \{ lockApp\(\) \}/);
