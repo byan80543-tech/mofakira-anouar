@@ -21,8 +21,7 @@ assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.ja
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.doesNotMatch(main, /BuildConfig\.DEBUG/, 'The native Android home is not restricted to debug builds.');
 assert.match(main, /NativeHomeScreen/, 'The production app enters the restored native home after authentication.');
-assert.doesNotMatch(main, /openSavedWorks|onOpenNotebook/,
-  'the main page does not navigate to a second notebook screen');
+assert.doesNotMatch(main, /openSavedWorks/);
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/,
   'the main home exposes the one-tap app lock action');
 assert.match(main, /private fun lockApp\(\)/);
@@ -30,7 +29,10 @@ assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
 assert.match(main, /putExtra\(NativeNotebookActivity\.EXTRA_UNLOCK_TO_HOME, true\)/);
 assert.match(main, /private fun lockApp\(\)[\s\S]*?finish\(\)/,
   'locking finishes the unlocked home before device authentication returns');
-assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false) }"));
+assert.ok(main.includes("onOpenNativeWriting = { openPrimaryWriting(openTools = false, createNewNote = true) }"));
+assert.ok(main.includes("onOpenNotebook = { openPrimaryWriting(openTools = false) }"));
+assert.ok(main.includes("NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true"));
+assert.ok(notebook.includes("rootContent.post { showEditor(null) }"));
 assert.ok(!main.includes("NativeAnouarXActivity") && !main.includes("AnouarXExternalBridge"));
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"),
@@ -45,7 +47,9 @@ assert.ok(home.includes('HomeServiceItem("مركز أدوات أنوار")'));
 assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'));
 assert.ok(home.includes('HomeServiceItem("مواقيت الصلاة والأذان")'));
 assert.match(home, /label = "الأرشيف"/);
-assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|onOpenNotebook|label = "المفكرة"/);
+assert.ok(home.includes("HomeDrawerRow"));
+assert.ok(home.includes("HomeGlyph.MENU"));
+assert.doesNotMatch(home, /HomeServicesLauncher|HomeLandingAction|label = "المفكرة"/);
 assert.ok(home.includes('label = "قفل المفكرة"'));
 assert.ok(home.includes("HomeGlyph.LOCK"));
 assert.ok(home.includes("Arrangement.SpaceEvenly"));
