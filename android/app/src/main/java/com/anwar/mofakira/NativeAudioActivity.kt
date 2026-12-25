@@ -1105,10 +1105,8 @@ class NativeAudioActivity : Activity() {
         pendingRoseBloomKeys.remove(key)
 
     private fun pendingRoseBloomKeyFor(mediaId: String): String? = when {
-        mediaId.startsWith("quran:") -> {
-            val edition = reciters.firstOrNull { mediaId.startsWith("quran:${it.serverUrl}:") }
-            edition?.let { "quran:${it.serverUrl}" }
-        }
+        // Quran entries are now rendered as rights-gated local tracks, not reciter rose controls.
+        mediaId.startsWith("offline-quran:") -> null
         mediaId.startsWith("radio:") -> mediaId
         mediaId.startsWith("lesson:") -> mediaId
         mediaId.startsWith("ibtihal:") -> mediaId
