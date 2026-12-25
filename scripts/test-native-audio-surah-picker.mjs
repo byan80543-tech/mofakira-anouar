@@ -7,38 +7,35 @@ const activity = readFileSync(
 );
 
 const quranStart = activity.indexOf("private fun renderQuran()");
-const filterStart = activity.indexOf("private fun applyReciterFilter(", quranStart);
+const radioStart = activity.indexOf("private fun renderRadio()", quranStart);
 assert.notEqual(quranStart, -1, "The native Quran section must exist.");
-assert.notEqual(filterStart, -1, "The native reciter filter must exist.");
-const quranScreen = activity.slice(quranStart, filterStart);
+assert.notEqual(radioStart, -1, "The radio section must remain separate.");
+const quranScreen = activity.slice(quranStart, radioStart);
 
-assert.ok(quranScreen.includes("val surahPicker = actionButton(surahSelectionLabel(), Color.WHITE, navy) {}"));
-assert.ok(quranScreen.includes("surahPicker.setOnClickListener {"));
-assert.ok(quranScreen.includes("showSurahPickerDialog(surahPicker)"));
-assert.ok(quranScreen.includes("surahSelectionLabel()"));
-assert.doesNotMatch(quranScreen, /surahSpinner|Spinner\(/,
-  "Quran surah selection must use the native searchable picker, not a basic spinner.");
-assert.ok(quranScreen.includes("selectedSurah"));
-assert.ok(quranScreen.includes("edition.availableSurahs"));
+assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
+assert.ok(quranScreen.includes("مكتبة التلاوات المحلية"));
+assert.ok(quranScreen.includes("قراء المغرب"));
 
-const dialogStart = activity.indexOf("private fun showSurahPickerDialog(");
-const dialogEnd = activity.indexOf("private fun applyReciterFilter(", dialogStart);
-assert.notEqual(dialogStart, -1, "The native surah picker dialog must exist.");
-const dialog = activity.slice(dialogStart, dialogEnd);
-assert.ok(dialog.includes("selectedEdition?.availableSurahs"));
-assert.ok(dialog.includes("NativeMediaCatalog.surahNames.getOrNull(number - 1)"));
-assert.ok(dialog.includes("'٠' -> '0'"));
-assert.ok(dialog.includes("'٩' -> '9'"));
-assert.ok(dialog.includes("AlertDialog.Builder(this)"));
-assert.ok(dialog.includes("addTextChangedListener"));
-assert.ok(dialog.includes("filterSurahs"));
-assert.ok(dialog.includes("visibleSurahNumbers"));
-assert.ok(dialog.includes("selectedSurah = visibleSurahNumbers"));
-assert.ok(dialog.includes("target.text = surahSelectionLabel()"));
-assert.ok(dialog.includes("dialog.dismiss()"));
-assert.ok(dialog.includes("setLayout"));
+const libraryStart = activity.indexOf("private fun renderOfflineQuranLibrary()");
+assert.notEqual(libraryStart, -1, "The bundled offline Quran catalogue must render.");
+const library = activity.slice(libraryStart, radioStart);
+assert.ok(library.includes("OfflineQuranCatalog.load(this)"));
+assert.ok(library.includes("LinearLayout(this)"),
+  "Reciters are rendered with native Android layouts.");
+assert.ok(library.includes("rounded(Color.WHITE"),
+  "Reciter entries use the native app surface treatment.");
+assert.ok(library.includes("RecordingRightsStatus.APPROVED"),
+  "Only rights-approved recordings can expose playback.");
+assert.ok(library.includes("OfflineQuranCatalog.installApprovedTrack"));
+assert.ok(library.includes("NativeMediaCatalog.surahNames.getOrNull"));
 
+assert.doesNotMatch(quranScreen, /ابحث عن قارئ|ListView|Spinner|طريقة التشغيل|تلاوة متتابعة|سورة واحدة|surahPicker|showSurahPickerDialog/,
+  "The retired web-era Quran search, lists, selection bars and playback controls must stay out of the Quran screen.");
+assert.doesNotMatch(activity, /showSurahPickerDialog|applyReciterFilter|playQuran\(|NativeMediaCatalog\.loadReciters\(\)|QURAN_PLAY_MODE_/,
+  "The retired online Quran picker and streaming path must not remain callable.");
+assert.match(activity, /MODE_QURAN -> Unit/,
+  "Entering Quran mode must not fetch a remote catalogue.");
 assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/,
-  "The searchable Quran picker must be implemented with Android views.");
+  "The Quran library must remain native Android code.");
 
-console.log("Native searchable Quran surah picker checks passed.");
+console.log("Native offline Quran screen and retired legacy UI checks passed.");

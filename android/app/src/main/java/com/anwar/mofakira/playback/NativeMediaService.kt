@@ -111,7 +111,7 @@ class NativeMediaService : MediaSessionService() {
                     // route to play an arbitrary HTTPS URL.
                     val allApproved = mediaItems.all { item ->
                         val uri = item.localConfiguration?.uri?.toString().orEmpty()
-                        NativeMediaCatalog.isAllowedMediaUrl(uri)
+                        OfflineQuranPlaybackPolicy.isAllowed(uri, this@NativeMediaService)
                     }
                     return Futures.immediateFuture(
                         if (allApproved) mediaItems else mutableListOf()
@@ -147,7 +147,7 @@ class NativeMediaService : MediaSessionService() {
         for (index in 0 until current.mediaItemCount) {
             val item = current.getMediaItemAt(index)
             val uri = item.localConfiguration?.uri?.toString().orEmpty()
-            if (!NativeMediaCatalog.isAllowedMediaUrl(uri)) continue
+            if (!OfflineQuranPlaybackPolicy.isAllowed(uri, this)) continue
             val metadata = item.mediaMetadata
             items.put(
                 JSONObject()
@@ -216,7 +216,7 @@ class NativeMediaService : MediaSessionService() {
             val saved = savedItems.optJSONObject(index) ?: continue
             val uriText = saved.optString("uri")
             val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: continue
-            if (!NativeMediaCatalog.isAllowedMediaUrl(uriText)) continue
+            if (!OfflineQuranPlaybackPolicy.isAllowed(uriText, this)) continue
 
             val metadata = MediaMetadata.Builder()
                 .setTitle(saved.optString("title").take(160))
