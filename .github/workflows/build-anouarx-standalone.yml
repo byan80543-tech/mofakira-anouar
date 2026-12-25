@@ -6,7 +6,8 @@ on:
       - "android/anouarx-standalone/**"
       - "android/app/**"
       - "android/app/**"
-      - "android/settings.gradle.kts"
+      - "android/anouarx-standalone/settings.gradle.kts"
+      - "android/anouarx-standalone/gradle.properties"
       - "scripts/test-anouarx-standalone.mjs"
       - "scripts/test-anwarx-android.mjs"
       - ".github/workflows/build-anouarx-standalone.yml"
@@ -59,7 +60,7 @@ jobs:
           node scripts/test-anouarx-standalone.mjs
           node scripts/test-anwarx-android.mjs
       - name: Build standalone APK and run JVM tests
-        run: gradle -p android :anouarx-standalone:assembleDebug :anouarx-standalone:testDebugUnitTest
+        run: gradle -p android/anouarx-standalone assembleDebug testDebugUnitTest
       - name: Create Android API 35 emulator
         run: |
           set -euo pipefail
@@ -120,7 +121,7 @@ jobs:
             exit 1
           fi
       - name: Run standalone AnouarX Android isolation tests
-        run: gradle -p android :anouarx-standalone:connectedDebugAndroidTest
+        run: gradle -p android/anouarx-standalone connectedDebugAndroidTest
       - name: Upload standalone APK and emulator log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
