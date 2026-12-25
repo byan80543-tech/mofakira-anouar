@@ -122,7 +122,7 @@ fun NativeHomeScreen(
                         shape = CircleShape
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("☰", color = Color.White, fontSize = 25.sp)
+                            HomeGlyphIcon(HomeGlyph.MENU, Color.White, Modifier.size(23.dp))
                         }
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -432,7 +432,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU
 }
 
 @Composable
@@ -582,6 +582,11 @@ private fun HomeGlyphIcon(
                     drawDot(8f, 6f, 2f, true)
                     drawDot(15.5f, 12f, 2f, true)
                     drawDot(10.5f, 18f, 2f, true)
+                }
+                HomeGlyph.MENU -> {
+                    drawSegment(3f, 6f, 21f, 6f)
+                    drawSegment(3f, 12f, 21f, 12f)
+                    drawSegment(3f, 18f, 21f, 18f)
                 }
             }
         }
