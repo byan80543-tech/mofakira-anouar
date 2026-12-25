@@ -46,7 +46,7 @@ jobs:
         run: node scripts/test-android-shadow-ledger.mjs
       - name: Verify the original rose play control and bloom animation are native Android
         run: node scripts/test-native-audio-rose.mjs
-      - name: Verify the native Quran surah picker searches and selects from all surahs
+      - name: Verify the native offline Quran library replaces the retired web-era screen and bars
         run: node scripts/test-native-audio-surah-picker.mjs
       - name: Verify religious audio library opens the fully native Android screen
         run: node scripts/test-native-audio-entry-routing.mjs
