@@ -51,8 +51,9 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
             setPadding(0, dp(12), 0, dp(18))
         }
         sample = TemporalCaptureSampleView(this)
+        val nominalRefreshHz = windowManager.defaultDisplay.refreshRate
         status = TextView(this).apply {
-            text = "الوضع الحالي: عرض طبيعي"
+            text = "الوضع الحالي: عرض طبيعي • معدل تحديث الشاشة الاسمي: " + nominalRefreshHz.toInt() + "Hz"
             textSize = 14f
             setTextColor(Color.rgb(180, 210, 230))
             gravity = Gravity.CENTER
@@ -102,10 +103,11 @@ class NativeTemporalCaptureLabActivity : Activity(), Choreographer.FrameCallback
         sample.temporalEnabled = enabled
         sample.phase = phase
         sample.invalidate()
+        val nominalRefreshHz = windowManager.defaultDisplay.refreshRate.toInt()
         status.text = if (enabled) {
-            "الوضع الحالي: عينتان متكاملتان بالتناوب — راقب راحة العين ووضوح النص"
+            "الوضع الحالي: عينتان متكاملتان بالتناوب • الشاشة: " + nominalRefreshHz + "Hz • راقب راحة العين ووضوح النص"
         } else {
-            "الوضع الحالي: عرض طبيعي"
+            "الوضع الحالي: عرض طبيعي • الشاشة: " + nominalRefreshHz + "Hz"
         }
         if (enabled) postFrameCallback() else removeFrameCallback()
     }
