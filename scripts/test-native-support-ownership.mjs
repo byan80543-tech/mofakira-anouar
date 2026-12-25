@@ -6,6 +6,8 @@ const screen = readFileSync(
   "utf8"
 );
 const gradle = readFileSync("android/app/build.gradle.kts", "utf8");
+const facebookIcon = readFileSync("android/app/src/main/res/drawable/ic_brand_facebook.xml", "utf8");
+const whatsappIcon = readFileSync("android/app/src/main/res/drawable/ic_brand_whatsapp.xml", "utf8");
 
 assert.match(screen, /دعمكم يشجع استمرار التطوير/);
 assert.match(screen, /أنوار أومليلي/);
@@ -18,6 +20,10 @@ assert.match(screen, /\+212 705 094 082/);
 assert.match(screen, /tel:\+212705094082/);
 assert.match(screen, /https:\/\/wa\.me\/212705094082/);
 assert.match(screen, /https:\/\/www\.facebook\.com\/share\/19kXoPHSL\//);
+assert.match(screen, /R\.drawable\.ic_brand_facebook/);
+assert.match(screen, /R\.drawable\.ic_brand_whatsapp/);
+assert.match(facebookIcon, /android:pathData=/);
+assert.match(whatsappIcon, /android:pathData=/);
 assert.match(screen, /الملكية الفكرية وهوية المطوّر/);
 assert.match(screen, /جميع الحقوق محفوظة © 2026/);
 assert.match(screen, /المكتبات الخارجية المستخدمة في المشروع/);
