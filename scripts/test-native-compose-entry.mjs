@@ -90,7 +90,7 @@ lacks(home, /HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/,
 lacks(home, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 has(home, "HomeGlyph.RADIO");
 has(home, "HomeGlyph.ARCHIVE");
-has(home, "onOpenArchive = onOpenPdfLibrary");
+has(home, "onOpenPdfLibrary()");
 
 has(gate, "class NativeAppGateActivity");
 has(gate, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME");
