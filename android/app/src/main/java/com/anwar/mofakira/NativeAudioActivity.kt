@@ -463,10 +463,29 @@ class NativeAudioActivity : Activity() {
 
     private fun renderIbtihalat() {
         contentArea.addView(sectionTitle("الابتهالات"))
-        contentArea.addView(text(
+        val localLibraryNotice = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = rounded(Color.WHITE, 13, AnwarAndroidPalette.Outline)
+        }
+        localLibraryNotice.addView(
+            NativeAudioArtwork.badge(
+                this,
+                widthDp = 36,
+                heightDp = 38,
+                radiusDp = 9,
+                borderColor = AnwarAndroidPalette.Outline,
+                backgroundColor = AnwarAndroidPalette.SurfaceVariant
+            ),
+            LinearLayout.LayoutParams(dp(36), dp(38)).apply { marginEnd = dp(9) }
+        )
+        localLibraryNotice.addView(text(
             "ستظهر الابتهالات عند تضمين تسجيلاتها المعتمدة داخل حزمة المفكرة.",
-            12f, muted, top = 8, bottom = 8
-        ))
+            12f, muted
+        ), LinearLayout.LayoutParams(0, -2, 1f))
+        contentArea.addView(localLibraryNotice, marginTop(dp(7)))
     }
 
     private fun loadCatalogForMode(requestedMode: String) {
