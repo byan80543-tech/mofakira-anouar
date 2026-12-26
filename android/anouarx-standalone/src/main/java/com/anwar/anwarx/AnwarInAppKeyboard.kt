@@ -47,6 +47,7 @@ internal object AnwarKeyboardLayout {
         "ش س ي ب ل ا ت ن م ك ط".split(" "),
         "ئ ء ؤ ر لا ى ة و ز ظ".split(" ")
     )
+    val arabicHamzaLetters = listOf("أ", "إ", "آ")
     val englishRows = listOf(
         "q w e r t y u i o p".split(" "),
         "a s d f g h j k l".split(" "),
@@ -287,6 +288,12 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             // Labels use the same visible left-to-right order as the standard
             // Android Arabic keyboard rows shown in current Gboard layouts.
             panel.addView(keyRow(field, labels) { insert(field, it) }, rowParams())
+        }
+        if (!numeric && !english) {
+            panel.addView(
+                keyRow(field, AnwarKeyboardLayout.arabicHamzaLetters) { insert(field, it) },
+                rowParams()
+            )
         }
 
         val actions = LinearLayout(activity).apply {

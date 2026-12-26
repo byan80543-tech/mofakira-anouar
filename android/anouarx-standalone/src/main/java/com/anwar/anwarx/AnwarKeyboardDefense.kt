@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 internal object AnwarKeyboardDefense {
     private const val EXPECTED_LAYOUT_SHA256 =
-        "9c0649b0747761b9393d62e4fe5d64650bf4018314466d3582828a4e689ee038"
+        "0c86bd55f42198e7668295428eebdc9b0f6505f5941ee66858f882ffd7db6d5f"
 
     @Volatile private var cachedSignerVerification: Boolean? = null
     private val rejectedEvents = AtomicLong(0L)
@@ -38,6 +38,7 @@ internal object AnwarKeyboardDefense {
             AnwarKeyboardLayout.arabicRows.forEachIndexed { index, row ->
                 add("arabic:$index:" + row.joinToString(" "))
             }
+            add("arabic-hamza:" + AnwarKeyboardLayout.arabicHamzaLetters.joinToString(" "))
             AnwarKeyboardLayout.englishRows.forEachIndexed { index, row ->
                 add("english:$index:" + row.joinToString(" "))
             }
