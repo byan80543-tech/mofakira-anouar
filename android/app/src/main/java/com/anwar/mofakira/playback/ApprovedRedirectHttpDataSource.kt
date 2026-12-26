@@ -68,15 +68,15 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
                 activeConnection.setRequestProperty("Accept-Encoding", "identity")
                 activeConnection.setRequestProperty("User-Agent", USER_AGENT)
 
-                val originalHost = dataSpec.uri.host
-                val isCrossHostHop = !currentUrl.host.equals(originalHost, ignoreCase = true)
                 dataSpec.httpRequestHeaders.forEach { (name, value) ->
                     val key = name.lowercase()
-                    val credentialHeader = key == "authorization" ||
+                    val sensitiveHeader = key == "authorization" ||
                         key == "cookie" || key == "proxy-authorization"
                     val transportHeader = key == "host" || key == "range" ||
                         key == "accept-encoding" || key == "connection"
-                    if (!transportHeader && !(isCrossHostHop && credentialHeader)) {
+                    // The radio origin receives no app account tokens, cookies,
+                    // or proxy credentials, even for a same-host redirect.
+                    if (!transportHeader && !sensitiveHeader) {
                         activeConnection.setRequestProperty(name, value)
                     }
                 }
