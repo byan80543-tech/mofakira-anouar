@@ -69,10 +69,8 @@ assert.match(service, /restorePlaybackState/);
 
 assert.match(redirect, /instanceFollowRedirects = false/);
 assert.match(redirect, /isAllowedLiveRadioUrl/);
-assert.match(redirect, /nextUri\.host\.equals\(currentUrl\.host, ignoreCase = true\)/);
-assert.match(redirect, /nextUri\.port != currentUrl\.port/);
-assert.match(redirect, /MAX_REDIRECTS = 5/);
-assert.doesNotMatch(redirect, /isAllowedMediaUrl/);
+assert.match(redirect, /internal object NativeMediaRedirectPolicy[\\s\\S]*?return null/);
+assert.doesNotMatch(redirect, /instanceFollowRedirects = true|isAllowedMediaUrl/);
 
 assert.match(launcher, /isAllowedLiveRadioUrl/);
 assert.match(launcher, /player\.setMediaItem\(item\)/);
