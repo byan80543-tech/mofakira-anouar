@@ -12,7 +12,7 @@ class OfflineQuranCatalogTest {
           "policy": "bundled-audio-only",
           "reciters": [
             {
-              "id": "abdelrahman-ben-moussa",
+              "id": "abdelrahman-benmoussa",
               "name": "عبد الرحمن بن موسى",
               "countryCode": "MA",
               "countryName": "المغرب",
@@ -29,15 +29,16 @@ class OfflineQuranCatalogTest {
     fun catalogueContainsOnlyTheReciterWhoseRecordingWasSubmitted() {
         val reciters = OfflineQuranCatalog.parse(catalog)
         assertEquals(1, reciters.size)
-        assertEquals("abdelrahman-ben-moussa", reciters.single().id)
+        assertEquals("abdelrahman-benmoussa", reciters.single().id)
         assertEquals("عبد الرحمن بن موسى", reciters.single().name)
         assertEquals(RecordingRightsStatus.APPROVED, reciters.single().rightsStatus)
+        assertTrue(reciters.single().rightsEvidence.isNotBlank())
         assertTrue(reciters.single().tracks.isEmpty())
     }
 
     @Test
     fun unsafeAssetPathsAreRejected() {
-        assertTrue(OfflineQuranCatalog.isSafeBundledAudioPath("quran-library/audio/ma/abdelrahman-ben-moussa/057-al-hadid.mp3"))
+        assertTrue(OfflineQuranCatalog.isSafeBundledAudioPath("quran-library/audio/ma/abdelrahman-benmoussa/057-al-hadid.mp3"))
         assertFalse(OfflineQuranCatalog.isSafeBundledAudioPath("../audio/057-al-hadid.mp3"))
         assertFalse(OfflineQuranCatalog.isSafeBundledAudioPath("quran-library/audio/../../private.mp3"))
         assertFalse(OfflineQuranCatalog.isSafeBundledAudioPath("https://example.com/057-al-hadid.mp3"))
