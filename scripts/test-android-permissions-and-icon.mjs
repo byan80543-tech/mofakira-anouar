@@ -64,11 +64,11 @@ const selectedArtworkBytes = fs.readFileSync(selectedArtworkPath);
 assert.ok(selectedArtworkBytes.length > 5000, "the selected artwork is a full raster image, not a placeholder");
 assert.equal(selectedArtworkBytes.toString("ascii", 0, 4), "RIFF");
 assert.equal(selectedArtworkBytes.toString("ascii", 8, 12), "WEBP");
-const versionCode = Number(androidGradle.match(/versionCode = (\\d+)/)?.[1] ?? 0);
+const versionCode = Number(androidGradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
 const versionName = androidGradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
 assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0,
   "the native production package declares a positive integer versionCode");
-assert.match(versionName, /^\\d+\\.\\d+\\.\\d+$/,
+assert.match(versionName, /^\d+\.\d+\.\d+$/,
   "the native production package declares a semantic versionName");
 
 // The retired PWA/Legacy activity no longer owns microphone or permission flows.
