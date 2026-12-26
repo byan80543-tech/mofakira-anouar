@@ -134,6 +134,9 @@ class NativeAudioActivity : Activity() {
         handler.removeCallbacks(progressTicker)
         handler.post(progressTicker)
         syncPlayerUi()
+        if (mode == MODE_RADIO && hasValidatedInternet()) {
+            startDefaultRadioIfReady()
+        }
     }
 
     override fun onPause() {
@@ -512,6 +515,10 @@ class NativeAudioActivity : Activity() {
     private fun startDefaultRadioIfReady() {
         if (!radioAutoStartPending || mode != MODE_RADIO || isFinishing || isDestroyed) return
         val player = controller ?: return
+        if (!hasValidatedInternet()) {
+            statusText.text = "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
+            return
+        }
         val station = selectedStation ?: stations.firstOrNull() ?: return
         selectedStation = station
         val mediaId = "radio:${station.url}"
@@ -524,6 +531,10 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun playStation(station: LiveStation) {
+        if (!hasValidatedInternet()) {
+            statusText.text = "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
+            return
+        }
         if (!NativeMediaCatalog.isAllowedLiveRadioUrl(station.url)) {
             statusText.text = "رُفض مصدر إذاعي خارج نطاق البث المعتمد."
             return
@@ -591,7 +602,6 @@ class NativeAudioActivity : Activity() {
             else -> "$title · $artist"
         }
         val isPlaying = c?.isPlaying == true
-        val currentMediaId = c?.currentMediaItem?.mediaId.orEmpty()
         playPauseButton.setPlaybackActive(isPlaying)
         playPauseButton.alpha = if ((c?.mediaItemCount ?: 0) > 0) 1f else 0.55f
         updateVolumeUi()
