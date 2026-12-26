@@ -31,7 +31,8 @@ assert.notEqual(downloadableStart, -1, "The native Quran download section must e
 const quranScreen = activity.slice(quranStart, downloadableStart);
 
 assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
-assert.ok(quranScreen.includes("مكتبة التلاوات المحلية"));
+assert.ok(quranScreen.includes("المحفوظ محلياً داخل التطبيق"));
+assert.ok(quranScreen.includes("addAudioCardGrid"));
 assert.ok(quranScreen.includes("المحفوظ محلياً داخل التطبيق"));
 
 const libraryStart = activity.indexOf("private fun renderOfflineQuranLibrary()");
@@ -39,10 +40,10 @@ assert.notEqual(libraryStart, -1, "The bundled offline Quran catalogue must rend
 const library = activity.slice(libraryStart, downloadableStart);
 const downloadable = activity.slice(downloadableStart, radioStart);
 assert.ok(library.includes("OfflineQuranCatalog.load(this)"));
-assert.ok(library.includes("LinearLayout(this)"),
-  "Reciters are rendered with native Android layouts.");
-assert.ok(library.includes("rounded(Color.WHITE"),
-  "Reciter entries use the native app surface treatment.");
+assert.ok(library.includes("addAudioCardGrid"),
+  "Reciters and surahs are rendered in native Android card grids.");
+assert.ok(activity.includes('Typeface.create("sans-serif-medium"'),
+  "Quran names use the native Android system font.");
 assert.ok(library.includes("RecordingRightsStatus.APPROVED"),
   "Only rights-approved recordings can expose playback.");
 assert.ok(library.includes("OfflineQuranCatalog.installApprovedTrack"));
@@ -55,9 +56,9 @@ assert.ok(downloadable.includes("WorkManager.getInstance(applicationContext)"));
 assert.ok(downloadable.includes("getWorkInfosForUniqueWorkLiveData"));
 assert.ok(downloadable.includes("Mp3QuranV4Catalog.resolveSurah"));
 assert.ok(downloadable.includes("NativeQuranDownloadManager.findDownloaded"));
-assert.ok(downloadable.includes("حفظ السورة على الجهاز"));
-assert.ok(downloadable.includes("تشغيل النسخة المحفوظة"));
-assert.ok(downloadable.includes("استماع الآن"));
+assert.ok(downloadable.includes('setItems(arrayOf("استماع", "حفظ دون إنترنت", "تشغيل المحفوظ"))'));
+assert.ok(downloadable.includes("addAudioCardGrid"));
+assert.ok(downloadable.includes("showQuranEditionSurahActions"));
 assert.ok(downloadManager.includes("enqueueUniqueWork"));
 assert.ok(downloadManager.includes("ExistingWorkPolicy.KEEP"));
 assert.ok(downloadManager.includes("NetworkType.CONNECTED"));
