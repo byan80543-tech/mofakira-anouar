@@ -2397,7 +2397,7 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
         })
         addDockAction(writingRow, editorDockGlyphButton("keyboard", "فتح أو إخفاء لوحة المفاتيح") {
-            inAppKeyboard.toggleFor(bodyInput)
+            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
         })
         dock.addView(writingRow, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)

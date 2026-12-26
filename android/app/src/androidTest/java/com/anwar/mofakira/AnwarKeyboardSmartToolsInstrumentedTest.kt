@@ -137,6 +137,52 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
     }
 
     @Test
+    fun switchingBetweenWritingFieldsKeepsTheKeyboardOpenAndRetargetsKeys() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val firstRef = AtomicReference<AnwarLockedEditText>()
+        val secondRef = AtomicReference<AnwarLockedEditText>()
+        val keyboardRef = AtomicReference<AnwarInAppKeyboard>()
+        try {
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                val first = AnwarLockedEditText(activity).apply { isFocusableInTouchMode = true }
+                val second = AnwarLockedEditText(activity).apply { isFocusableInTouchMode = true }
+                root.addView(first, ViewGroup.LayoutParams(640, 100))
+                root.addView(second, ViewGroup.LayoutParams(640, 100))
+                val keyboard = AnwarInAppKeyboard(activity)
+                keyboard.attachManually(first, second)
+                first.setOnClickListener { keyboard.toggleFor(first) }
+                second.setOnClickListener { keyboard.toggleFor(second) }
+                assertTrue(first.requestFocus())
+                first.performClick()
+                assertTrue(keyboard.isPanelShowing)
+                firstRef.set(first)
+                secondRef.set(second)
+                keyboardRef.set(keyboard)
+            }
+
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            Thread.sleep(150L)
+
+            scenario.onActivity {
+                val first = requireNotNull(firstRef.get())
+                val second = requireNotNull(secondRef.get())
+                val keyboard = requireNotNull(keyboardRef.get())
+                assertTrue(second.requestFocus())
+                second.performClick()
+                assertTrue("Changing writing fields must keep the keyboard open.", keyboard.isPanelShowing)
+                val hamza = findKey(keyboard.panelForInstrumentation, "أ")
+                assertNotNull(hamza)
+                assertTrue(requireNotNull(hamza).performClick())
+                assertEquals("", first.text.toString())
+                assertEquals("أ", second.text.toString())
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    @Test
     fun passwordFieldsNeverExposeClipboardOrHistoryTools() {
         val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
         val keyboardRef = AtomicReference<AnwarInAppKeyboard>()

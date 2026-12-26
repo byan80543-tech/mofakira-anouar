@@ -61,6 +61,7 @@ internal object AnwarKeyboardLayout {
 internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var popup: PopupWindow? = null
     private var activeField: EditText? = null
+    private var panelField: EditText? = null
     private var english = false
     private var numeric = false
     private val attached = mutableSetOf<EditText>()
@@ -134,12 +135,12 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             failClosed(field)
             return
         }
-        if (popup?.isShowing != true || activeField !== field) show(field)
+        if (popup?.isShowing != true || panelField !== field) show(field)
     }
 
     /** Toggle the local keyboard for this field without losing its cursor. */
     fun toggleFor(field: EditText) {
-        if (activeField === field && isPanelShowing) hide() else showFor(field)
+        if (panelField === field && isPanelShowing) hide() else showFor(field)
     }
 
     fun showForActiveField(): Boolean {
