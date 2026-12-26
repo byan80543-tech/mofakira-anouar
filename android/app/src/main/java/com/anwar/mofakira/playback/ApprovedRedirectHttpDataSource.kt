@@ -36,7 +36,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
         if (dataSpec.httpMethod != DataSpec.HTTP_METHOD_GET || dataSpec.httpBody != null) {
             throw IOException("Only body-free GET requests are supported by the approved media source")
         }
-        if (!NativeMediaCatalog.isAllowedMediaUrl(dataSpec.uri.toString())) {
+        if (!NativeMediaCatalog.isAllowedLiveRadioUrl(dataSpec.uri.toString())) {
             throw IOException("Media URL is outside the approved HTTPS provider list")
         }
 
@@ -259,8 +259,11 @@ internal object NativeMediaRedirectPolicy {
             val nextUri = Uri.parse(next.toString())
             if (nextUri.scheme != "https" ||
                 nextUri.userInfo != null ||
-                nextUri.encodedFragment != null ||
-                !NativeMediaCatalog.isAllowedMediaUrl(next.toString())
+                nextUri.query != null ||
+                nextUri.fragment != null ||
+                !nextUri.host.equals(currentUrl.host, ignoreCase = true) ||
+                nextUri.port != currentUrl.port ||
+                !NativeMediaCatalog.isAllowedLiveRadioUrl(next.toString())
             ) {
                 null
             } else {
