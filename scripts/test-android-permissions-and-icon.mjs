@@ -11,9 +11,10 @@ const tasbih = read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihAc
 const adaptiveIcon = read("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml");
 const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xml");
 const foreground = read("android/app/src/main/res/drawable/ic_launcher_foreground.xml");
-const monochrome = read("android/app/src/main/res/drawable/ic_launcher_monochrome.xml");
 const colors = read("android/app/src/main/res/values/colors.xml");
 const retiredIconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
+const selectedArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_user_selected.webp", import.meta.url);
+const androidGradle = read("android/app/build.gradle.kts");
 // The approved artwork remains the launcher icon, not a duplicate hero inside the home.
 assert.ok(!home.includes("painterResource(R.drawable.ic_launcher_artwork)"));
 assert.ok(!home.includes("غلاف مفكرة أنوار"));
@@ -43,20 +44,28 @@ assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
 assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/,
   "the native Android app no longer declares microphone permission, hardware use or a speech-recognition service query");
 
-assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground[\s\S]*?<monochrome/);
-assert.match(adaptiveIcon, /android:drawable="@drawable\/ic_launcher_foreground"/);
-assert.match(fallbackIcon, /<vector[\s\S]*?#063B36[\s\S]*?#E3B85F[\s\S]*?#E7BC65/);
-assert.match(foreground, /android:fillColor="#E3B85F"/, "the primary privacy shield uses the gold brand color");
-assert.match(foreground, /android:fillColor="#E7BC65"/, "the padlock is clearly visible in the foreground");
-assert.match(foreground, /android:pathData="M54,20 L76,28/, "the notebook emblem contains the central shield");
-assert.match(foreground, /M45,44 L45,39 C45,32/, "the shield contains a padlock shackle");
-assert.match(foreground, /#58A99A/, "subtle circuit traces indicate encryption");
-assert.doesNotMatch(foreground + monochrome + fallbackIcon, /feather|quill|ريشة|قلم/i,
-  "the approved launcher icon contains no feather or pen motif");
-assert.match(colors, /#063B36/);
+assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground/);
+assert.doesNotMatch(adaptiveIcon, /<monochrome/, "the exact supplied image remains the adaptive launcher artwork");
+assert.match(adaptiveIcon, /<background android:drawable="@drawable\/ic_launcher_user_selected"\s*\/>/,
+  "the selected user artwork is the actual adaptive icon background");
+assert.match(fallbackIcon, /<bitmap[\s\S]*?android:src="@drawable\/ic_launcher_user_selected"/,
+  "legacy launchers use the same selected artwork");
+assert.match(foreground, /android:fillColor="#00000000"/,
+  "the old vector illustration does not cover the selected image");
+assert.doesNotMatch(foreground + fallbackIcon, /#0A5148|#E3B85F|#E7BC65|#58A99A/,
+  "the previous teal vector illustration is no longer layered over the launcher");
+assert.doesNotMatch(foreground + fallbackIcon, /feather|quill|ريشة|قلم/i,
+  "the selected launcher identity contains no feather or pen motif");
+assert.match(colors, /#0B1428/, "the fallback color matches the selected navy artwork");
 assert.match(colors, /#D7B05D/);
-assert.match(monochrome, /<vector[\s\S]*?M54,20 L76,28/);
 assert.ok(!fs.existsSync(retiredIconArtworkPath), "the superseded pen-led launcher artwork is removed");
+assert.ok(fs.existsSync(selectedArtworkPath), "the exact user-selected launcher artwork is packaged");
+const selectedArtworkBytes = fs.readFileSync(selectedArtworkPath);
+assert.ok(selectedArtworkBytes.length > 5000, "the selected artwork is a full raster image, not a placeholder");
+assert.equal(selectedArtworkBytes.toString("ascii", 0, 4), "RIFF");
+assert.equal(selectedArtworkBytes.toString("ascii", 8, 12), "WEBP");
+assert.match(androidGradle, /versionCode = 56/);
+assert.match(androidGradle, /versionName = "0.10.37"/);
 
 // The retired PWA/Legacy activity no longer owns microphone or permission flows.
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
