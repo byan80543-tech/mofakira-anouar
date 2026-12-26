@@ -6,6 +6,7 @@ import android.text.InputType
 import android.text.method.PasswordTransformationMethod
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -145,10 +146,21 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
         try {
             scenario.onActivity { activity ->
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                val container = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                root.addView(container, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                ))
                 val first = AnwarLockedEditText(activity).apply { isFocusableInTouchMode = true }
                 val second = AnwarLockedEditText(activity).apply { isFocusableInTouchMode = true }
-                root.addView(first, ViewGroup.LayoutParams(640, 100))
-                root.addView(second, ViewGroup.LayoutParams(640, 100))
+                container.addView(first, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 120
+                ))
+                container.addView(second, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 120
+                ))
                 val keyboard = AnwarInAppKeyboard(activity)
                 keyboard.attachManually(first, second)
                 first.setOnClickListener { keyboard.toggleFor(first) }
@@ -165,12 +177,22 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
             Thread.sleep(150L)
 
             scenario.onActivity {
-                val first = requireNotNull(firstRef.get())
                 val second = requireNotNull(secondRef.get())
                 val keyboard = requireNotNull(keyboardRef.get())
                 assertTrue(second.requestFocus())
+                assertTrue("The second writing field must own focus.", second.hasFocus())
                 second.performClick()
                 assertTrue("Changing writing fields must keep the keyboard open.", keyboard.isPanelShowing)
+            }
+
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            Thread.sleep(150L)
+
+            scenario.onActivity {
+                val first = requireNotNull(firstRef.get())
+                val second = requireNotNull(secondRef.get())
+                val keyboard = requireNotNull(keyboardRef.get())
+                assertTrue("The keyboard must remain targeted at the second field.", second.hasFocus())
                 val hamza = findKey(keyboard.panelForInstrumentation, "أ")
                 assertNotNull(hamza)
                 assertTrue(requireNotNull(hamza).performClick())

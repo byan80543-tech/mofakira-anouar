@@ -135,6 +135,7 @@ assert.match(keyboard, /arabicDiacritics\.chunked\(5\)/);
 assert.match(keyboard, /arabicHamzaLetters = listOf\("أ", "إ", "آ"\)/);
 assert.match(keyboard, /fun toggleFor\(field: EditText\)/);
 assert.match(keyboard, /private var panelField: EditText\? = null/);
+assert.match(keyboard, /panelField = field/);
 assert.match(keyboard, /if \(panelField === field && isPanelShowing\) hide\(\)/);
 assert.match(standaloneKeyboard, /private var panelField: EditText\? = null/);
 assert.match(standaloneKeyboard, /if \(panelField === field && isPanelShowing\) hide\(\)/);

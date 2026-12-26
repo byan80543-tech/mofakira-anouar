@@ -209,6 +209,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         removePanelMonitor()
         activePanel = content
         panelSeal = seal
+        panelField = field
         val window = PopupWindow(
             content,
             ViewGroup.LayoutParams.MATCH_PARENT,
