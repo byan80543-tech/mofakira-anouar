@@ -104,6 +104,7 @@ class NativeMediaCatalogSecurityInstrumentedTest {
             assertFalse(OfflineQuranPlaybackPolicy.isAllowed(oldDownload.toURI().toString(), context))
             assertFalse(OfflineQuranPlaybackPolicy.isAllowed(outsideTrack.toURI().toString(), context))
             assertFalse(OfflineQuranPlaybackPolicy.isAllowed("file:///etc/passwd", context))
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowed("file://untrusted.example/data/audio.mp3", context))
             assertFalse(OfflineQuranPlaybackPolicy.isAllowed("content://com.example.provider/audio", context))
 
             val bundledItem = MediaItem.Builder()
