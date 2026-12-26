@@ -10,14 +10,14 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * Second gateway: the devotional and religious tools stay grouped here.
- * The system Back action and the visible home control both return to the
- * first Anwar gateway without discarding the first screen.
+ * Native Android gateway for Quran and devotional services.
+ * Uses Android vector assets and touch feedback instead of keyboard emoji.
  */
 class ReligiousGateActivity : Activity() {
     private val navy = AnwarAndroidPalette.PrimaryDark
@@ -28,7 +28,7 @@ class ReligiousGateActivity : Activity() {
     private val muted = AnwarAndroidPalette.Muted
 
     private data class PortalItem(
-        val glyph: String,
+        val iconRes: Int,
         val title: String,
         val description: String,
         val action: () -> Unit
@@ -49,11 +49,12 @@ class ReligiousGateActivity : Activity() {
             setBackgroundColor(cream)
             isFillViewport = true
             clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(17), dp(17), dp(17), dp(26))
+            setPadding(dp(18), dp(16), dp(18), dp(28))
         }
         scroll.addView(content)
 
@@ -62,26 +63,41 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("الخدمات القرآنية والدينية", 18f, navy, true), LinearLayout.LayoutParams(0, dp(48), 1f))
-        val home = TextView(this).apply {
-            text = "×"
-            textSize = 26f
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heading.addView(text("الخدمات القرآنية والدينية", 19f, navy, true))
+        heading.addView(text("أقسامك الدينية في مكان واحد", 12f, muted, top = 3))
+        header.addView(heading, LinearLayout.LayoutParams(0, dp(58), 1f))
+
+        val back = TextView(this).apply {
+            text = "رجوع"
+            textSize = 12f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(navy)
             gravity = Gravity.CENTER
-            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 14, gold)
+            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.SurfaceVariant), 14, AnwarAndroidPalette.Outline)
             isClickable = true
             isFocusable = true
-            contentDescription = "إغلاق الخدمات والعودة إلى المفكرة"
+            minWidth = dp(58)
+            minHeight = dp(46)
+            contentDescription = "العودة إلى واجهة الأذان"
             setOnClickListener { finish() }
         }
-        header.addView(home, LinearLayout.LayoutParams(dp(46), dp(46)))
+        header.addView(back, LinearLayout.LayoutParams(dp(64), dp(46)))
         content.addView(header)
 
-        content.addView(text("الأقسام الرئيسية", 16f, green, true, top = 18, bottom = 10))
+        content.addView(text("الأقسام", 16f, green, true, top = 22, bottom = 4))
+        content.addView(text("اضغط على القسم لفتحه", 12f, muted, bottom = 12))
         content.addView(serviceGrid())
-        content.addView(actionButton("مكتبة أنوار الأصلية", Color.WHITE, navy) {
-            startActivity(Intent(this, NativeLibraryActivity::class.java))
-        }, marginTop(8))
+
+        content.addView(
+            actionButton("مكتبة أنوار الأصلية", Color.WHITE, navy) {
+                startActivity(Intent(this, NativeLibraryActivity::class.java))
+            },
+            marginTop(8)
+        )
         return scroll
     }
 
@@ -91,22 +107,22 @@ class ReligiousGateActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         val items = listOf(
-            PortalItem("🎙️", "أصوات الأذان", "اختيار الصوت والتنبيهات") {
+            PortalItem(R.drawable.ic_service_adhan, "أصوات الأذان", "اختيار الصوت والتنبيهات") {
                 startActivity(Intent(this, NativePrayerActivity::class.java))
             },
-            PortalItem("📖", "القرآن الكريم", "السور والقراء والتلاوات") {
+            PortalItem(R.drawable.ic_service_quran, "القرآن الكريم", "السور والقراء والتلاوات") {
                 openAudio(NativeAudioActivity.MODE_QURAN)
             },
-            PortalItem("📻", "الإذاعات", "محطات البث المباشر") {
+            PortalItem(R.drawable.ic_service_radio, "الإذاعات", "محطات البث المباشر") {
                 openAudio(NativeAudioActivity.MODE_RADIO)
             },
-            PortalItem("🎧", "الدروس والمحاضرات", "السلاسل والدروس الصوتية") {
+            PortalItem(R.drawable.ic_service_lessons, "الدروس والمحاضرات", "السلاسل والدروس الصوتية") {
                 openAudio(NativeAudioActivity.MODE_LESSONS)
             },
-            PortalItem("🤲", "أذكار التحصين", "الأذكار اليومية والرقية") {
+            PortalItem(R.drawable.ic_service_adhkar, "أذكار التحصين", "الأذكار اليومية والرقية") {
                 startActivity(Intent(this, NativeAdhkarActivity::class.java))
             },
-            PortalItem("📿", "السبحة", "") {
+            PortalItem(R.drawable.ic_service_tasbih, "السبحة", "التسبيح والعدّ") {
                 startActivity(Intent(this, NativeTasbihActivity::class.java))
             }
         )
@@ -117,13 +133,18 @@ class ReligiousGateActivity : Activity() {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
             }
             pair.forEach { item ->
-                row.addView(serviceTile(item), LinearLayout.LayoutParams(0, dp(143), 1f).apply {
-                    marginStart = dp(5)
-                    marginEnd = dp(5)
-                    bottomMargin = dp(10)
-                })
+                row.addView(
+                    serviceTile(item),
+                    LinearLayout.LayoutParams(0, dp(158), 1f).apply {
+                        marginStart = dp(5)
+                        marginEnd = dp(5)
+                        bottomMargin = dp(10)
+                    }
+                )
             }
-            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(143), 1f))
+            if (pair.size == 1) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(158), 1f))
+            }
             rows.addView(row)
         }
         return rows
@@ -134,33 +155,44 @@ class ReligiousGateActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(12), dp(10), dp(10))
-            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.Surface), 17, AnwarAndroidPalette.Outline)
-            elevation = dp(1).toFloat()
+            setPadding(dp(10), dp(13), dp(10), dp(12))
+            background = ripple(intArrayOf(Color.WHITE, AnwarAndroidPalette.SurfaceVariant), 18, AnwarAndroidPalette.Outline)
+            elevation = dp(2).toFloat()
             isClickable = true
             isFocusable = true
-            contentDescription = item.title
+            minimumHeight = dp(158)
+            contentDescription = if (item.description.isBlank()) item.title else "${item.title}، ${item.description}"
             setOnClickListener { item.action() }
         }
-        val icon = TextView(this).apply {
-            text = item.glyph
-            textSize = 27f
-            setTextColor(green)
+
+        val iconSurface = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            background = rounded(intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant), 17)
+            background = rounded(intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.PrimaryContainer), 17)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        tile.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
-        tile.addView(text(item.title, 14f, navy, true, top = 8, bottom = 3).apply {
-            gravity = Gravity.CENTER
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-        })
-        if (item.description.isNotBlank()) {
-            tile.addView(text(item.description, 10f, muted).apply {
+        val icon = ImageView(this).apply {
+            setImageResource(item.iconRes)
+            imageTintList = ColorStateList.valueOf(navy)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        iconSurface.addView(icon, LinearLayout.LayoutParams(dp(30), dp(30)))
+        tile.addView(iconSurface, LinearLayout.LayoutParams(dp(58), dp(58)))
+
+        tile.addView(
+            text(item.title, 14f, ink, true, top = 10, bottom = 4).apply {
                 gravity = Gravity.CENTER
                 textAlignment = View.TEXT_ALIGNMENT_CENTER
                 maxLines = 2
-            })
-        }
+            }
+        )
+        tile.addView(
+            text(item.description, 11f, muted).apply {
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                maxLines = 2
+            }
+        )
         return tile
     }
 
@@ -176,10 +208,11 @@ class ReligiousGateActivity : Activity() {
         gravity = Gravity.CENTER
         textAlignment = View.TEXT_ALIGNMENT_CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(12), dp(9), dp(12), dp(9))
-        background = rounded(intArrayOf(backgroundColor, backgroundColor), 11)
+        setPadding(dp(12), dp(13), dp(12), dp(13))
+        background = ripple(intArrayOf(backgroundColor, AnwarAndroidPalette.SurfaceVariant), 14, AnwarAndroidPalette.Outline)
         isClickable = true
         isFocusable = true
+        minHeight = dp(50)
         setOnClickListener { onClick() }
     }
 
