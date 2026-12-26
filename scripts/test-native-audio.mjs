@@ -48,7 +48,8 @@ assert.match(policy, /isAllowedMediaItem/);
 assert.match(policy, /startsWith\("radio:"\)/);
 assert.match(policy, /startsWith\("offline-quran:"\)/);
 assert.match(policy, /isAllowedLiveRadioUrl/);
-assert.match(policy, /content:/);
+assert.match(policy, /uri.scheme != "file"/,
+  'external content-provider URIs are not accepted as local media');
 assert.match(catalog, /https:\/\/asmaki\.ma:8000\/radio\.mp3/);
 assert.match(catalog, /RADIO_HOST = "asmaki\.ma"/);
 assert.match(catalog, /RADIO_PORT = 8000/);
