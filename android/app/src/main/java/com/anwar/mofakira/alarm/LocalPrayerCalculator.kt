@@ -35,11 +35,11 @@ object LocalPrayerCalculator {
     private val places = listOf(
         Place("Morocco","Meknes",listOf("مكناس","Mequinez"),33.8935,-5.5473,"UTC"),
         Place("Morocco","Fes",listOf("فاس","Fez"),34.0331,-5.0003,"UTC"),
-        Place("Morocco","Casablanca",listOf("الدار البيضاء"),33.5731,-7.5898,"UTC"),
-        Place("Morocco","Rabat",listOf("الرباط"),34.0209,-6.8416,"UTC"),
+        Place("Morocco","Casablanca",listOf("الدار البيضاء","دار بوعزة","النواصر","بوسكورة"),33.5731,-7.5898,"UTC"),
+        Place("Morocco","Rabat",listOf("الرباط","سلا","تمارة","تامسنا"),34.0209,-6.8416,"UTC"),
         Place("Morocco","Tangier",listOf("طنجة","Tanger"),35.7595,-5.8340,"UTC"),
-        Place("Morocco","Marrakech",listOf("مراكش","Marrakesh"),31.6295,-7.9811,"UTC"),
-        Place("Morocco","Agadir",listOf("أكادير","اكادير"),30.4278,-9.5981,"UTC"),
+        Place("Morocco","Marrakech",listOf("مراكش","مراكش","تامنصورت","Marrakesh"),31.6295,-7.9811,"UTC"),
+        Place("Morocco","Agadir",listOf("أكادير","اكادير","إنزكان","أيت ملول","الدشيرة الجهادية"),30.4278,-9.5981,"UTC"),
         Place("Morocco","Oujda",listOf("وجدة"),34.6814,-1.9086,"UTC"),
         Place("Morocco","Tetouan",listOf("تطوان"),35.5889,-5.3626,"UTC"),
         Place("Morocco","Kenitra",listOf("القنيطرة"),34.2610,-6.5802,"UTC"),
@@ -58,7 +58,7 @@ object LocalPrayerCalculator {
         Place("Morocco","Dakhla",listOf("الداخلة"),23.6848,-15.9579,"UTC"),
 
         Place("Morocco","El Jadida",listOf("الجديدة"),33.2316,-8.5007,"UTC"),
-        Place("Morocco","Mohammedia",listOf("المحمدية"),33.6866,-7.3830,"UTC"),
+        Place("Morocco","Mohammedia",listOf("المحمدية","عين حرودة"),33.6866,-7.3830,"UTC"),
         Place("Morocco","Khemisset",listOf("الخميسات"),33.8240,-6.0663,"UTC"),
         Place("Morocco","Khenifra",listOf("خنيفرة"),32.9394,-5.6675,"UTC"),
         Place("Morocco","Taourirt",listOf("تاوريرت"),34.4073,-2.8973,"UTC"),
@@ -75,12 +75,33 @@ object LocalPrayerCalculator {
         Place("Morocco","Ksar El Kebir",listOf("القصر الكبير"),35.0000,-5.9000,"UTC"),
         Place("Morocco","Guercif",listOf("جرسيف"),34.2257,-3.3533,"UTC"),
         Place("Morocco","Oued Zem",listOf("وادي زم"),32.8627,-6.5736,"UTC"),
-        Place("Morocco","Berrechid",listOf("برشيد"),33.2655,-7.5875,"UTC"),
+        Place("Morocco","Berrechid",listOf("برشيد","الدروة"),33.2655,-7.5875,"UTC"),
         Place("Morocco","Sefrou",listOf("صفرو"),33.8305,-4.8353,"UTC"),
         Place("Morocco","Figuig",listOf("فجيج"),32.1089,-1.2285,"UTC"),
         Place("Morocco","Zagora",listOf("زاكورة"),30.3292,-5.8383,"UTC"),
         Place("Morocco","Boujdour",listOf("بوجدور"),26.1263,-14.4840,"UTC"),
         Place("Morocco","Smara",listOf("السمارة"),26.7384,-11.6711,"UTC"),
+
+        Place("Morocco","Ben Slimane",listOf("بن سليمان"),33.6060,-7.1190,"UTC"),
+        Place("Morocco","M'diq",listOf("المضيق"),35.6840,-5.3260,"UTC"),
+        Place("Morocco","Youssoufia",listOf("اليوسفية"),32.2462,-8.5299,"UTC"),
+        Place("Morocco","Azemmour",listOf("أزمور"),33.2890,-8.3420,"UTC"),
+        Place("Morocco","Ouezzane",listOf("وزان"),34.8000,-5.6000,"UTC"),
+        Place("Morocco","Ahfir",listOf("أحفير"),34.9530,-2.1000,"UTC"),
+        Place("Morocco","Bouznika",listOf("بوزنيقة"),33.7890,-7.1590,"UTC"),
+        Place("Morocco","El Kelaa des Sraghna",listOf("قلعة السراغنة"),32.0494,-7.4069,"UTC"),
+        Place("Morocco","Fquih Ben Salah",listOf("الفقيه بن صالح"),32.5019,-6.6862,"UTC"),
+        Place("Morocco","Tinghir",listOf("تنغير"),31.5144,-5.5322,"UTC"),
+        Place("Morocco","Martil",listOf("مرتيل"),35.6170,-5.2750,"UTC"),
+        Place("Morocco","Fnideq",listOf("الفنيدق"),35.8503,-5.3575,"UTC"),
+        Place("Morocco","Sidi Kacem",listOf("سيدي قاسم"),34.2200,-5.7100,"UTC"),
+        Place("Morocco","Sidi Slimane",listOf("سيدي سليمان"),34.2600,-5.9300,"UTC"),
+        Place("Morocco","Ben Guerir",listOf("بنجرير"),32.2297,-7.9539,"UTC"),
+        Place("Morocco","Kasba Tadla",listOf("قصبة تادلة"),32.5997,-6.2694,"UTC"),
+        Place("Morocco","Tan-Tan",listOf("طانطان"),28.4333,-11.1000,"UTC"),
+        Place("Morocco","Saidia",listOf("السعيدية"),35.0800,-2.2300,"UTC"),
+        Place("Morocco","Bouarfa",listOf("بوعرفة"),32.5300,-1.9600,"UTC"),,
+
         Place("Algeria","Algiers",listOf("الجزائر","Alger"),36.7538,3.0588,"Africa/Algiers"),
         Place("Tunisia","Tunis",listOf("تونس"),36.8065,10.1815,"Africa/Tunis"),
         Place("Libya","Tripoli",listOf("طرابلس"),32.8872,13.1913,"Africa/Tripoli"),
@@ -131,22 +152,36 @@ object LocalPrayerCalculator {
     }
 
     fun supportedCities(): List<Pair<String, String>> =
-        places.map { it.country to it.city }
+        places.flatMap { place ->
+            val names = arabicCityAliases(place).ifEmpty { listOf(place.city) }
+            names.map { place.country to it }
+        }.distinctBy { (country, city) -> normalizeCountry(country) + "|" + normalize(city) }
 
     fun supportedCities(country: String): List<Pair<String, String>> {
         val countryKey = normalizeCountry(country)
         return places.filter { normalizeCountry(it.country) == countryKey }
-            .map { it.city to cityLabel(it) }
+            .flatMap { place ->
+                val names = arabicCityAliases(place).ifEmpty { listOf(place.city) }
+                names.map { it to it }
+            }
+            .distinctBy { normalize(it.first) }
             .sortedBy { it.second }
     }
 
     fun isSupportedCity(country: String, city: String): Boolean = findPlace(country, city) != null
 
-    fun cityLabel(country: String, city: String): String =
-        findPlace(country, city)?.let(::cityLabel) ?: city
+    fun cityLabel(country: String, city: String): String {
+        val place = findPlace(country, city) ?: return city
+        return arabicCityAliases(place).firstOrNull { normalize(it) == normalize(city) }
+            ?: cityLabel(place)
+    }
+
+    private fun arabicCityAliases(place: Place): List<String> =
+        place.aliases.filter { alias -> alias.any { ch -> ch in '\u0600'..'\u06FF' } }
+            .distinctBy(::normalize)
 
     private fun cityLabel(place: Place): String =
-        place.aliases.firstOrNull { it.any { ch -> ch in '\u0600'..'\u06FF' } } ?: place.city
+        arabicCityAliases(place).firstOrNull() ?: place.city
 
     fun calculateDay(
         country: String,
