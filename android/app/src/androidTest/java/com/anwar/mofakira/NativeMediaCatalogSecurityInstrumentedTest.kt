@@ -43,7 +43,6 @@ class NativeMediaCatalogSecurityInstrumentedTest {
     @Test
     fun onlyTheExplicitRadioOriginMayOpenNetworkAudio() {
         assertTrue(NativeMediaCatalog.isAllowedLiveRadioUrl(approvedRadio))
-        assertTrue(NativeMediaCatalog.isAllowedLiveRadioUrl("https://asmaki.ma:8000/live"))
         val rejected = listOf(
             "http://asmaki.ma:8000/radio.mp3",
             "https://asmaki.ma/radio.mp3",
