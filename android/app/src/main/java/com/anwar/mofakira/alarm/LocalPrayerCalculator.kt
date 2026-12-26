@@ -100,8 +100,7 @@ object LocalPrayerCalculator {
         Place("Morocco","Kasba Tadla",listOf("قصبة تادلة"),32.5997,-6.2694,"UTC"),
         Place("Morocco","Tan-Tan",listOf("طانطان"),28.4333,-11.1000,"UTC"),
         Place("Morocco","Saidia",listOf("السعيدية"),35.0800,-2.2300,"UTC"),
-        Place("Morocco","Bouarfa",listOf("بوعرفة"),32.5300,-1.9600,"UTC"),,
-
+        Place("Morocco","Bouarfa",listOf("بوعرفة"),32.5300,-1.9600,"UTC"),
         Place("Algeria","Algiers",listOf("الجزائر","Alger"),36.7538,3.0588,"Africa/Algiers"),
         Place("Tunisia","Tunis",listOf("تونس"),36.8065,10.1815,"Africa/Tunis"),
         Place("Libya","Tripoli",listOf("طرابلس"),32.8872,13.1913,"Africa/Tripoli"),
