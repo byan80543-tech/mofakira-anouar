@@ -51,6 +51,8 @@ class NativeMediaCatalogSecurityInstrumentedTest {
             "https://asmaki.ma:8000/radio.mp3?token=external",
             "https://user@asmaki.ma:8000/radio.mp3",
             "https://asmaki.ma:8000/radio.mp3#fragment",
+            "https://asmaki.ma:8000/live",
+            "https://asmaki.ma:8000/admin",
             "https://mp3quran.net/radios/live",
             "https://server8.mp3quran.net/afs/001.mp3",
             "https://media.way2quran.com/recitation.mp3",
@@ -65,8 +67,8 @@ class NativeMediaCatalogSecurityInstrumentedTest {
     @Test
     fun redirectsCannotLeaveTheApprovedRadioHostOrPort() {
         val source = URL(approvedRadio)
-        val sameHost = NativeMediaRedirectPolicy.resolveRedirect(source, "/live")
-        assertEquals("https://asmaki.ma:8000/live", sameHost?.toString())
+        val samePath = NativeMediaRedirectPolicy.resolveRedirect(source, "/radio.mp3")
+        assertNull("The stream endpoint must not redirect, even within its host", samePath)
 
         val rejected = listOf(
             "https://evil.example/audio.mp3",
