@@ -47,6 +47,7 @@ internal object AnwarKeyboardLayout {
         "ش س ي ب ل ا ت ن م ك ط".split(" "),
         "ئ ء ؤ ر لا ى ة و ز ظ".split(" ")
     )
+    val arabicHamzaLetters = listOf("أ", "إ", "آ")
     val englishRows = listOf(
         "q w e r t y u i o p".split(" "),
         "a s d f g h j k l".split(" "),
@@ -60,6 +61,7 @@ internal object AnwarKeyboardLayout {
 internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var popup: PopupWindow? = null
     private var activeField: EditText? = null
+    private var panelField: EditText? = null
     private var english = false
     private var numeric = false
     private val attached = mutableSetOf<EditText>()
@@ -133,12 +135,23 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             failClosed(field)
             return
         }
-        if (popup?.isShowing != true) show(field)
+        if (popup?.isShowing != true || panelField !== field) show(field)
+    }
+
+    /** Toggle the local keyboard for this field without losing its cursor. */
+    fun toggleFor(field: EditText) {
+        if (panelField === field && isPanelShowing) hide() else showFor(field)
     }
 
     fun showForActiveField(): Boolean {
         val field = activeField ?: attached.firstOrNull { it.hasFocus() } ?: return false
         showFor(field)
+        return true
+    }
+
+    fun toggleForActiveField(): Boolean {
+        val field = activeField ?: attached.firstOrNull { it.hasFocus() } ?: return false
+        toggleFor(field)
         return true
     }
 
@@ -196,6 +209,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         removePanelMonitor()
         activePanel = content
         panelSeal = seal
+        panelField = field
         val window = PopupWindow(
             content,
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -204,9 +218,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         ).apply {
             isTouchable = true
             isFocusable = false
-            // Let taps on editor tools outside the keyboard close it instead of
-            // leaving the bottom panel covering the workspace.
-            isOutsideTouchable = true
+            // Outside taps reach the focused editor, whose click handler owns
+            // the show/hide toggle. This avoids a dismiss-then-reopen race.
+            isOutsideTouchable = false
             inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             setBackgroundDrawable(GradientDrawable().apply {
@@ -287,6 +301,12 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             // Labels use the same visible left-to-right order as the standard
             // Android Arabic keyboard rows shown in current Gboard layouts.
             panel.addView(keyRow(field, labels) { insert(field, it) }, rowParams())
+        }
+        if (!numeric && !english) {
+            panel.addView(
+                keyRow(field, AnwarKeyboardLayout.arabicHamzaLetters) { insert(field, it) },
+                rowParams()
+            )
         }
 
         val actions = LinearLayout(activity).apply {

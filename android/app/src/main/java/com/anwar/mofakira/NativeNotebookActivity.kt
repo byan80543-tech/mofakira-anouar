@@ -1788,6 +1788,8 @@ class NativeNotebookActivity : FragmentActivity() {
             contentDescription = "مساحة الكتابة الحرة"
         }
         inAppKeyboard.attachManually(titleInput, bodyInput)
+        titleInput.setOnClickListener { inAppKeyboard.toggleFor(titleInput) }
+        bodyInput.setOnClickListener { inAppKeyboard.toggleFor(bodyInput) }
 
         var editorTts: TextToSpeech? = null
         var saveOrCloseEditor: (() -> Unit)? = null
@@ -2249,13 +2251,6 @@ class NativeNotebookActivity : FragmentActivity() {
             }
         }
         header.addView(shieldAction, LinearLayout.LayoutParams(dp(40), dp(40)))
-        header.addView(toolbarIconButton("keyboard", "فتح لوحة المفاتيح") {
-            if (!inAppKeyboard.showForActiveField()) inAppKeyboard.showFor(bodyInput)
-        }, LinearLayout.LayoutParams(dp(32), dp(32)).apply {
-            marginStart = dp(1)
-            marginEnd = dp(1)
-        })
-
         fun editorHeaderAction(glyph: String, label: String, action: () -> Unit): View =
             LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -2400,6 +2395,9 @@ class NativeNotebookActivity : FragmentActivity() {
         addDockAction(writingRow, editorDockGlyphButton("copy", "نسخ النص") {
             AnwarClipboardGuard.copy(this, bodyInput.text)
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
+        })
+        addDockAction(writingRow, editorDockGlyphButton("keyboard", "فتح أو إخفاء لوحة المفاتيح") {
+            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
         })
         dock.addView(writingRow, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)

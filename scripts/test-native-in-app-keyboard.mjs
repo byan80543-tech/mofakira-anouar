@@ -5,7 +5,8 @@ const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [
   keyboard, lockedField, securityApp, writer, notebook, adhkar,
   audio, prayer, prayerUi, tasbih, anouarx, home, manifest, gradle, defense,
-  defenseUnitTest, defenseInstrumentedTest, smartToolsInstrumentedTest
+  defenseUnitTest, defenseInstrumentedTest, smartToolsInstrumentedTest,
+  standaloneKeyboard, standaloneKeyboardDefense
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarInAppKeyboard.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt"),
@@ -24,7 +25,9 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/AnwarKeyboardDefense.kt"),
   read("android/app/src/test/java/com/anwar/mofakira/AnwarKeyboardDefenseTest.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardDefenseInstrumentedTest.kt"),
-  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt")
+  read("android/app/src/androidTest/java/com/anwar/mofakira/AnwarKeyboardSmartToolsInstrumentedTest.kt"),
+  read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnwarInAppKeyboard.kt"),
+  read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnwarKeyboardDefense.kt")
 ]);
 
 const standaloneSecurityApp = await read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXSecurityApplication.kt");
@@ -124,11 +127,23 @@ assert.match(extractionRules, /<exclude domain="database" path="\."\s*\/>/);
 
 assert.match(keyboard, /editable\.replace\(start, end, value\)/);
 assert.match(keyboard, /editable\.delete\(previous, start\)/);
-assert.match(keyboard, /isOutsideTouchable = true/);
+assert.match(keyboard, /isOutsideTouchable = false/);
 assert.match(keyboard, /key\(field, "تم"\)/);
 assert.doesNotMatch(keyboard, /labels\.asReversed\(\)/);
 assert.match(keyboard, /layoutDirection = View\.LAYOUT_DIRECTION_LTR/);
 assert.match(keyboard, /arabicDiacritics\.chunked\(5\)/);
+assert.match(keyboard, /arabicHamzaLetters = listOf\("أ", "إ", "آ"\)/);
+assert.match(keyboard, /fun toggleFor\(field: EditText\)/);
+assert.match(keyboard, /private var panelField: EditText\? = null/);
+assert.match(keyboard, /panelField = field/);
+assert.match(keyboard, /if \(panelField === field && isPanelShowing\) hide\(\)/);
+assert.match(standaloneKeyboard, /private var panelField: EditText\? = null/);
+assert.match(standaloneKeyboard, /if \(panelField === field && isPanelShowing\) hide\(\)/);
+assert.match(standaloneKeyboard, /arabicHamzaLetters = listOf\("أ", "إ", "آ"\)/);
+assert.match(standaloneKeyboard, /keyRow\(field, AnwarKeyboardLayout\.arabicHamzaLetters\)/);
+assert.match(standaloneKeyboardDefense, /arabic-hamza:/);
+assert.match(standaloneKeyboardDefense, /0c86bd55f42198e7668295428eebdc9b0f6505f5941ee66858f882ffd7db6d5f/);
+assert.match(keyboard, /fun toggleForActiveField\(\): Boolean/);
 assert.match(keyboard, /weighted\(1f, if \(emphasized\) 54 else 40\)/);
 assert.match(keyboard, /textSize = if \(emphasized\) 24f/);
 assert.match(keyboard, /selectionBounds\(field, editable\.length\)/);
@@ -185,13 +200,18 @@ for (const [index, source] of nativeScreens.entries()) {
 
 // Writer and notebook keep their local keyboard; passphrases are protected too.
 assert.match(writer, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
-assert.match(writer, /dockGlyphButton\("keyboard", "فتح لوحة المفاتيح"\)/);
+assert.match(writer, /dockGlyphButton\("keyboard", "فتح أو إخفاء لوحة المفاتيح"\)/);
+assert.match(writer, /titleInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(titleInput\) \}/);
+assert.match(writer, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
+assert.match(notebook, /titleInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(titleInput\) \}/);
+assert.match(notebook, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
 assert.match(writer, /inAppKeyboard\.attach\(find, replace\)/);
 assert.match(writer, /inAppKeyboard\.attach\(rows, columns\)/);
 assert.match(writer, /inAppKeyboard\.attach\(cell\) \{ hasFocus ->/);
 assert.match(writer, /inAppKeyboard\.attach\(password\)/);
 assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
-assert.match(notebook, /toolbarIconButton\("keyboard", "فتح لوحة المفاتيح"\)/);
+assert.match(notebook, /editorDockGlyphButton\("keyboard", "فتح أو إخفاء لوحة المفاتيح"\)/);
+assert.doesNotMatch(notebook, /toolbarIconButton\("keyboard"/);
 assert.match(notebook, /inAppKeyboard\.attach\(passwordInput\)/);
 assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attach\(it\) \}/);
 assert.match(adhkar, /inAppKeyboard\.attachManually\(editor\)/);
