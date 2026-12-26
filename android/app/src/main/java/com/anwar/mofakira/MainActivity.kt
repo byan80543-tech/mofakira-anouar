@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
                 NativeHomeScreen(
                     onOpenPrayer = { open(NativePrayerActivity::class.java) },
                     onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
-                    onOpenRadio = { openAudio(NativeAudioActivity.MODE_RADIO) },
+                    onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
                     onOpenLessons = { openAudio(NativeAudioActivity.MODE_LESSONS) },
                     onOpenUpdates = { updateManager?.showUpdateDialog() },
                     showUpdateOption = updateManager?.isSupported == true,

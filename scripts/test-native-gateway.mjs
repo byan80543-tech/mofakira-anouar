@@ -71,7 +71,7 @@ assert.ok(home.includes("HomeGlyph.RADIO"));
 assert.ok(home.includes("HomeGlyph.ARCHIVE"));
 
 assert.match(portal, /الخدمات القرآنية والدينية/);
-for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','القرآن الكريم','السور والقراء والتلاوات','إذاعة زين بلادي','التسجيلات الصوتية المحلية','دروس التوحيد والمحاضرات','مكتبة الدروس الصوتية المحلية','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
+for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','القرآن الكريم','السور والقراء والتلاوات','الإذاعات','محطات البث المباشر','الدروس والمحاضرات','السلاسل والدروس الصوتية','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
   assert.ok(portal.includes(label), 'Second screen retains original label: ' + label);
 }
 assert.doesNotMatch(portal, /بوابة الدين/, 'The visible service screen must not be named بوابة الدين.');

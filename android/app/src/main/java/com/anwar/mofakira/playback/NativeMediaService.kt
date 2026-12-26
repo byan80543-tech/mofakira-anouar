@@ -9,7 +9,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.FileDataSource
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
@@ -79,8 +79,9 @@ class NativeMediaService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        // FileDataSource is intentionally local-only: this MediaSession cannot issue HTTP requests.
-        val mediaSourceFactory = DefaultMediaSourceFactory(FileDataSource.Factory())
+        val guardedHttpFactory = ApprovedRedirectHttpDataSource.Factory()
+        val mediaDataSourceFactory = DefaultDataSource.Factory(this, guardedHttpFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(mediaDataSourceFactory)
         val exoPlayer = ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
             .build()

@@ -79,7 +79,7 @@ has(home, "الأرشيف");
 has(home, "HomeHeaderAction");
 has(home, 'HomeServiceItem("مركز أدوات أنوار")');
 has(home, 'HomeServiceItem("القرآن الكريم")');
-has(home, 'HomeServiceItem("إذاعة زين بلادي")');
+has(home, 'HomeServiceItem("الإذاعات المباشرة")');
 has(home, 'HomeServiceItem("الدروس والمحاضرات")');
 has(home, 'HomeServiceItem("مواقيت الصلاة والأذان")');
 has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
