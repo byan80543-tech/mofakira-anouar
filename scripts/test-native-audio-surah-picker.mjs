@@ -21,7 +21,8 @@ assert.ok(quranScreen.includes("OfflineQuranCatalog.load(this)"));
 assert.ok(quranScreen.includes("RecordingRightsStatus.APPROVED"));
 assert.ok(quranScreen.includes("OfflineQuranCatalog.installApprovedTrack"));
 assert.ok(quranScreen.includes("addAudioCardGrid"));
-assert.ok(quranScreen.includes("ستظهر التلاوات هنا عند تضمين التسجيلات المعتمدة"));
+assert.doesNotMatch(quranScreen, /ستظهر التلاوات هنا|المحفوظ محلياً داخل التطبيق/,
+  "The Quran screen must stay minimal and show no instructional filler.");
 
 assert.doesNotMatch(activity, /renderDownloadableQuranCatalog|showQuranEditionSurahActions|downloadQuranEditionSurah|playQuranEditionSurah|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog|WorkManager/,
   "No Quran stream or download pipeline remains.");
