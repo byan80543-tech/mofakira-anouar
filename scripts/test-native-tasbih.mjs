@@ -194,7 +194,7 @@ assert.ok(oldBehaviorTests.includes('recognition prefers the visitor’s Morocca
 assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state remain active'));
 
 assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_service_tasbih, "السبحة"/);
-assert.doesNotMatch(religiousGate, /PortalItem\("[^"]*[\\u{1F300}-\\u{1FAFF}]/u,
+assert.doesNotMatch(religiousGate, /\\p{Extended_Pictographic}/u,
   'native religious service tiles must use Android vector resources, not emoji');
 for (const icon of ['adhan', 'quran', 'radio', 'lessons', 'adhkar', 'tasbih']) {
   assert.ok(fs.existsSync(path.join(root, 'android/app/src/main/res/drawable', 'ic_service_' + icon + '.xml')),
