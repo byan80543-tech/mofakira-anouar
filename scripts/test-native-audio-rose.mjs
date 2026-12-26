@@ -32,11 +32,13 @@ assert.doesNotMatch(rose, /android\.webkit\.WebView|JavascriptInterface/);
 
 assert.ok(activity.includes("NativeRosePlayButton"));
 assert.ok(activity.includes("playPauseButton.setPlaybackActive(isPlaying)"));
-assert.ok(activity.includes("onRoseClick"));
-assert.ok(activity.includes('currentMediaItem?.mediaId == "radio:${station.url}"'));
+assert.ok(activity.includes("addAudioCardGrid"));
+assert.ok(activity.includes('key = { "radio:${it.url}" }'));
+assert.ok(activity.includes("playStation(station)"));
 assert.ok(activity.includes('currentMediaId == "ibtihal:$trackId"'));
 assert.ok(activity.includes("pendingRoseBloomKeys.remove(key)"));
-assert.ok(activity.includes("animateRose = playing && shouldAnimateRose(position)"));
+assert.ok(activity.includes("devotionalRoseButtons += track.id to roseButton"));
+assert.doesNotMatch(activity, /onRoseClick|TulipRowStyle|tulipArrayAdapter|ListView/);
 assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/);
 
 console.log("Native rose play-control, original artwork resources, accessibility and bloom-animation checks passed.");
