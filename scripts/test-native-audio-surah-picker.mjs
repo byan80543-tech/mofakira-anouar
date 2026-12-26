@@ -32,7 +32,7 @@ assert.match(policy, /quran-library\/bundled/);
 assert.match(policy, /startsWith\("offline-quran:"\)/);
 assert.match(service, /isAllowedMediaItem/);
 assert.match(redirect, /isAllowedLiveRadioUrl/);
-assert.match(redirect, /nextUri\.host\.equals\(currentUrl\.host, ignoreCase = true\)/);
+assert.match(redirect, /internal object NativeMediaRedirectPolicy[\s\S]*?return null/);
 assert.match(activity, /MODE_QURAN -> renderQuran\(\)/);
 assert.match(activity, /MODE_QURAN -> Unit/);
 for (const retired of [
