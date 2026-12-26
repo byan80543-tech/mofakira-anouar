@@ -40,6 +40,13 @@ object PrayerAlarmScheduler {
             return false
         }
 
+        if (!PrayerSettings.hasCurrentSchedule(context, config)) {
+            cancel(context)
+            Log.w(TAG, "Saved prayer events belong to an older calculation/time-zone ruleset; refreshing locally")
+            runCatching { PrayerRefreshWorker.enqueueNow(context) }
+            return false
+        }
+
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
             cancel(context)
