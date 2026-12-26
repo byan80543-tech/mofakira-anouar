@@ -47,7 +47,7 @@ assert.match(nativeAudio, /MediaController\.Builder\(this, token\)\.buildAsync\(
 assert.match(nativeAudio, /NativeMediaService::class\.java/);
 assert.match(nativeAudio, /volumeSeekBar = SeekBar\(this\)/);
 assert.doesNotMatch(nativeAudio, /seekToNextMediaItem|seekToPreviousMediaItem/);
-assert.match(nativeAudio, /NativeAudioPlayButton\\(/);
+assert.ok(nativeAudio.includes("NativeAudioPlayButton("));
 assert.doesNotMatch(nativeAudio, /NativeRosePlayButton|devotionalRoseButtons|pendingRoseBloomKeys/);
 assert.doesNotMatch(audioPlayButton, /anwar_rose|AnimatorSet|ObjectAnimator/);
 assert.equal(exists('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt'), false);
