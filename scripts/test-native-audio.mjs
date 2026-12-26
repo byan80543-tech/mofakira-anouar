@@ -69,7 +69,7 @@ assert.match(service, /restorePlaybackState/);
 
 assert.match(redirect, /instanceFollowRedirects = false/);
 assert.match(redirect, /isAllowedLiveRadioUrl/);
-assert.match(redirect, /internal object NativeMediaRedirectPolicy[\\s\\S]*?return null/);
+assert.match(redirect, /internal object NativeMediaRedirectPolicy[\s\S]*?return null/);
 assert.doesNotMatch(redirect, /instanceFollowRedirects = true|isAllowedMediaUrl/);
 
 assert.match(launcher, /isAllowedLiveRadioUrl/);
