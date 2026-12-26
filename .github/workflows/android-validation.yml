@@ -50,7 +50,7 @@ jobs:
         run: node scripts/test-native-audio-surah-picker.mjs
       - name: Verify religious audio library opens the fully native Android screen
         run: node scripts/test-native-audio-entry-routing.mjs
-      - name: Verify the original tulip artwork is rendered by native Android list rows
+      - name: Verify the original tulip artwork remains in native devotional cards
         run: node scripts/test-native-audio-tulip.mjs
       - name: Verify the native notebook key requires device authentication
         run: node scripts/test-android-notebook-auth-bound-key.mjs

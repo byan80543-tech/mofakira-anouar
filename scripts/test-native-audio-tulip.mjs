@@ -21,11 +21,16 @@ const artworkImports = artwork.split("\n").filter((line) => line.startsWith("imp
 const activityImports = activity.split("\n").filter((line) => line.startsWith("import ")).join("\n");
 assert.doesNotMatch(artworkImports, /WebView|JavascriptInterface/);
 assert.doesNotMatch(activityImports, /WebView|JavascriptInterface/);
-assert.equal((activity.match(/NativeAudioArtwork[.]badge[(]/g) || []).length, 2,
-  "The native row renderer and devotional cards must reuse the same tulip artwork.");
-assert.ok(activity.includes("TulipRowStyle.RECITER"));
-assert.ok(activity.includes("TulipRowStyle.STATION"));
-assert.ok(activity.includes("TulipRowStyle.LESSON"));
-assert.doesNotMatch(activity, /WebView|JavascriptInterface/);
+const devotionalStart = activity.indexOf("private fun renderIbtihalat()");
+const playbackStart = activity.indexOf("private fun loadCatalogForMode(", devotionalStart);
+assert.notEqual(devotionalStart, -1);
+assert.notEqual(playbackStart, -1);
+const devotionalCards = activity.slice(devotionalStart, playbackStart);
+assert.equal((activity.match(/NativeAudioArtwork[.]badge[(]/g) || []).length, 1,
+  "The original tulip artwork remains in the devotional card surface.");
+assert.ok(devotionalCards.includes("NativeAudioArtwork.badge"));
+assert.ok(activity.includes("NativeRosePlayButton("));
+assert.ok(activity.includes("addAudioCardGrid"));
+assert.doesNotMatch(activity, /TulipRowStyle|tulipRow|tulipArrayAdapter|ListView|WebView|JavascriptInterface/);
 
 console.log("Native audio tulip artwork checks passed.");

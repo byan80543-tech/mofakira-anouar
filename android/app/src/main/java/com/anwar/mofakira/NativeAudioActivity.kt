@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.content.ComponentName
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.net.ConnectivityManager
@@ -13,20 +12,11 @@ import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.widget.AbsListView
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.media3.common.C
@@ -63,6 +53,18 @@ import java.util.concurrent.Executor
  */
 class NativeAudioActivity : Activity() {
     private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
+    private val cairoHeadingTypeface: Typeface by lazy(LazyThreadSafetyMode.NONE) {
+        runCatching {
+            val fontFile = java.io.File(cacheDir, "anwar-cairo-variable.ttf")
+            if (!fontFile.isFile || fontFile.length() == 0L) {
+                val encoded = assets.open("fonts/cairo-variable.ttf.b64")
+                    .bufferedReader(Charsets.US_ASCII).use { it.readText() }
+                val fontBytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                fontFile.writeBytes(fontBytes)
+            }
+            Typeface.createFromFile(fontFile)
+        }.getOrElse { Typeface.create("sans-serif", Typeface.BOLD) }
+    }
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val blue = AnwarAndroidPalette.Primary
     private val green = AnwarAndroidPalette.Secondary
@@ -82,8 +84,10 @@ class NativeAudioActivity : Activity() {
     private lateinit var volumeSeekBar: SeekBar
     private lateinit var volumePercentText: TextView
     private lateinit var tabButtons: Map<String, TextView>
-    private var stationListView: ListView? = null
-    private var lessonListView: ListView? = null
+    private val audioGridCardViews = mutableListOf<Pair<String, TextView>>()
+    private var selectedOfflineReciterId: String? = null
+    private var selectedDownloadEdition: QuranEdition? = null
+    private var showingLessonTracks = false
     private val devotionalRoseButtons = mutableListOf<Pair<String, NativeRosePlayButton>>()
     private val pendingRoseBloomKeys = mutableSetOf<String>()
     private var lastRosePlaybackMediaId: String? = null
@@ -209,13 +213,11 @@ class NativeAudioActivity : Activity() {
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
             LinearLayout.LayoutParams(dp(76), dp(48)))
-        val title = text("المكتبة الصوتية", 20f, navy, true)
+        val title = text("المكتبة الصوتية", 20f, navy, true).apply {
+            typeface = Typeface.create(cairoHeadingTypeface, Typeface.BOLD)
+        }
         header.addView(title, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
-        root.addView(text(
-            "مشغل واحد للقرآن والدروس والإذاعات والابتهالات، ويستمر عند الانتقال إلى شاشة أخرى.",
-            11f, muted, top = 4, bottom = 12
-        ))
 
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -352,9 +354,8 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun renderMode() {
-        stationListView = null
-        lessonListView = null
         devotionalRoseButtons.clear()
+        audioGridCardViews.clear()
         contentArea.removeAllViews()
         tabButtons.forEach { (key, button) ->
             val selected = key == mode
@@ -370,24 +371,23 @@ class NativeAudioActivity : Activity() {
         }
     }
 
-    /** Quran is a native, offline-first screen. No legacy web catalogue or stream controls. */
+    /** Native Quran library: readers and surahs are presented as Android card grids. */
     private fun renderQuran() {
         contentArea.addView(sectionTitle("القرآن الكريم"))
-        contentArea.addView(text(
-            "مكتبة التلاوات المحلية · المغرب أولاً",
-            12f, muted, bottom = 8
-        ))
-        renderOfflineQuranLibrary()
-        renderDownloadableQuranCatalog()
+        when {
+            selectedOfflineReciterId != null -> renderOfflineQuranLibrary()
+            selectedDownloadEdition != null -> renderDownloadableQuranCatalog()
+            else -> {
+                renderOfflineQuranLibrary()
+                renderDownloadableQuranCatalog()
+            }
+        }
     }
 
-    /** Shows only recordings that are actually bundled and rights-approved. */
+    /** Only bundled recordings with verified redistribution rights are shown. */
     private fun renderOfflineQuranLibrary() {
         val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrElse {
-            contentArea.addView(text(
-                "تعذّر قراءة فهرس المكتبة المحلية.",
-                12f, muted, bottom = 8
-            ))
+            statusText.text = "تعذّر فتح المكتبة المحلية."
             return
         }
         val playableReciters = reciters.mapNotNull { reciter ->
@@ -399,71 +399,77 @@ class NativeAudioActivity : Activity() {
             }
             if (approved.isEmpty()) null else reciter to approved
         }
+        if (playableReciters.isEmpty()) return
 
-        contentArea.addView(text("المحفوظ محلياً داخل التطبيق", 14f, navy, true, top = 4, bottom = 7))
-        if (playableReciters.isEmpty()) {
-            contentArea.addView(text(
-                "لا توجد تسجيلات مغربية مضمّنة محلياً بعد. احفظ السور من قسم القراء أدناه لتعمل لاحقاً دون إنترنت.",
-                11f, muted, bottom = 8
-            ))
+        val selectedId = selectedOfflineReciterId
+        if (selectedId == null) {
+            contentArea.addView(sectionTitle("المحفوظ محلياً داخل التطبيق"))
+            addAudioCardGrid(
+                items = playableReciters,
+                label = { it.first.name },
+                key = { "offline-reciter:${it.first.id}" }
+            ) { selected ->
+                selectedOfflineReciterId = selected.first.id
+                renderMode()
+            }
             return
         }
 
-        playableReciters.forEach { (reciter, approved) ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                background = rounded(Color.WHITE, 14, AnwarAndroidPalette.Outline)
-            }
-            val heading = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-            }
-            val name = text(reciter.name, 15f, navy, true)
-            heading.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
-            card.addView(heading)
-            card.addView(text(reciter.narration, 12f, green, true, top = 7))
-            if (reciter.style.isNotBlank()) {
-                card.addView(text(reciter.style, 11f, muted, top = 3))
-            }
-            card.addView(text(
-                "تسجيلات محلية معتمدة: ${approved.size}",
-                10f, muted, top = 8, bottom = 6
-            ))
-            approved.forEach { track ->
-                val surahName = NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
-                    ?: ("السورة " + track.surahNumber)
-                card.addView(actionButton("تشغيل محلي · " + surahName, Color.WHITE, navy) {
-                    statusText.text = "جارٍ التحقق من الملف المحلي وتجهيزه…"
-                    Thread({
-                        val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
-                        runOnUiThread {
-                            if (isFinishing || isDestroyed) return@runOnUiThread
-                            if (uri == null) {
-                                statusText.text = "تعذّر التحقق من الملف الصوتي المحلي أو تثبيته."
-                            } else {
-                                val c = controller
-                                if (c == null) {
-                                    notConnected()
-                                } else {
-                                    val item = mediaItem(
-                                        id = "offline-quran:" + reciter.id + ":" + track.id,
-                                        url = uri.toString(),
-                                        title = "سورة " + surahName,
-                                        artist = reciter.name,
-                                        album = "القرآن الكريم · المكتبة المحلية"
-                                    )
-                                    startPlaylist(c, listOf(item), 0, reciter.name + " · " + surahName)
-                                }
-                            }
-                        }
-                    }, "Anwar-Offline-Quran-Asset").start()
-                }, marginTop(dp(6)))
-            }
-            contentArea.addView(card, marginTop(dp(8)))
+        val selected = playableReciters.firstOrNull { it.first.id == selectedId }
+        if (selected == null) {
+            selectedOfflineReciterId = null
+            renderOfflineQuranLibrary()
+            return
         }
+
+        val reciter = selected.first
+        val tracks = selected.second
+        addAudioSelectionHeader(reciter.name) {
+            selectedOfflineReciterId = null
+            renderMode()
+        }
+        addAudioCardGrid(
+            items = tracks,
+            label = { track ->
+                NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
+                    ?: "السورة ${track.surahNumber}"
+            },
+            key = { track -> "offline-quran:${reciter.id}:${track.id}" }
+        ) { track ->
+            playApprovedOfflineTrack(reciter, track)
+        }
+    }
+
+    private fun playApprovedOfflineTrack(
+        reciter: com.anwar.mofakira.playback.OfflineQuranReciter,
+        track: com.anwar.mofakira.playback.OfflineQuranTrack
+    ) {
+        statusText.text = "جارٍ تجهيز التلاوة…"
+        Thread({
+            val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (uri == null) {
+                    statusText.text = "تعذّر التحقق من الملف الصوتي المحلي."
+                } else {
+                    val player = controller
+                    if (player == null) {
+                        notConnected()
+                    } else {
+                        val surahName = NativeMediaCatalog.surahNames.getOrNull(track.surahNumber - 1)
+                            ?: "السورة ${track.surahNumber}"
+                        val item = mediaItem(
+                            id = "offline-quran:${reciter.id}:${track.id}",
+                            url = uri.toString(),
+                            title = "سورة $surahName",
+                            artist = reciter.name,
+                            album = "القرآن الكريم"
+                        )
+                        startPlaylist(player, listOf(item), 0, "${reciter.name} · $surahName")
+                    }
+                }
+            }
+        }, "Anwar-Offline-Quran-Asset").start()
     }
 
     /**
@@ -477,68 +483,52 @@ class NativeAudioActivity : Activity() {
         }
         if (editions.isEmpty()) return
 
-        contentArea.addView(sectionTitle("قراء متاحون للاستماع والحفظ"))
-        contentArea.addView(text(
-            "يُجلب رابط كل سورة وبيانات سلامتها من MP3Quran v4، ثم يُحفظ الملف في مساحة التطبيق الخاصة عبر خدمة تنزيل Android.",
-            11f, muted, bottom = 8
-        ))
-
-        val editionSpinner = Spinner(this)
-        editionSpinner.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_item, editions.map { it.displayName }
-        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        contentArea.addView(editionSpinner, matchWrap(dp(50)))
-
-        val surahSpinner = Spinner(this)
-        surahSpinner.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_item,
-            NativeMediaCatalog.surahNames.mapIndexed { index, name ->
-                "${(index + 1).toString().padStart(3, '0')} · $name"
+        val selected = selectedDownloadEdition
+        if (selected == null) {
+            contentArea.addView(sectionTitle("القراء"))
+            addAudioCardGrid(
+                items = editions,
+                label = { it.reciterName },
+                key = { "quran-edition:${it.serverUrl.trimEnd('/')}" }
+            ) { edition ->
+                selectedDownloadEdition = edition
+                renderMode()
             }
-        ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        contentArea.addView(surahSpinner, matchWrap(dp(50)))
-
-        fun selection(): Pair<QuranEdition, Int> =
-            editions.getOrElse(editionSpinner.selectedItemPosition.coerceAtLeast(0)) { editions.first() } to
-                (surahSpinner.selectedItemPosition + 1).coerceIn(1, 114)
-
-        fun playLocal(edition: QuranEdition, surah: Int, localUri: Uri) {
-            val player = controller
-            if (player == null) {
-                statusText.text = "حُفظت السورة محلياً. افتح المشغل لتشغيلها دون إنترنت."
-                return
-            }
-            val title = NativeMediaCatalog.surahNames[surah - 1]
-            val item = mediaItem(
-                id = "offline-quran:${edition.reciterName}:${edition.narrationName}:$surah",
-                url = localUri.toString(),
-                title = "سورة $title",
-                artist = edition.reciterName,
-                album = "نسخة محفوظة محلياً · ${edition.narrationName}"
-            )
-            startPlaylist(player, listOf(item), 0, "${edition.displayName} · $title")
-            statusText.text = "يجري تشغيل النسخة المحلية المحفوظة."
+            return
         }
 
-        fun tryPlayLocal(edition: QuranEdition, surah: Int, onMissing: () -> Unit) {
-            statusText.text = "جارٍ التحقق من النسخة المحلية…"
-            Thread({
-                val localUri = NativeQuranDownloadManager.findDownloaded(
-                    applicationContext, edition, surah
-                )
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (localUri != null) playLocal(edition, surah, localUri)
-                    else onMissing()
+        addAudioSelectionHeader(selected.reciterName) {
+            selectedDownloadEdition = null
+            renderMode()
+        }
+        val surahs = selected.availableSurahs.filter { it in 1..114 }
+        addAudioCardGrid(
+            items = surahs,
+            label = { number -> NativeMediaCatalog.surahNames.getOrElse(number - 1) { "السورة $number" } },
+            key = { number -> "quran-surah:${selected.serverUrl.trimEnd('/')}:${number}" }
+        ) { number ->
+            showQuranEditionSurahActions(selected, number)
+        }
+    }
+
+    private fun showQuranEditionSurahActions(edition: QuranEdition, surah: Int) {
+        val surahName = NativeMediaCatalog.surahNames.getOrElse(surah - 1) { "السورة $surah" }
+        AlertDialog.Builder(this)
+            .setTitle(surahName)
+            .setItems(arrayOf("استماع", "حفظ دون إنترنت", "تشغيل المحفوظ")) { _, choice ->
+                when (choice) {
+                    0 -> playQuranEditionSurah(edition, surah)
+                    1 -> downloadQuranEditionSurah(edition, surah)
+                    2 -> playSavedQuranEditionSurah(edition, surah)
                 }
-            }, "Anwar-Quran-Local-Verify").start()
-        }
+            }
+            .show()
+    }
 
-        contentArea.addView(actionButton("استماع الآن", Color.WHITE, navy) {
-            val (edition, surah) = selection()
-            tryPlayLocal(edition, surah) {
-                statusText.text = "جارٍ جلب رابط السورة من فهرس MP3Quran v4…"
-                Thread({
+    private fun playQuranEditionSurah(edition: QuranEdition, surah: Int) {
+        tryPlayDownloadedQuran(edition, surah) {
+            statusText.text = "جارٍ تجهيز التلاوة…"
+            Thread({
                 val result = runCatching {
                     Mp3QuranV4Catalog.resolveSurah(
                         applicationContext,
@@ -565,196 +555,148 @@ class NativeAudioActivity : Activity() {
                             startPlaylist(player, listOf(item), 0, "${edition.displayName} · $title")
                         }
                     }.onFailure {
-                        statusText.text = "تعذّر العثور على تسجيل مطابق في فهرس MP3Quran v4."
+                        statusText.text = "تعذّر العثور على التسجيل."
                     }
                 }
-                }, "Anwar-Quran-V4-Resolve").start()
-            }
-        }, marginTop(dp(6)))
+            }, "Anwar-Quran-V4-Resolve").start()
+        }
+    }
 
-        contentArea.addView(actionButton("حفظ السورة على الجهاز وتشغيلها دون إنترنت", gold, navy) {
-            val (edition, surah) = selection()
-            val workName = NativeQuranDownloadManager.enqueueSurahDownload(this, edition, surah)
-            if (workName == null) {
-                statusText.text = "تعذّر إنشاء مهمة تنزيل صالحة."
-                return@actionButton
-            }
-            statusText.text = "أُضيف التنزيل إلى مهام Android؛ سيعمل عند توفر الاتصال."
-            quranDownloadObservers.filter { it.first == workName }.forEach { (_, liveData, observer) ->
-                liveData.removeObserver(observer)
-            }
-            quranDownloadObservers.removeAll { it.first == workName }
-            val workLiveData = WorkManager.getInstance(applicationContext)
-                .getWorkInfosForUniqueWorkLiveData(workName)
-            val workObserver = Observer<List<WorkInfo>> { infos ->
-                    if (isFinishing || isDestroyed) return@Observer
-                    val info = infos.lastOrNull() ?: return@Observer
-                    when (info.state) {
-                        WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
-                            statusText.text = "التنزيل في قائمة Android وينتظر اتصالاً صالحاً."
-                        }
-                        WorkInfo.State.RUNNING -> {
-                            val downloaded = info.progress.getLong(
-                                NativeQuranSurahDownloadWorker.KEY_DOWNLOADED_BYTES, 0L
-                            )
-                            val total = info.progress.getLong(
-                                NativeQuranSurahDownloadWorker.KEY_TOTAL_BYTES, 0L
-                            )
-                            statusText.text = if (total > 0L) {
-                                "جارٍ حفظ السورة: ${downloaded / 1024} من ${total / 1024} كيلوبايت."
-                            } else {
-                                "جارٍ تنزيل السورة إلى مساحة التطبيق الخاصة…"
-                            }
-                        }
-                        WorkInfo.State.SUCCEEDED -> {
-                            tryPlayLocal(edition, surah) {
-                                statusText.text = "اكتمل التنزيل لكن تعذّر اعتماد الملف المحلي؛ أعد المحاولة."
-                            }
-                        }
-                        WorkInfo.State.FAILED -> {
-                            statusText.text = info.outputData.getString(
-                                NativeQuranSurahDownloadWorker.KEY_ERROR
-                            ) ?: "تعذّر تنزيل السورة أو التحقق من سلامتها."
-                        }
-                        WorkInfo.State.CANCELLED -> {
-                            statusText.text = "أُلغي تنزيل السورة."
-                        }
+    private fun playSavedQuranEditionSurah(edition: QuranEdition, surah: Int) {
+        tryPlayDownloadedQuran(edition, surah) {
+            statusText.text = "هذه السورة غير محفوظة على الجهاز."
+        }
+    }
+
+    private fun tryPlayDownloadedQuran(
+        edition: QuranEdition,
+        surah: Int,
+        onMissing: () -> Unit
+    ) {
+        statusText.text = "جارٍ التحقق من النسخة المحفوظة…"
+        Thread({
+            val localUri = NativeQuranDownloadManager.findDownloaded(
+                applicationContext, edition, surah
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (localUri == null) {
+                    onMissing()
+                } else {
+                    val player = controller
+                    if (player == null) {
+                        notConnected()
+                    } else {
+                        val title = NativeMediaCatalog.surahNames[surah - 1]
+                        val item = mediaItem(
+                            id = "offline-quran:${edition.reciterName}:${edition.narrationName}:$surah",
+                            url = localUri.toString(),
+                            title = "سورة $title",
+                            artist = edition.reciterName,
+                            album = "نسخة محفوظة محلياً · ${edition.narrationName}"
+                        )
+                        startPlaylist(player, listOf(item), 0, "${edition.displayName} · $title")
                     }
                 }
-            quranDownloadObservers += Triple(workName, workLiveData, workObserver)
-            workLiveData.observeForever(workObserver)
-        }, marginTop(dp(6)))
-
-        contentArea.addView(actionButton("تشغيل النسخة المحفوظة", AnwarAndroidPalette.SurfaceVariant, navy) {
-            val (edition, surah) = selection()
-            tryPlayLocal(edition, surah) {
-                statusText.text = "هذه السورة غير محفوظة أو لم تجتز التحقق من سلامتها."
             }
-        }, marginTop(dp(6)))
+        }, "Anwar-Quran-Local-Verify").start()
+    }
 
-        contentArea.addView(text(
-            "بيانات السور وملفاتها تُتحقق من MP3Quran v4 وتُخزّن بيانات الفهرسة محلياً. بعد اكتمال التنزيل، التشغيل من filesDir عبر Media3 ولا يحتاج اتصالاً بالشبكة.",
-            10f, muted, top = 8, bottom = 8
-        ))
+    private fun downloadQuranEditionSurah(edition: QuranEdition, surah: Int) {
+        val workName = NativeQuranDownloadManager.enqueueSurahDownload(this, edition, surah)
+        if (workName == null) {
+            statusText.text = "تعذّر إنشاء مهمة التنزيل."
+            return
+        }
+        statusText.text = "أُضيف التنزيل إلى مهام Android."
+        quranDownloadObservers.filter { it.first == workName }.forEach { (_, liveData, observer) ->
+            liveData.removeObserver(observer)
+        }
+        quranDownloadObservers.removeAll { it.first == workName }
+        val workLiveData = WorkManager.getInstance(applicationContext)
+            .getWorkInfosForUniqueWorkLiveData(workName)
+        val workObserver = Observer<List<WorkInfo>> { infos ->
+            if (isFinishing || isDestroyed) return@Observer
+            val info = infos.lastOrNull() ?: return@Observer
+            when (info.state) {
+                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
+                    statusText.text = "التنزيل ينتظر اتصالاً صالحاً."
+                }
+                WorkInfo.State.RUNNING -> {
+                    val downloaded = info.progress.getLong(
+                        NativeQuranSurahDownloadWorker.KEY_DOWNLOADED_BYTES, 0L
+                    )
+                    val total = info.progress.getLong(
+                        NativeQuranSurahDownloadWorker.KEY_TOTAL_BYTES, 0L
+                    )
+                    statusText.text = if (total > 0L) {
+                        "جارٍ حفظ السورة: ${downloaded / 1024} من ${total / 1024} كيلوبايت."
+                    } else {
+                        "جارٍ حفظ السورة على الجهاز…"
+                    }
+                }
+                WorkInfo.State.SUCCEEDED -> {
+                    tryPlayDownloadedQuran(edition, surah) {
+                        statusText.text = "اكتمل التنزيل لكن تعذّر اعتماد الملف المحلي."
+                    }
+                }
+                WorkInfo.State.FAILED -> {
+                    statusText.text = info.outputData.getString(
+                        NativeQuranSurahDownloadWorker.KEY_ERROR
+                    ) ?: "تعذّر تنزيل السورة أو التحقق من سلامتها."
+                }
+                WorkInfo.State.CANCELLED -> {
+                    statusText.text = "أُلغي تنزيل السورة."
+                }
+            }
+        }
+        quranDownloadObservers += Triple(workName, workLiveData, workObserver)
+        workLiveData.observeForever(workObserver)
     }
 
     private fun renderRadio() {
         contentArea.addView(sectionTitle("الإذاعات المباشرة"))
-        contentArea.addView(text("اختر محطة بث مباشر. يظل البث في الخدمة الصوتية الأصلية عند مغادرة الشاشة.", 11f, muted, bottom = 8))
-        val stationList = ListView(this).apply {
-            divider = ColorDrawable(Color.TRANSPARENT)
-            dividerHeight = dp(8)
-            setBackgroundColor(Color.TRANSPARENT)
-            isNestedScrollingEnabled = false
-        }
-        stationListView = stationList
-        contentArea.addView(stationList, matchWrap(dp(250)))
-        val selected = text("لم تُحدد محطة بعد.", 11f, green, true, top = 5)
-        contentArea.addView(selected)
-        contentArea.addView(actionButton("تشغيل المحطة المختارة", gold, navy) {
-            selectedStation?.let { playStation(it) } ?: run { statusText.text = "اختر محطة من القائمة أولا." }
-        }, marginTop(dp(8)))
-
-        fun showStationRows(selectedPosition: Int = stations.indexOf(selectedStation)) {
-            stationList.adapter = tulipArrayAdapter(
-                labels = stations.map { it.name },
-                style = TulipRowStyle.STATION,
-                selectedPosition = selectedPosition,
-                onRoseClick = { position ->
-                    val station = stations.getOrNull(position)
-                    if (station != null) {
-                        selectedStation = station
-                        selected.text = "المحطة المختارة: ${station.name}"
-                        showStationRows(position)
-                        playStation(station)
-                    }
-                },
-                isRosePlaying = { position ->
-                    val station = stations.getOrNull(position)
-                    station != null && controller?.isPlaying == true &&
-                        controller?.currentMediaItem?.mediaId == "radio:${station.url}"
-                },
-                shouldAnimateRose = { position ->
-                    val station = stations.getOrNull(position)
-                    station != null && consumePendingRoseBloom("radio:${station.url}")
-                }
-            )
-        }
-        if (stations.isEmpty()) {
-            stationList.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, listOf("جارٍ تحميل المحطات…"))
-        } else {
-            showStationRows()
-        }
-        stationList.setOnItemClickListener { _, _, position, _ ->
-            selectedStation = stations.getOrNull(position)
-            selected.text = selectedStation?.let { "المحطة المختارة: ${it.name}" } ?: "اختر محطة صالحة."
-            showStationRows(position)
+        if (stations.isEmpty()) return
+        addAudioCardGrid(
+            items = stations,
+            label = { it.name },
+            key = { "radio:${it.url}" }
+        ) { station ->
+            selectedStation = station
+            playStation(station)
+            refreshAudioGridCardSelection()
         }
     }
 
     private fun renderLessons() {
         contentArea.addView(sectionTitle("الدروس والمحاضرات"))
-        contentArea.addView(text("سلاسل الشيخ عبد الرزاق البدر المتاحة بروابط صوتية مباشرة. اختر السلسلة ثم المس الدرس للتشغيل.", 11f, muted, bottom = 8))
-        val seriesSpinner = Spinner(this)
-        val seriesAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item,
-            NativeMediaCatalog.lessonSeries.map { "${it.title} · ${it.count} درسًا" })
-        seriesAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        seriesSpinner.adapter = seriesAdapter
-        val initialIndex = NativeMediaCatalog.lessonSeries.indexOfFirst { it.id == selectedLessonSeries.id }.coerceAtLeast(0)
-        seriesSpinner.setSelection(initialIndex)
-        contentArea.addView(seriesSpinner, matchWrap(dp(50)))
-        val lessonList = ListView(this).apply {
-            divider = ColorDrawable(Color.TRANSPARENT)
-            dividerHeight = dp(8)
-            setBackgroundColor(Color.TRANSPARENT)
-            isNestedScrollingEnabled = false
-        }
-        lessonListView = lessonList
-        contentArea.addView(lessonList, matchWrap(dp(250)))
-        val playSeries = actionButton("تشغيل السلسلة من الدرس الأول", gold, navy) {
-            playLessons(selectedLessonSeries, selectedLessonIndex)
-        }
-        contentArea.addView(playSeries, marginTop(dp(8)))
-        fun showLessonRows(selectedPosition: Int = selectedLessonIndex) {
-            val series = selectedLessonSeries
-            val labels = (0 until series.count).map { index ->
-                "${(index + 1).toString().padStart(2, '0')} · ${series.trackTitle(index)}"
+        if (!showingLessonTracks) {
+            addAudioCardGrid(
+                items = NativeMediaCatalog.lessonSeries,
+                label = { it.title },
+                key = { "lesson-series:${it.id}" }
+            ) { series ->
+                selectedLessonSeries = series
+                selectedLessonIndex = 0
+                showingLessonTracks = true
+                renderMode()
             }
-            lessonList.adapter = tulipArrayAdapter(
-                labels = labels,
-                style = TulipRowStyle.LESSON,
-                selectedPosition = selectedPosition,
-                onRoseClick = { position ->
-                    selectedLessonIndex = position
-                    showLessonRows(position)
-                    playLessons(series, position)
-                },
-                isRosePlaying = { position ->
-                    controller?.isPlaying == true &&
-                        controller?.currentMediaItem?.mediaId == "lesson:${series.id}:$position"
-                },
-                shouldAnimateRose = { position ->
-                    consumePendingRoseBloom("lesson:${series.id}:$position")
-                }
-            )
+            return
         }
 
-        fun populateLessons(series: LessonSeries) {
-            selectedLessonSeries = series
-            selectedLessonIndex = 0
-            showLessonRows()
+        addAudioSelectionHeader(selectedLessonSeries.title) {
+            showingLessonTracks = false
+            renderMode()
         }
-        populateLessons(selectedLessonSeries)
-        seriesSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                NativeMediaCatalog.lessonSeries.getOrNull(position)?.let(::populateLessons)
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
-        lessonList.setOnItemClickListener { _, _, position, _ ->
-            selectedLessonIndex = position
-            showLessonRows(position)
-            playLessons(selectedLessonSeries, position)
+        val lessonIndices = (0 until selectedLessonSeries.count).toList()
+        addAudioCardGrid(
+            items = lessonIndices,
+            label = { selectedLessonSeries.trackTitle(it) },
+            key = { "lesson:${selectedLessonSeries.id}:$it" }
+        ) { index ->
+            selectedLessonIndex = index
+            playLessons(selectedLessonSeries, index)
+            refreshAudioGridCardSelection()
         }
     }
 
@@ -855,7 +797,7 @@ class NativeAudioActivity : Activity() {
                 controller = connected
                 connected.addListener(playerListener)
                 syncPlayerUi()
-                statusText.text = if (mode == MODE_RADIO) "جارٍ تشغيل الإذاعة…" else "المشغل الأصلي جاهز. اختر مادة للاستماع."
+                statusText.text = if (mode == MODE_RADIO) "جارٍ تشغيل الإذاعة…" else "جاهز"
                 startDefaultRadioIfReady()
             } catch (_: Exception) {
                 statusText.text = "تعذّر الاتصال بمحرك الصوت. أغلق الشاشة وافتحها مجدداً."
@@ -996,8 +938,7 @@ class NativeAudioActivity : Activity() {
         playPauseButton.setPlaybackActive(isPlaying)
         playPauseButton.alpha = if ((c?.mediaItemCount ?: 0) > 0) 1f else 0.55f
         updateVolumeUi()
-        stationListView?.invalidateViews()
-        lessonListView?.invalidateViews()
+        refreshAudioGridCardSelection()
         devotionalRoseButtons.forEach { (trackId, button) ->
             button.setPlaybackActive(isPlaying && currentMediaId == "ibtihal:$trackId")
         }
@@ -1070,195 +1011,115 @@ class NativeAudioActivity : Activity() {
         }
 
 
-    private enum class TulipRowStyle {
-        RECITER,
-        STATION,
-        LESSON
-    }
-
-    /**
-     * Native list row that preserves the notebook's original tulip placement
-     * while keeping list selection and playback behavior in Android views.
-     */
-    private fun tulipArrayAdapter(
-        labels: List<String>,
-        style: TulipRowStyle,
-        selectedPosition: Int = -1,
-        onRoseClick: ((Int) -> Unit)? = null,
-        isRosePlaying: (Int) -> Boolean = { false },
-        shouldAnimateRose: (Int) -> Boolean = { false }
-    ): ArrayAdapter<String> = object : ArrayAdapter<String>(this, 0, labels) {
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val label = getItem(position).orEmpty()
-            val click = onRoseClick?.let { action -> { action(position) } }
-            val playing = isRosePlaying(position)
-            return tulipRow(
-                label = label,
-                style = style,
-                selected = position == selectedPosition,
-                roseClick = click,
-                rosePlaying = playing,
-                animateRose = playing && shouldAnimateRose(position)
-            )
-        }
-    }
-
-    private fun tulipRow(
-        label: String,
-        style: TulipRowStyle,
-        selected: Boolean,
-        roseClick: (() -> Unit)?,
-        rosePlaying: Boolean,
-        animateRose: Boolean
-    ): View {
-        val rowHeight: Int
-        val badgeWidth: Int
-        val badgeHeight: Int
-        val badgeRadius: Int
-        val badgeBorder: Int
-        val badgeBackground: Int
-        val badgeCircle: Boolean
-        val cardRadius: Int
-        val normalStart: Int
-        val normalEnd: Int
-        val selectedStart: Int
-        val selectedEnd: Int
-        val normalBorder: Int
-        val selectedBorder: Int
-        val normalText: Int
-        val selectedText: Int
-        val textSize: Float
-        val roseViewSize: Int
-        val roseArtworkSize: Int
-
-        when (style) {
-            TulipRowStyle.RECITER -> {
-                rowHeight = 74
-                badgeWidth = 48
-                badgeHeight = 48
-                badgeRadius = 24
-                badgeBorder = AnwarAndroidPalette.Tertiary
-                badgeBackground = AnwarAndroidPalette.Surface
-                badgeCircle = true
-                cardRadius = 17
-                normalStart = AnwarAndroidPalette.SurfaceVariant
-                normalEnd = AnwarAndroidPalette.SurfaceVariant
-                selectedStart = AnwarAndroidPalette.SurfaceVariant
-                selectedEnd = AnwarAndroidPalette.SurfaceVariant
-                normalBorder = AnwarAndroidPalette.Outline
-                selectedBorder = gold
-                normalText = AnwarAndroidPalette.OnSurface
-                selectedText = AnwarAndroidPalette.OnSurface
-                textSize = 16f
-                roseViewSize = 42
-                roseArtworkSize = 31
+    private fun <T> addAudioCardGrid(
+        items: List<T>,
+        label: (T) -> String,
+        key: (T) -> String,
+        onClick: (T) -> Unit
+    ) {
+        items.chunked(2).forEachIndexed { rowIndex, rowItems ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                gravity = Gravity.CENTER_VERTICAL
             }
-            TulipRowStyle.STATION -> {
-                rowHeight = 66
-                badgeWidth = 39
-                badgeHeight = 43
-                badgeRadius = 10
-                badgeBorder = AnwarAndroidPalette.Outline
-                badgeBackground = AnwarAndroidPalette.SurfaceVariant
-                badgeCircle = false
-                cardRadius = 13
-                normalStart = AnwarAndroidPalette.SurfaceVariant
-                normalEnd = AnwarAndroidPalette.PrimaryContainer
-                selectedStart = AnwarAndroidPalette.Primary
-                selectedEnd = AnwarAndroidPalette.PrimaryDark
-                normalBorder = AnwarAndroidPalette.Outline
-                selectedBorder = AnwarAndroidPalette.PrimaryDark
-                normalText = AnwarAndroidPalette.OnSurface
-                selectedText = Color.WHITE
-                textSize = 14f
-                roseViewSize = 42
-                roseArtworkSize = 31
-            }
-            TulipRowStyle.LESSON -> {
-                rowHeight = 60
-                badgeWidth = 36
-                badgeHeight = 38
-                badgeRadius = 9
-                badgeBorder = AnwarAndroidPalette.Outline
-                badgeBackground = AnwarAndroidPalette.SurfaceVariant
-                badgeCircle = false
-                cardRadius = 12
-                normalStart = AnwarAndroidPalette.SurfaceVariant
-                normalEnd = AnwarAndroidPalette.PrimaryContainer
-                selectedStart = AnwarAndroidPalette.Primary
-                selectedEnd = AnwarAndroidPalette.PrimaryDark
-                normalBorder = AnwarAndroidPalette.Outline
-                selectedBorder = AnwarAndroidPalette.PrimaryDark
-                normalText = AnwarAndroidPalette.OnSurface
-                selectedText = Color.WHITE
-                textSize = 13f
-                roseViewSize = 36
-                roseArtworkSize = 28
-            }
-        }
-
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(11), dp(7), dp(11), dp(7))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(
-                    if (selected) selectedStart else normalStart,
-                    if (selected) selectedEnd else normalEnd
+            rowItems.forEach { item ->
+                val itemKey = key(item)
+                val card = audioGridCard(
+                    label = label(item),
+                    key = itemKey,
+                    selected = controller?.currentMediaItem?.mediaId == itemKey
+                ) { onClick(item) }
+                row.addView(
+                    card,
+                    LinearLayout.LayoutParams(0, dp(92), 1f).apply {
+                        marginStart = dp(4)
+                        marginEnd = dp(4)
+                    }
                 )
-            ).apply {
-                cornerRadius = dp(cardRadius).toFloat()
-                setStroke(dp(1), if (selected) selectedBorder else normalBorder)
             }
-        }
-        row.layoutParams = AbsListView.LayoutParams(
-            AbsListView.LayoutParams.MATCH_PARENT,
-            dp(rowHeight)
-        )
-        row.addView(
-            NativeAudioArtwork.badge(
-                this,
-                widthDp = badgeWidth,
-                heightDp = badgeHeight,
-                radiusDp = badgeRadius,
-                borderColor = badgeBorder,
-                backgroundColor = badgeBackground,
-                circular = badgeCircle
-            ),
-            LinearLayout.LayoutParams(dp(badgeWidth), dp(badgeHeight))
-        )
-        val name = text(label, textSize, if (selected) selectedText else normalText, true).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            maxLines = 2
-        }
-        row.addView(
-            name,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                marginStart = dp(10)
-                marginEnd = dp(6)
+            if (rowItems.size == 1) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(92), 1f))
             }
-        )
-        if (roseClick != null) {
-            val rose = NativeRosePlayButton(
-                context = this,
-                itemLabel = label,
-                viewSizeDp = roseViewSize,
-                artworkSizeDp = roseArtworkSize,
-                onClick = roseClick
-            )
-            rose.setPlaybackActive(rosePlaying, animate = animateRose)
-            row.addView(
-                rose,
-                LinearLayout.LayoutParams(dp(roseViewSize), dp(roseViewSize)).apply {
-                    marginStart = dp(2)
-                    marginEnd = dp(2)
+            contentArea.addView(
+                row,
+                LinearLayout.LayoutParams(-1, dp(92)).apply {
+                    if (rowIndex > 0) topMargin = dp(8)
                 }
             )
         }
-        return row
     }
+
+    private fun audioGridCard(
+        label: String,
+        key: String,
+        selected: Boolean,
+        onClick: () -> Unit
+    ): TextView = TextView(this).apply {
+        text = label
+        textSize = 14f
+        setTextColor(if (selected) navy else ink)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        gravity = Gravity.CENTER
+        textAlignment = View.TEXT_ALIGNMENT_CENTER
+        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        maxLines = 3
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        contentDescription = label
+        setPadding(dp(9), dp(8), dp(9), dp(8))
+        background = audioCardBackground(selected)
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.argb(34, 48, 91, 108)),
+            null,
+            rounded(Color.WHITE, 16)
+        )
+        isClickable = true
+        isFocusable = true
+        tag = key
+        audioGridCardViews += key to this
+        setOnClickListener { onClick() }
+    }
+
+    private fun audioCardBackground(selected: Boolean) = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        if (selected) {
+            intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.SurfaceVariant)
+        } else {
+            intArrayOf(Color.WHITE, Color.WHITE)
+        }
+    ).apply {
+        cornerRadius = dp(16).toFloat()
+        setStroke(
+            dp(if (selected) 2 else 1),
+            if (selected) gold else AnwarAndroidPalette.Outline
+        )
+    }
+
+    private fun refreshAudioGridCardSelection() {
+        val activeMediaId = controller?.currentMediaItem?.mediaId
+        audioGridCardViews.forEach { (key, card) ->
+            val selected = activeMediaId == key
+            card.background = audioCardBackground(selected)
+            card.setTextColor(if (selected) navy else ink)
+        }
+    }
+
+    private fun addAudioSelectionHeader(title: String, onBack: () -> Unit) {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val heading = sectionTitle(title)
+        header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(
+            actionButton("رجوع", AnwarAndroidPalette.SurfaceVariant, navy, onBack),
+            LinearLayout.LayoutParams(dp(76), dp(44))
+        )
+        contentArea.addView(header, marginTop(dp(2)))
+    }
+
+
 
     private fun consumePendingRoseBloom(key: String): Boolean =
         pendingRoseBloomKeys.remove(key)
@@ -1272,7 +1133,9 @@ class NativeAudioActivity : Activity() {
         else -> null
     }
 
-    private fun sectionTitle(value: String) = text(value, 17f, green, true, top = 12, bottom = 5)
+    private fun sectionTitle(value: String) = text(value, 17f, green, true, top = 12, bottom = 5).apply {
+        typeface = Typeface.create(cairoHeadingTypeface, Typeface.BOLD)
+    }
 
     private fun fieldLabel(value: String) = text(value, 12f, muted, true, top = 10, bottom = 4)
 

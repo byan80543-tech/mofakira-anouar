@@ -13,10 +13,13 @@ assert.notEqual(radioStart, -1);
 const quranScreen = activity.slice(quranStart, radioStart);
 
 assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
-assert.ok(quranScreen.includes("مكتبة التلاوات المحلية"));
+assert.ok(quranScreen.includes("المحفوظ محلياً داخل التطبيق"));
+assert.ok(quranScreen.includes("addAudioCardGrid"));
+assert.ok(activity.includes("showQuranEditionSurahActions"));
+assert.ok(activity.includes('setItems(arrayOf("استماع", "حفظ دون إنترنت", "تشغيل المحفوظ"))'));
 assert.ok(activity.includes("OfflineQuranCatalog.installApprovedTrack"),
   "Approved bundled audio is installed into app-private local storage.");
-assert.ok(activity.includes("startPlaylist(c, listOf(item), 0"),
+assert.ok(activity.includes("startPlaylist(player, listOf(item), 0"),
   "A verified local Quran recording is played through the native Media3 service.");
 assert.ok(activity.includes("OfflineQuranPlaybackPolicy.isAllowed"),
   "The Media3 queue is restricted to approved HTTPS sources and the private Quran library.");
