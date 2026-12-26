@@ -22,7 +22,7 @@ const activityImports = activity.split("\n").filter((line) => line.startsWith("i
 assert.doesNotMatch(artworkImports, /WebView|JavascriptInterface/);
 assert.doesNotMatch(activityImports, /WebView|JavascriptInterface/);
 const devotionalStart = activity.indexOf("private fun renderIbtihalat()");
-const playbackStart = activity.indexOf("private fun loadCatalogForMode()", devotionalStart);
+const playbackStart = activity.indexOf("private fun loadCatalogForMode(", devotionalStart);
 assert.notEqual(devotionalStart, -1);
 assert.notEqual(playbackStart, -1);
 const devotionalCards = activity.slice(devotionalStart, playbackStart);
