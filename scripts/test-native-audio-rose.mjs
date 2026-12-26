@@ -7,7 +7,7 @@ const exists = (path) => existsSync(new URL(path, import.meta.url));
 const activity = readText("../android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt");
 const control = readText("../android/app/src/main/java/com/anwar/mofakira/NativeAudioPlayButton.kt");
 const panelStart = activity.indexOf("private fun buildPlayerPanel()");
-const panelEnd = activity.indexOf("private fun switchMode()", panelStart);
+const panelEnd = activity.indexOf("private fun switchMode(", panelStart);
 assert.notEqual(panelStart, -1);
 assert.notEqual(panelEnd, -1);
 const playerPanel = activity.slice(panelStart, panelEnd);
