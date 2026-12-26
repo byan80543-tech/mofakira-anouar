@@ -252,23 +252,8 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
 /** Pure redirect decision shared by the network source and emulator tests. */
 internal object NativeMediaRedirectPolicy {
     fun resolveRedirect(currentUrl: URL, location: String?): URL? {
-        val destination = location?.trim()?.takeIf { it.isNotEmpty() && it.length <= 2_000 }
-            ?: return null
-        return runCatching {
-            val next = URL(currentUrl, destination)
-            val nextUri = Uri.parse(next.toString())
-            if (nextUri.scheme != "https" ||
-                nextUri.userInfo != null ||
-                nextUri.query != null ||
-                nextUri.fragment != null ||
-                !nextUri.host.equals(currentUrl.host, ignoreCase = true) ||
-                nextUri.port != currentUrl.port ||
-                !NativeMediaCatalog.isAllowedLiveRadioUrl(next.toString())
-            ) {
-                null
-            } else {
-                next
-            }
-        }.getOrNull()
+        // The approved station publishes one fixed endpoint. Redirects are
+        // rejected rather than granting the stream server another URL path.
+        return null
     }
 }
