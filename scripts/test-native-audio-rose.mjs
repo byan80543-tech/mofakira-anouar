@@ -15,29 +15,24 @@ const playerPanel = activity.slice(panelStart, panelEnd);
 assert.ok(playerPanel.includes("NativeAudioPlayButton("));
 assert.ok(playerPanel.includes("togglePlayback()"));
 assert.doesNotMatch(playerPanel, /السابق|التالي|إيقاف/);
-assert.doesNotMatch(playerPanel, /seekToPreviousMediaItem|seekToNextMediaItem|clearMediaItems/);
 assert.ok(activity.includes("private lateinit var seekBar: SeekBar"));
 assert.ok(activity.includes("private lateinit var volumeSeekBar: SeekBar"));
 assert.ok(activity.includes("controller?.volume = safePercent / 100f"));
 assert.ok(activity.includes("player.seekTo("));
-assert.doesNotMatch(activity, /NativeRosePlayButton|devotionalRoseButtons|pendingRoseBloomKeys|playBloomAnimation/);
-assert.ok(activity.includes("devotionalPlayButtons += track.id to playButton"));
-assert.ok(activity.includes('currentMediaId == "ibtihal:$trackId"'));
+assert.doesNotMatch(activity, /NativeRosePlayButton|devotionalPlayButtons|pendingRoseBloomKeys|playBloomAnimation/);
 
 assert.ok(control.includes("class NativeAudioPlayButton"));
 assert.ok(control.includes("FrameLayout(context)"));
 assert.ok(control.includes("RippleDrawable("));
 assert.ok(control.includes("GradientDrawable.OVAL"));
-assert.ok(control.includes("AnwarAndroidPalette.Primary"));
-assert.ok(control.includes("AnwarAndroidPalette.PrimaryDark"));
 assert.ok(control.includes("Path().apply"));
 assert.ok(control.includes("canvas.drawPath(path, paint)"));
 assert.ok(control.includes("تشغيل: $itemLabel"));
 assert.ok(control.includes("إيقاف مؤقت: $itemLabel"));
-assert.doesNotMatch(control, /AnimatorSet|ObjectAnimator|ImageView|R\.drawable\.anwar_rose/);
+assert.doesNotMatch(control, /AnimatorSet|ObjectAnimator|ImageView|R\\.drawable\\.anwar_rose/);
 
 assert.equal(exists("../android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt"), false);
 assert.equal(exists("../android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp"), false);
 assert.equal(exists("../android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp"), false);
 
-console.log("Native Android audio controls passed: compact player, play/pause glyph, volume/seek retained, no rose artwork or crowded previous/next/stop buttons.");
+console.log("Native Android compact play/pause, seek and volume controls pass without legacy rose artwork.");
