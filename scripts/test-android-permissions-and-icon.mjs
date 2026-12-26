@@ -11,7 +11,6 @@ const tasbih = read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihAc
 const adaptiveIcon = read("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml");
 const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xml");
 const foreground = read("android/app/src/main/res/drawable/ic_launcher_foreground.xml");
-const monochrome = read("android/app/src/main/res/drawable/ic_launcher_monochrome.xml");
 const colors = read("android/app/src/main/res/values/colors.xml");
 const retiredIconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
 const selectedArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_user_selected.webp", import.meta.url);
@@ -45,7 +44,8 @@ assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
 assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/,
   "the native Android app no longer declares microphone permission, hardware use or a speech-recognition service query");
 
-assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground[\s\S]*?<monochrome/);
+assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground/);
+assert.doesNotMatch(adaptiveIcon, /<monochrome/, "the exact supplied image remains the adaptive launcher artwork");
 assert.match(adaptiveIcon, /<background android:drawable="@drawable\/ic_launcher_user_selected"\s*\/>/,
   "the selected user artwork is the actual adaptive icon background");
 assert.match(fallbackIcon, /<bitmap[\s\S]*?android:src="@drawable\/ic_launcher_user_selected"/,
@@ -54,11 +54,10 @@ assert.match(foreground, /android:fillColor="#00000000"/,
   "the old vector illustration does not cover the selected image");
 assert.doesNotMatch(foreground + fallbackIcon, /#0A5148|#E3B85F|#E7BC65|#58A99A/,
   "the previous teal vector illustration is no longer layered over the launcher");
-assert.doesNotMatch(foreground + monochrome + fallbackIcon, /feather|quill|ريشة|قلم/i,
+assert.doesNotMatch(foreground + fallbackIcon, /feather|quill|ريشة|قلم/i,
   "the selected launcher identity contains no feather or pen motif");
 assert.match(colors, /#0B1428/, "the fallback color matches the selected navy artwork");
 assert.match(colors, /#D7B05D/);
-assert.ok(monochrome.includes("<vector") && monochrome.includes("M54,20 L76,28"), "Android themed monochrome uses the privacy shield glyph");
 assert.ok(!fs.existsSync(retiredIconArtworkPath), "the superseded pen-led launcher artwork is removed");
 assert.ok(fs.existsSync(selectedArtworkPath), "the exact user-selected launcher artwork is packaged");
 const selectedArtworkBytes = fs.readFileSync(selectedArtworkPath);
