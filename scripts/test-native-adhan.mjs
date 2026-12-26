@@ -9,6 +9,7 @@ const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
 const religiousGate = read("android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt");
 const nativePrayer = read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt");
+const nativePrayerUi = read("android/app/src/main/java/com/anwar/mofakira/NativePrayerScreen.kt");
 const scheduler = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmScheduler.kt");
 const receiver = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmReceiver.kt");
 const service = read("android/app/src/main/java/com/anwar/mofakira/playback/AdhanPlaybackService.kt");
@@ -38,8 +39,15 @@ assert.match(home, /HomeServiceItem\("مواقيت الصلاة والأذان"\
   "the single main services menu routes to native prayer settings");
 assert.match(main, /onOpenPrayer = \{ open\(NativePrayerActivity::class\.java\) \}/);
 assert.match(religiousGate, /NativePrayerActivity::class\.java/);
-assert.match(nativePrayer, /class NativePrayerActivity : Activity\(\)/);
+assert.match(nativePrayer, /class NativePrayerActivity : ComponentActivity\(\)/);
 assert.match(nativePrayer, /PrayerCalendarRepository\.refreshAndSchedule\(this\)/);
+assert.match(nativePrayer, /setContent\\s*\\{/);
+assert.match(nativePrayerUi, /NativePrayerScreen/);
+assert.match(nativePrayerUi, /CenterAlignedTopAppBar/);
+assert.match(nativePrayerUi, /CardDefaults\\.cardColors/);
+assert.match(nativePrayerUi, /NextPrayerHero/);
+assert.match(nativePrayerUi, /GMT · UTC/);
+assert.match(nativePrayerUi, /DropdownMenu/);
 assert.match(nativePrayer, /PrayerSettings\.updateNative\(/);
 assert.match(nativePrayer, /Settings\.ACTION_REQUEST_SCHEDULE_EXACT_ALARM/);
 assert.doesNotMatch(nativePrayer, /POST_NOTIFICATIONS|requestNotificationAccess|hasNotificationAccess|onRequestPermissionsResult/,
@@ -47,7 +55,7 @@ assert.doesNotMatch(nativePrayer, /POST_NOTIFICATIONS|requestNotificationAccess|
 assert.match(nativePrayer, /if \(hasExactAlarmAccess\(\)\)/);
 assert.match(nativePrayer, /waitingForExactAlarmSettings = true/);
 assert.match(nativePrayer, /يفتح Android صفحة إذن المنبّهات الدقيقة/);
-assert.match(nativePrayer, /لا اتصال أو تحديد موقع/);
+assert.match(nativePrayerUi, /دون إرسال الموقع/);
 assert.doesNotMatch(nativePrayer, /AlertDialog|Toast/,
   "adhan activation must not add intermediate permission prompts or toast noise");
 assert.match(nativePrayer, /requestExactAlarmAccess\(\)/);
@@ -67,12 +75,17 @@ assert.match(service, /MediaPlayer/);
 assert.ok(service.includes("media.setVolume(config.volume, config.volume)"));
 assert.match(service, /VoiceCache\.cachedFile\(this, config\.voiceKey\)/);
 assert.match(calendar, /LocalPrayerCalculator\.calculateDay/);
-assert.match(calendar, /PrayerSettings\.saveEvents/);
+assert.match(calendar, /PrayerSettings\.saveEvents\(context, events\.toString\(\), config\)/);
 assert.doesNotMatch(calendar, /HttpURLConnection|api\.aladhan\.com|calendarByCity|URL\(/);
-assert.match(localCalculator, /Africa\/Casablanca/);
+assert.match(localCalculator, /"UTC"/);
+assert.doesNotMatch(localCalculator, /Africa\/Casablanca/, "Morocco uses fixed GMT after the official change");
+assert.match(localCalculator, /"El Jadida"/);
+assert.match(localCalculator, /"Agadir"/);
 assert.match(localCalculator, /"Meknes"/);
 assert.match(localCalculator, /"الحسيمة"/);
 assert.match(localCalculator, /fun supportedCities\(\)/);
+assert.match(localCalculator, /fun supportedCities\(country: String\)/);
+assert.match(localCalculator, /fun isSupportedCity\(/);
 assert.match(localCalculator, /tuneSunrise = -5\.0, tuneDhuhr = 5\.0, tuneMaghrib = 5\.0/);
 
 assert.match(prayer, /privatePrefs\.subscribe\(applyVaultPrayerPreferences\)/);
@@ -90,7 +103,7 @@ assert.match(appGradle, /into\("www\/assets\/adhan"\)/);
 assert.match(appGradle, /assets\.srcDir\(nativeAdhanAssets\)/);
 assert.match(appGradle, /dependsOn\(syncNativeAdhanAssets\)/,
   "the full recorded adhan must be staged before the APK is assembled");
-assert.match(nativePrayer, /أذان مسجّل كامل · 2:34 · صوت محلي/);
+assert.match(nativePrayerUi, /صوت محلي كامل · يعمل دون إنترنت/);
 assert.match(service, /media\.setDataSource\(bundledFile\.absolutePath\)/);
 assert.match(service, /prepared\.start\(\)/);
 assert.match(service, /setSound\(null, null\)/,
