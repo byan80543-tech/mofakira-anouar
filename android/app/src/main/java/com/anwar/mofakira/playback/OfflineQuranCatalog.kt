@@ -137,6 +137,7 @@ object OfflineQuranCatalog {
         ) return Uri.fromFile(target)
 
         val temporary = File(directory, track.id + ".part").canonicalFile
+        if (!temporary.path.startsWith(directory.path + File.separator)) return null
         return runCatching {
             context.assets.open(track.assetPath).use { input ->
                 temporary.outputStream().buffered().use { output -> input.copyTo(output) }
