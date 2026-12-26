@@ -62,7 +62,57 @@ class LocalPrayerCalculatorTest {
         val english = LocalPrayerCalculator.calculateDay("Morocco", "Meknes", "21", "0", LocalDate.of(2026, 11, 26))
         val arabic = LocalPrayerCalculator.calculateDay("المغرب", "مكناس", "21", "0", LocalDate.of(2026, 11, 26))
         assertEquals(english, arabic)
-        assertEquals("Africa/Casablanca", LocalPrayerCalculator.timeZone("Morocco", "Meknes")?.id)
+        assertEquals("UTC", LocalPrayerCalculator.timeZone("Morocco", "Meknes")?.id)
+    }
+
+
+    @Test
+    fun moroccoUsesFixedGmtAndEveryBundledCityCalculatesAllPrayerTimes() {
+        val moroccanCities = LocalPrayerCalculator.supportedCities()
+            .filter { it.first == "Morocco" }
+        assertTrue("The offline Morocco catalog should cover major and regional cities.", moroccanCities.size >= 40)
+
+        val date = LocalDate.of(2026, 12, 26)
+        val keys = listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
+        moroccanCities.forEach { (country, city) ->
+            assertEquals("Every Moroccan city uses the official fixed GMT clock: $city", "UTC",
+                LocalPrayerCalculator.timeZone(country, city)?.id)
+            val times = LocalPrayerCalculator.calculateDay(country, city, "21", "0", date)
+            val ordered = keys.map { times.getValue(it) }
+            assertTrue("Prayer times must be chronologically ordered for $city", ordered.zipWithNext().all { it.first.isBefore(it.second) })
+        }
+        assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "الجديدة"))
+        assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "العيون"))
+    }
+
+    @Test
+    fun majorMoroccanCitiesStayWithinThreeMinutesOfPublishedDecemberSchedule() {
+        val references = listOf(
+            "Meknes" to "05:51,07:20,12:28,15:02,17:26,18:45",
+            "Fes" to "05:49,07:19,12:26,15:00,17:23,18:42",
+            "Casablanca" to "05:59,07:29,12:36,15:11,17:34,18:53",
+            "Rabat" to "05:56,07:28,12:33,15:07,17:29,18:49",
+            "Tangier" to "05:54,07:27,12:29,14:59,17:21,18:43",
+            "Marrakech" to "05:57,07:24,12:38,15:17,17:42,18:58",
+            "Agadir" to "06:02,07:29,12:44,15:26,17:50,19:06",
+            "Oujda" to "05:37,07:07,12:13,14:46,17:10,18:29",
+            "Tetouan" to "05:52,07:24,12:27,14:57,17:21,18:41",
+            "Kenitra" to "05:55,07:27,12:32,15:06,17:28,18:48",
+            "Safi" to "06:03,07:33,12:43,15:21,17:43,19:02",
+            "El Jadida" to "06:02,07:32,12:40,15:16,17:37,18:57"
+        )
+        val keys = listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
+        val date = LocalDate.of(2026, 12, 26)
+        var worst = 0
+        references.forEach { (city, reference) ->
+            val actual = LocalPrayerCalculator.calculateDay("Morocco", city, "21", "0", date)
+            val expected = reference.split(",").map { LocalTime.parse(it) }
+            keys.forEachIndexed { index, key ->
+                val difference = kotlin.math.abs(minutes(actual.getValue(key)) - minutes(expected[index]))
+                worst = maxOf(worst, difference)
+            }
+        }
+        assertTrue("Maximum December city timetable difference was $worst minute(s)", worst <= 3)
     }
 
     @Test(expected = IllegalArgumentException::class)
