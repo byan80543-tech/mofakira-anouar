@@ -67,7 +67,7 @@ assert.match(scheduler, /AlarmClockInfo/);
 assert.match(scheduler, /canScheduleExactAlarms\(\)/);
 assert.doesNotMatch(scheduler, /setAndAllowWhileIdle/);
 assert.match(scheduler, /Precise background adhan is waiting for Android Alarms and reminders access/);
-assert.match(nativePrayer, /الأذان محفوظ، لكن تشغيله الدقيق في الخلفية ينتظر إذن/);
+assert.match(nativePrayer, /الأذان محفوظ، لكن تشغيله الدقيق ينتظر إذن/);
 assert.match(receiver, /PrayerAlarmScheduler\.scheduleNext\(context\)/);
 assert.match(receiver, /startForegroundService/);
 assert.match(service, /ServiceCompat\.startForeground/);
