@@ -70,6 +70,25 @@ assert.match(activity, /EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(activity, /if \(openWritingAfterAuth\)/);
 assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
+const privateCard = activity.slice(
+  activity.indexOf('private fun noteCard(note: Note): View'),
+  activity.indexOf('private fun showEditor(existing: Note?)')
+);
+assert.doesNotMatch(privateCard, /note\\.title|note\\.text|note\\.richHtml/,
+  'saved cards must never render a work title, plaintext excerpt or rich-text source');
+assert.match(privateCard, /"عمل محفوظ"/,
+  'the private card uses a fixed neutral title');
+assert.match(privateCard, /"المحتوى مخفي في البطاقة"/,
+  'the private card explicitly masks its contents');
+assert.match(privateCard, /بطاقة عمل محفوظ؛ المحتوى مخفي/,
+  'the accessibility description does not expose private text');
+assert.match(privateCard, /showEditor\\(note\\)/,
+  'opening a card remains the path that reveals its text after notebook authentication');
+assert.match(activity, /val encrypted = encryptState\\(plainBytes\\)/,
+  'the notebook record is encrypted before being stored');
+assert.match(activity, /val verified = decryptState\\(saved\\)/,
+  'encrypted state is verified by read-back after saving');
+
 assert.match(activity, /card\.setOnLongClickListener[\s\S]*?togglePin\(note\)[\s\S]*?showHistory\(note\)[\s\S]*?confirmDelete\(note\)/,
   "pin, history and delete remain available in a contextual card menu");
 assert.doesNotMatch(activity, /actionButton\("فتح وتحرير"|actionButton\("حذف"|actionButton\(if \(note\.pinned\)/,
@@ -298,6 +317,5 @@ assert.match(readme, /لا يجري استيراد أعمال خزنة الوي�
 console.log(
   'Native notebook checks passed: poem/text/idea CRUD, card-first layout and contextual actions, ' +
   'bounded plain-text records, persistent font/size/color/paper formatting, 15-version history, ' +
-  'encrypted portable backup/import with legacy PWA decryption, Android Keystore AES-GCM and ' +
-  'verified backup/restore.'
+  'encrypted portable backup/import with legacy PWA decryption, Android Keystore AES-GCM, verified backup/restore, and hidden card previews.'
 );

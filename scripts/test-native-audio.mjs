@@ -16,7 +16,7 @@ const notebook = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebo
 const gate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt');
 const artwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
-const roseButton = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
+const audioPlayButton = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioPlayButton.kt');
 const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
 const redirectGuard = read('android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt');
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
@@ -98,8 +98,7 @@ assert.match(activity, /private fun renderIbtihalat\(/);
 assert.match(activity, /private fun playStation\(/);
 assert.match(activity, /private fun playLessons\(/);
 assert.match(activity, /private fun playDevotional\(/);
-assert.match(activity, /seekToPreviousMediaItem/);
-assert.match(activity, /seekToNextMediaItem/);
+assert.doesNotMatch(activity, /seekToPreviousMediaItem|seekToNextMediaItem|actionButton\\("السابق"|actionButton\\("التالي"|actionButton\\("إيقاف"/);
 assert.match(activity, /private lateinit var seekBar: SeekBar/);
 assert.match(activity, /private lateinit var volumeSeekBar: SeekBar/);
 assert.match(activity, /controller\?\.volume = safePercent \/ 100f/);
@@ -148,16 +147,20 @@ assert.match(redirectGuard, /override fun close\(/);
 assert.match(redirectGuard, /NativeMediaCatalog\.isAllowedMediaUrl\(dataSpec\.uri\.toString\(\)\)/,
   'the initial media URL is checked before the first request');
 assert.match(activity, /NativeAudioArtwork\.badge/);
-assert.match(activity, /NativeRosePlayButton\(/);
+assert.match(activity, /NativeAudioPlayButton\(/);
+assert.doesNotMatch(activity, /NativeRosePlayButton|devotionalRoseButtons|pendingRoseBloomKeys/);
+assert.match(audioPlayButton, /class NativeAudioPlayButton/);
+assert.match(audioPlayButton, /RippleDrawable/);
+assert.match(audioPlayButton, /Path\(\)/);
 
 assert.match(artwork, /private const val TULIP_ASSET = "audio\/tulip-cutout\.svg"/);
 assert.match(artwork, /BitmapFactory\.decodeByteArray/);
-assert.match(roseButton, /R\.drawable\.anwar_rose_closed/);
-assert.match(roseButton, /R\.drawable\.anwar_rose_open/);
+assert.doesNotMatch(audioPlayButton, /anwar_rose|AnimatorSet|ObjectAnimator/);
 assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'),
   'the exact original tulip asset remains bundled for NativeAudioArtwork');
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'));
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'));
+assert.equal(exists('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt'), false);
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'), false);
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'), false);
 
 for (const path of [
   'android/app/src/main/assets/audio/index.html',
@@ -211,4 +214,4 @@ assert.doesNotMatch(manifest, /LegacyWebActivity/);
 assert.equal(fs.existsSync(legacyActivityPath), false,
   'the retired generic WebView activity must not remain in the Android app');
 
-console.log('Native Media3 audio is fully native: Quran, radio, lessons, devotional playback, tulip, native rose, seek and volume controls; audio WebView resources are retired.');
+console.log('Native Media3 audio is fully native: Quran, radio, lessons, devotional playback, tulip, compact Android play/pause, seek and volume controls; rose artwork and audio WebView resources are retired.');
