@@ -78,7 +78,7 @@ class NativeAudioActivity : Activity() {
     private lateinit var contentArea: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var nowPlayingText: TextView
-    private lateinit var playPauseButton: NativeRosePlayButton
+    private lateinit var playPauseButton: NativeAudioPlayButton
     private lateinit var seekBar: SeekBar
     private lateinit var timeText: TextView
     private lateinit var volumeSeekBar: SeekBar
@@ -88,10 +88,7 @@ class NativeAudioActivity : Activity() {
     private var selectedOfflineReciterId: String? = null
     private var selectedDownloadEdition: QuranEdition? = null
     private var showingLessonTracks = false
-    private val devotionalRoseButtons = mutableListOf<Pair<String, NativeRosePlayButton>>()
-    private val pendingRoseBloomKeys = mutableSetOf<String>()
-    private var lastRosePlaybackMediaId: String? = null
-    private var lastRosePlaybackWasPlaying = false
+    private val devotionalPlayButtons = mutableListOf<Pair<String, NativeAudioPlayButton>>()
 
     private var mode = MODE_QURAN
     private var radioAutoStartPending = false
@@ -258,20 +255,33 @@ class NativeAudioActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(14), dp(10), dp(14), dp(11))
+            setPadding(dp(12), dp(7), dp(12), dp(8))
             background = GradientDrawable().apply {
                 setColor(Color.WHITE)
-                cornerRadii = floatArrayOf(dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), 0f, 0f, 0f, 0f)
+                cornerRadii = floatArrayOf(
+                    dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(), dp(16).toFloat(),
+                    0f, 0f, 0f, 0f
+                )
                 setStroke(dp(1), AnwarAndroidPalette.Outline)
             }
         }
+        val playbackHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         nowPlayingText = text("لا يوجد تشغيل نشط", 12f, navy, true)
-        panel.addView(nowPlayingText)
-        timeText = text("--:-- / --:--", 10f, muted, top = 2)
-        panel.addView(timeText)
+        playbackHeader.addView(nowPlayingText, LinearLayout.LayoutParams(0, dp(26), 1f))
+        timeText = text("--:-- / --:--", 10f, muted)
+        playbackHeader.addView(timeText, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(26)
+        ))
+        panel.addView(playbackHeader)
+
         seekBar = SeekBar(this).apply {
             max = 1_000
             progress = 0
+            contentDescription = "موضع التشغيل"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) = Unit
                 override fun onStartTrackingTouch(bar: SeekBar?) { isSeeking = true }
@@ -285,14 +295,27 @@ class NativeAudioActivity : Activity() {
                 }
             })
         }
-        panel.addView(seekBar, LinearLayout.LayoutParams(-1, dp(48)))
+        panel.addView(seekBar, LinearLayout.LayoutParams(-1, dp(34)))
+
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        playPauseButton = NativeAudioPlayButton(
+            context = this,
+            itemLabel = "المشغل الرئيسي",
+            viewSizeDp = 44
+        ) { togglePlayback() }
+        controls.addView(playPauseButton, LinearLayout.LayoutParams(dp(44), dp(44)))
+
         val volumeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
         }
         volumeRow.addView(text("الصوت", 10f, muted, true),
-            LinearLayout.LayoutParams(dp(48), dp(48)))
+            LinearLayout.LayoutParams(dp(40), dp(44)))
         volumeSeekBar = SeekBar(this).apply {
             max = 100
             progress = 100
@@ -312,35 +335,12 @@ class NativeAudioActivity : Activity() {
                 }
             })
         }
-        volumeRow.addView(volumeSeekBar, LinearLayout.LayoutParams(0, dp(48), 1f))
+        volumeRow.addView(volumeSeekBar, LinearLayout.LayoutParams(0, dp(44), 1f))
         volumePercentText = text("100٪", 10f, muted, true)
-        volumeRow.addView(volumePercentText, LinearLayout.LayoutParams(dp(48), dp(48)))
-        panel.addView(volumeRow)
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER
-        }
-        controls.addView(actionButton("السابق", AnwarAndroidPalette.SurfaceVariant, navy) {
-            controller?.seekToPreviousMediaItem()
-        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(3); marginStart = dp(3) })
-        playPauseButton = NativeRosePlayButton(
-            context = this,
-            itemLabel = "المشغل الرئيسي",
-            viewSizeDp = 48,
-            artworkSizeDp = 31
-        ) { togglePlayback() }
-        controls.addView(playPauseButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
-            marginStart = dp(3); marginEnd = dp(3)
+        volumeRow.addView(volumePercentText, LinearLayout.LayoutParams(dp(40), dp(44)))
+        controls.addView(volumeRow, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginStart = dp(8)
         })
-        controls.addView(actionButton("التالي", AnwarAndroidPalette.SurfaceVariant, navy) {
-            controller?.seekToNextMediaItem()
-        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
-        controls.addView(actionButton("إيقاف", AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.Error) {
-            controller?.stop()
-            controller?.clearMediaItems()
-            syncPlayerUi()
-        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         panel.addView(controls)
         return panel
     }
@@ -354,7 +354,7 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun renderMode() {
-        devotionalRoseButtons.clear()
+        devotionalPlayButtons.clear()
         audioGridCardViews.clear()
         contentArea.removeAllViews()
         tabButtons.forEach { (key, button) ->
@@ -729,15 +729,14 @@ class NativeAudioActivity : Activity() {
                 LinearLayout.LayoutParams(dp(36), dp(38)).apply { marginEnd = dp(9) }
             )
             card.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
-            val roseButton = NativeRosePlayButton(
+            val playButton = NativeAudioPlayButton(
                 context = this,
                 itemLabel = track.title,
-                viewSizeDp = 42,
-                artworkSizeDp = 31
+                viewSizeDp = 42
             ) { playDevotional(track, index) }
-            devotionalRoseButtons += track.id to roseButton
+            devotionalPlayButtons += track.id to playButton
             card.addView(
-                roseButton,
+                playButton,
                 LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(10) }
             )
             contentArea.addView(card, marginTop(dp(7)))
@@ -927,19 +926,11 @@ class NativeAudioActivity : Activity() {
         }
         val isPlaying = c?.isPlaying == true
         val currentMediaId = c?.currentMediaItem?.mediaId.orEmpty()
-        if (isPlaying && (!lastRosePlaybackWasPlaying || currentMediaId != lastRosePlaybackMediaId)) {
-            pendingRoseBloomKeys.clear()
-            pendingRoseBloomKeyFor(currentMediaId)?.let(pendingRoseBloomKeys::add)
-        } else if (!isPlaying) {
-            pendingRoseBloomKeys.clear()
-        }
-        lastRosePlaybackWasPlaying = isPlaying
-        lastRosePlaybackMediaId = currentMediaId
         playPauseButton.setPlaybackActive(isPlaying)
         playPauseButton.alpha = if ((c?.mediaItemCount ?: 0) > 0) 1f else 0.55f
         updateVolumeUi()
         refreshAudioGridCardSelection()
-        devotionalRoseButtons.forEach { (trackId, button) ->
+        devotionalPlayButtons.forEach { (trackId, button) ->
             button.setPlaybackActive(isPlaying && currentMediaId == "ibtihal:$trackId")
         }
         updateProgress()
@@ -1121,17 +1112,6 @@ class NativeAudioActivity : Activity() {
 
 
 
-    private fun consumePendingRoseBloom(key: String): Boolean =
-        pendingRoseBloomKeys.remove(key)
-
-    private fun pendingRoseBloomKeyFor(mediaId: String): String? = when {
-        // Quran entries are now rendered as rights-gated local tracks, not reciter rose controls.
-        mediaId.startsWith("offline-quran:") -> null
-        mediaId.startsWith("radio:") -> mediaId
-        mediaId.startsWith("lesson:") -> mediaId
-        mediaId.startsWith("ibtihal:") -> mediaId
-        else -> null
-    }
 
     private fun sectionTitle(value: String) = text(value, 17f, green, true, top = 12, bottom = 5).apply {
         typeface = Typeface.create(cairoHeadingTypeface, Typeface.BOLD)
