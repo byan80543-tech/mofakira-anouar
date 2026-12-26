@@ -32,29 +32,54 @@ object LocalPrayerCalculator {
     )
 
     private val places = listOf(
-        Place("Morocco","Meknes",listOf("مكناس","Mequinez"),33.8935,-5.5473,"Africa/Casablanca"),
-        Place("Morocco","Fes",listOf("فاس","Fez"),34.0331,-5.0003,"Africa/Casablanca"),
-        Place("Morocco","Casablanca",listOf("الدار البيضاء"),33.5731,-7.5898,"Africa/Casablanca"),
-        Place("Morocco","Rabat",listOf("الرباط"),34.0209,-6.8416,"Africa/Casablanca"),
-        Place("Morocco","Tangier",listOf("طنجة","Tanger"),35.7595,-5.8340,"Africa/Casablanca"),
-        Place("Morocco","Marrakech",listOf("مراكش","Marrakesh"),31.6295,-7.9811,"Africa/Casablanca"),
-        Place("Morocco","Agadir",listOf("أكادير","اكادير"),30.4278,-9.5981,"Africa/Casablanca"),
-        Place("Morocco","Oujda",listOf("وجدة"),34.6814,-1.9086,"Africa/Casablanca"),
-        Place("Morocco","Tetouan",listOf("تطوان"),35.5889,-5.3626,"Africa/Casablanca"),
-        Place("Morocco","Kenitra",listOf("القنيطرة"),34.2610,-6.5802,"Africa/Casablanca"),
-        Place("Morocco","Safi",listOf("آسفي","اسفي"),32.2994,-9.2372,"Africa/Casablanca"),
-        Place("Morocco","Taza",listOf("تازة"),34.2132,-4.0103,"Africa/Casablanca"),
-        Place("Morocco","Al Hoceima",listOf("الحسيمة","Hoceima"),35.2493,-3.9371,"Africa/Casablanca"),
-        Place("Morocco","Nador",listOf("الناظور"),35.1681,-2.9335,"Africa/Casablanca"),
-        Place("Morocco","Beni Mellal",listOf("بني ملال"),32.3373,-6.3498,"Africa/Casablanca"),
-        Place("Morocco","Khouribga",listOf("خريبكة"),32.8811,-6.9063,"Africa/Casablanca"),
-        Place("Morocco","Settat",listOf("سطات"),33.0010,-7.6166,"Africa/Casablanca"),
-        Place("Morocco","Berkane",listOf("بركان"),34.9204,-2.3196,"Africa/Casablanca"),
-        Place("Morocco","Larache",listOf("العرائش"),35.1932,-6.1557,"Africa/Casablanca"),
-        Place("Morocco","Essaouira",listOf("الصويرة"),31.5085,-9.7595,"Africa/Casablanca"),
-        Place("Morocco","Taroudant",listOf("تارودانت"),30.4703,-8.8769,"Africa/Casablanca"),
-        Place("Morocco","Guelmim",listOf("كلميم"),28.9870,-10.0574,"Africa/Casablanca"),
-        Place("Morocco","Dakhla",listOf("الداخلة"),23.6848,-15.9579,"Africa/Casablanca"),
+        Place("Morocco","Meknes",listOf("مكناس","Mequinez"),33.8935,-5.5473,"UTC"),
+        Place("Morocco","Fes",listOf("فاس","Fez"),34.0331,-5.0003,"UTC"),
+        Place("Morocco","Casablanca",listOf("الدار البيضاء"),33.5731,-7.5898,"UTC"),
+        Place("Morocco","Rabat",listOf("الرباط"),34.0209,-6.8416,"UTC"),
+        Place("Morocco","Tangier",listOf("طنجة","Tanger"),35.7595,-5.8340,"UTC"),
+        Place("Morocco","Marrakech",listOf("مراكش","Marrakesh"),31.6295,-7.9811,"UTC"),
+        Place("Morocco","Agadir",listOf("أكادير","اكادير"),30.4278,-9.5981,"UTC"),
+        Place("Morocco","Oujda",listOf("وجدة"),34.6814,-1.9086,"UTC"),
+        Place("Morocco","Tetouan",listOf("تطوان"),35.5889,-5.3626,"UTC"),
+        Place("Morocco","Kenitra",listOf("القنيطرة"),34.2610,-6.5802,"UTC"),
+        Place("Morocco","Safi",listOf("آسفي","اسفي"),32.2994,-9.2372,"UTC"),
+        Place("Morocco","Taza",listOf("تازة"),34.2132,-4.0103,"UTC"),
+        Place("Morocco","Al Hoceima",listOf("الحسيمة","Hoceima"),35.2493,-3.9371,"UTC"),
+        Place("Morocco","Nador",listOf("الناظور"),35.1681,-2.9335,"UTC"),
+        Place("Morocco","Beni Mellal",listOf("بني ملال"),32.3373,-6.3498,"UTC"),
+        Place("Morocco","Khouribga",listOf("خريبكة"),32.8811,-6.9063,"UTC"),
+        Place("Morocco","Settat",listOf("سطات"),33.0010,-7.6166,"UTC"),
+        Place("Morocco","Berkane",listOf("بركان"),34.9204,-2.3196,"UTC"),
+        Place("Morocco","Larache",listOf("العرائش"),35.1932,-6.1557,"UTC"),
+        Place("Morocco","Essaouira",listOf("الصويرة"),31.5085,-9.7595,"UTC"),
+        Place("Morocco","Taroudant",listOf("تارودانت"),30.4703,-8.8769,"UTC"),
+        Place("Morocco","Guelmim",listOf("كلميم"),28.9870,-10.0574,"UTC"),
+        Place("Morocco","Dakhla",listOf("الداخلة"),23.6848,-15.9579,"UTC"),
+
+        Place("Morocco","El Jadida",listOf("الجديدة"),33.2316,-8.5007,"UTC"),
+        Place("Morocco","Mohammedia",listOf("المحمدية"),33.6866,-7.3830,"UTC"),
+        Place("Morocco","Khemisset",listOf("الخميسات"),33.8240,-6.0663,"UTC"),
+        Place("Morocco","Khenifra",listOf("خنيفرة"),32.9394,-5.6675,"UTC"),
+        Place("Morocco","Taourirt",listOf("تاوريرت"),34.4073,-2.8973,"UTC"),
+        Place("Morocco","Ouarzazate",listOf("ورزازات"),30.9335,-6.9370,"UTC"),
+        Place("Morocco","Errachidia",listOf("الرشيدية"),31.9314,-4.4244,"UTC"),
+        Place("Morocco","Laayoune",listOf("العيون"),27.1536,-13.2033,"UTC"),
+        Place("Morocco","Tiznit",listOf("تيزنيت"),29.6974,-9.7316,"UTC"),
+        Place("Morocco","Sidi Ifni",listOf("سيدي إفني"),29.3797,-10.1729,"UTC"),
+        Place("Morocco","Midelt",listOf("ميدلت"),32.6852,-4.7451,"UTC"),
+        Place("Morocco","Ifrane",listOf("إفران"),33.5228,-5.1107,"UTC"),
+        Place("Morocco","Azrou",listOf("أزرو"),33.4344,-5.2213,"UTC"),
+        Place("Morocco","Chefchaouen",listOf("شفشاون"),35.1688,-5.2636,"UTC"),
+        Place("Morocco","Asilah",listOf("أصيلة"),35.4650,-6.0345,"UTC"),
+        Place("Morocco","Ksar El Kebir",listOf("القصر الكبير"),35.0000,-5.9000,"UTC"),
+        Place("Morocco","Guercif",listOf("جرسيف"),34.2257,-3.3533,"UTC"),
+        Place("Morocco","Oued Zem",listOf("وادي زم"),32.8627,-6.5736,"UTC"),
+        Place("Morocco","Berrechid",listOf("برشيد"),33.2655,-7.5875,"UTC"),
+        Place("Morocco","Sefrou",listOf("صفرو"),33.8305,-4.8353,"UTC"),
+        Place("Morocco","Figuig",listOf("فجيج"),32.1089,-1.2285,"UTC"),
+        Place("Morocco","Zagora",listOf("زاكورة"),30.3292,-5.8383,"UTC"),
+        Place("Morocco","Boujdour",listOf("بوجدور"),26.1263,-14.4840,"UTC"),
+        Place("Morocco","Smara",listOf("السمارة"),26.7384,-11.6711,"UTC"),
         Place("Algeria","Algiers",listOf("الجزائر","Alger"),36.7538,3.0588,"Africa/Algiers"),
         Place("Tunisia","Tunis",listOf("تونس"),36.8065,10.1815,"Africa/Tunis"),
         Place("Libya","Tripoli",listOf("طرابلس"),32.8872,13.1913,"Africa/Tripoli"),
@@ -106,6 +131,19 @@ object LocalPrayerCalculator {
 
     fun supportedCities(): List<Pair<String, String>> =
         places.map { it.country to it.city }
+
+    fun supportedCities(country: String): List<Pair<String, String>> {
+        val countryKey = normalizeCountry(country)
+        return places.filter { normalizeCountry(it.country) == countryKey }.map { it.city to cityLabel(it) }
+    }
+
+    fun isSupportedCity(country: String, city: String): Boolean = findPlace(country, city) != null
+
+    fun cityLabel(country: String, city: String): String =
+        findPlace(country, city)?.let(::cityLabel) ?: city
+
+    private fun cityLabel(place: Place): String =
+        place.aliases.firstOrNull { it.any { ch -> ch in '\u0600'..'\u06FF' } } ?: place.city
 
     fun calculateDay(
         country: String,
