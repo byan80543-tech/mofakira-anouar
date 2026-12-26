@@ -131,7 +131,8 @@ class NativePrayerActivity : ComponentActivity() {
                     onAdhanEnabledChanged = ::setAdhanEnabled,
                     onSaveAndRefresh = ::saveAndRefresh,
                     onTestAudio = ::testAdhanAudio,
-                    onRequestBackgroundAccess = ::requestRequiredAccess
+                    onRequestBackgroundAccess = ::requestRequiredAccess,
+                    onOpenServices = { startActivity(Intent(this, ReligiousGateActivity::class.java)) }
                 )
             }
         }
@@ -255,7 +256,7 @@ class NativePrayerActivity : ComponentActivity() {
         if (enabled) {
             setStatus("حُفظ الإعداد. يجري تحديث المواقيت وتجهيز أذان الخلفية.")
             refreshCalendar()
-            requestRequiredAccess()
+            if (!hasExactAlarmAccess()) requestExactAlarmAccess()
         } else {
             PrayerAlarmScheduler.cancel(this)
             stopService(Intent(this, AdhanPlaybackService::class.java))
@@ -267,7 +268,7 @@ class NativePrayerActivity : ComponentActivity() {
         val config = saveSettings() ?: return
         setStatus("حُفظت الإعدادات. يجري تحديث مواقيت المدينة محلياً...")
         refreshCalendar()
-        if (config.enabled) requestRequiredAccess()
+        if (config.enabled && !hasExactAlarmAccess()) requestExactAlarmAccess()
     }
 
     private fun testAdhanAudio() {
@@ -321,7 +322,11 @@ class NativePrayerActivity : ComponentActivity() {
     private fun renderSchedule() {
         val config = PrayerSettings.read(this)
         val raw = PrayerSettings.eventJson(this)
-        val events = runCatching { JSONArray(raw ?: "[]") }.getOrNull() ?: JSONArray()
+        val events = if (PrayerSettings.hasCurrentSchedule(this, config)) {
+            runCatching { JSONArray(raw ?: "[]") }.getOrNull() ?: JSONArray()
+        } else {
+            JSONArray()
+        }
         val zone = runCatching { ZoneId.of(config.timeZone) }.getOrElse { ZoneId.of("UTC") }
         val zoneObject = TimeZone.getTimeZone(zone)
         val zoneFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = zoneObject }
