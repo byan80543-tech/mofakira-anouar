@@ -70,7 +70,7 @@ class LocalPrayerCalculatorTest {
     fun moroccoUsesFixedGmtAndEveryBundledCityCalculatesAllPrayerTimes() {
         val moroccanCities = LocalPrayerCalculator.supportedCities()
             .filter { it.first == "Morocco" }
-        assertTrue("The offline Morocco catalog should cover major and regional cities.", moroccanCities.size >= 40)
+        assertTrue("The offline Morocco catalog must include the full official 77-city list.", moroccanCities.size >= 77)
 
         val date = LocalDate.of(2026, 12, 26)
         val keys = listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -83,6 +83,22 @@ class LocalPrayerCalculatorTest {
         }
         assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "الجديدة"))
         assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "العيون"))
+        assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "بن سليمان"))
+        assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "المضيق"))
+        assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "قلعة السراغنة"))
+        assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "قصبة تادلة"))
+        assertTrue(LocalPrayerCalculator.isSupportedCity("Morocco", "بوعرفة"))
+
+        val selectableCities = LocalPrayerCalculator.supportedCities("Morocco")
+        assertTrue(selectableCities.any { it.first == "Meknes" && it.second == "مكناس" })
+        assertTrue(selectableCities.any { it.first == "دار بوعزة" && it.second == "دار بوعزة" })
+        val casablanca = LocalPrayerCalculator.calculateDay(
+            "Morocco", "Casablanca", "21", "0", date
+        )
+        val darBouazza = LocalPrayerCalculator.calculateDay(
+            "Morocco", "دار بوعزة", "21", "0", date
+        )
+        assertEquals("Ministry-listed Casablanca suburbs inherit the published Casablanca timetable.", casablanca, darBouazza)
     }
 
     @Test
