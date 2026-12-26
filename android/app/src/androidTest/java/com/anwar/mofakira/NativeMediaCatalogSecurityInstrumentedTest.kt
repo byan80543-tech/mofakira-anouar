@@ -110,7 +110,19 @@ class NativeMediaCatalogSecurityInstrumentedTest {
                 .setMediaId("offline-quran:test-reciter:sample")
                 .setUri(Uri.fromFile(localTrack))
                 .build()
-            assertTrue(OfflineQuranPlaybackPolicy.isAllowedMediaItem(bundledItem, context))
+            assertEquals("offline-quran:test-reciter:sample", bundledItem.mediaId)
+            assertTrue(
+                "MediaItem must retain its local configuration URI",
+                bundledItem.localConfiguration != null
+            )
+            assertEquals(
+                "file",
+                bundledItem.localConfiguration?.uri?.scheme
+            )
+            assertTrue(
+                "Rejected bundled MediaItem: id=${bundledItem.mediaId}, uri=${bundledItem.localConfiguration?.uri}, uriAllowed=${OfflineQuranPlaybackPolicy.isAllowed(bundledItem.localConfiguration?.uri?.toString().orEmpty(), context)}",
+                OfflineQuranPlaybackPolicy.isAllowedMediaItem(bundledItem, context)
+            )
 
             val wrongLocalRole = MediaItem.Builder()
                 .setMediaId("lesson:external")
