@@ -29,7 +29,7 @@ const devotionalCards = activity.slice(devotionalStart, playbackStart);
 assert.equal((activity.match(/NativeAudioArtwork[.]badge[(]/g) || []).length, 1,
   "The original tulip artwork remains in the devotional card surface.");
 assert.ok(devotionalCards.includes("NativeAudioArtwork.badge"));
-assert.ok(activity.includes("NativeRosePlayButton("));
+assert.ok(activity.includes("NativeAudioPlayButton("));
 assert.ok(activity.includes("addAudioCardGrid"));
 assert.doesNotMatch(activity, /TulipRowStyle|tulipRow|tulipArrayAdapter|ListView|WebView|JavascriptInterface/);
 
