@@ -49,7 +49,7 @@ object PrayerCalendarRepository {
         }
 
         if (events.length() == 0) return false
-        PrayerSettings.saveEvents(context, events.toString())
+        PrayerSettings.saveEvents(context, events.toString(), config)
         if (config.enabled && VoiceCatalog.supports(config.voiceKey)) {
             PrayerAlarmScheduler.scheduleNext(context)
         } else {
