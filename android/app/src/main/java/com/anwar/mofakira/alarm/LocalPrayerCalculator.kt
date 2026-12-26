@@ -38,7 +38,7 @@ object LocalPrayerCalculator {
         Place("Morocco","Casablanca",listOf("الدار البيضاء","دار بوعزة","النواصر","بوسكورة"),33.5731,-7.5898,"UTC"),
         Place("Morocco","Rabat",listOf("الرباط","سلا","تمارة","تامسنا"),34.0209,-6.8416,"UTC"),
         Place("Morocco","Tangier",listOf("طنجة","Tanger"),35.7595,-5.8340,"UTC"),
-        Place("Morocco","Marrakech",listOf("مراكش","مراكش","تامنصورت","Marrakesh"),31.6295,-7.9811,"UTC"),
+        Place("Morocco","Marrakech",listOf("مراكش","تامنصورت","Marrakesh"),31.6295,-7.9811,"UTC"),
         Place("Morocco","Agadir",listOf("أكادير","اكادير","إنزكان","أيت ملول","الدشيرة الجهادية"),30.4278,-9.5981,"UTC"),
         Place("Morocco","Oujda",listOf("وجدة"),34.6814,-1.9086,"UTC"),
         Place("Morocco","Tetouan",listOf("تطوان"),35.5889,-5.3626,"UTC"),
@@ -161,8 +161,9 @@ object LocalPrayerCalculator {
         val countryKey = normalizeCountry(country)
         return places.filter { normalizeCountry(it.country) == countryKey }
             .flatMap { place ->
-                val names = arabicCityAliases(place).ifEmpty { listOf(place.city) }
-                names.map { it to it }
+                val aliases = arabicCityAliases(place)
+                val primaryLabel = aliases.firstOrNull() ?: place.city
+                listOf(place.city to primaryLabel) + aliases.drop(1).map { it to it }
             }
             .distinctBy { normalize(it.first) }
             .sortedBy { it.second }
