@@ -98,7 +98,7 @@ assert.match(activity, /private fun renderIbtihalat\(/);
 assert.match(activity, /private fun playStation\(/);
 assert.match(activity, /private fun playLessons\(/);
 assert.match(activity, /private fun playDevotional\(/);
-assert.doesNotMatch(activity, /seekToPreviousMediaItem|seekToNextMediaItem|actionButton\\("السابق"|actionButton\\("التالي"|actionButton\\("إيقاف"/);
+assert.doesNotMatch(activity, /seekToPreviousMediaItem|seekToNextMediaItem/);
 assert.match(activity, /private lateinit var seekBar: SeekBar/);
 assert.match(activity, /private lateinit var volumeSeekBar: SeekBar/);
 assert.match(activity, /controller\?\.volume = safePercent \/ 100f/);

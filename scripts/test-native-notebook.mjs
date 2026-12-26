@@ -74,7 +74,7 @@ const privateCard = activity.slice(
   activity.indexOf('private fun noteCard(note: Note): View'),
   activity.indexOf('private fun showEditor(existing: Note?)')
 );
-assert.doesNotMatch(privateCard, /note\\.title|note\\.text|note\\.richHtml/,
+assert.doesNotMatch(privateCard, /note\.title|note\.text|note\.richHtml/,
   'saved cards must never render a work title, plaintext excerpt or rich-text source');
 assert.match(privateCard, /"عمل محفوظ"/,
   'the private card uses a fixed neutral title');
@@ -82,11 +82,11 @@ assert.match(privateCard, /"المحتوى مخفي في البطاقة"/,
   'the private card explicitly masks its contents');
 assert.match(privateCard, /بطاقة عمل محفوظ؛ المحتوى مخفي/,
   'the accessibility description does not expose private text');
-assert.match(privateCard, /showEditor\\(note\\)/,
+assert.match(privateCard, /showEditor\(note\)/,
   'opening a card remains the path that reveals its text after notebook authentication');
-assert.match(activity, /val encrypted = encryptState\\(plainBytes\\)/,
+assert.match(activity, /val encrypted = encryptState\(plainBytes\)/,
   'the notebook record is encrypted before being stored');
-assert.match(activity, /val verified = decryptState\\(saved\\)/,
+assert.match(activity, /val verified = decryptState\(saved\)/,
   'encrypted state is verified by read-back after saving');
 
 assert.match(activity, /card\.setOnLongClickListener[\s\S]*?togglePin\(note\)[\s\S]*?showHistory\(note\)[\s\S]*?confirmDelete\(note\)/,
