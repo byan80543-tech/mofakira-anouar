@@ -64,6 +64,7 @@ internal class AppUpdateManager(
     private var awaitingInstallPermission = false
     private var destroyed = false
     private var pendingDialogRequest = false
+    private var activeUpdateDialog: AlertDialog? = null
 
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -87,7 +88,11 @@ internal class AppUpdateManager(
             receiverRegistered = true
         }
 
-        if (downloadId > 0L) inspectDownload(downloadId)
+        if (preparedApkFile() != null) {
+            mainHandler.post { showPreparedUpdateDialog() }
+        } else if (downloadId > 0L) {
+            inspectDownload(downloadId)
+        }
         checkForUpdate(force = true)
     }
 
@@ -155,28 +160,46 @@ internal class AppUpdateManager(
         checkForUpdate(force = true)
     }
 
+    private fun canShowUpdateDialog(): Boolean =
+        !destroyed && !activity.isFinishing && !activity.isDestroyed &&
+            (activeUpdateDialog == null || activeUpdateDialog?.isShowing != true)
+
+    private fun trackUpdateDialog(dialog: AlertDialog) {
+        activeUpdateDialog = dialog
+        dialog.setOnDismissListener {
+            if (activeUpdateDialog === dialog) activeUpdateDialog = null
+        }
+        dialog.show()
+    }
+
     private fun showPreparedUpdateDialog() {
+        if (!canShowUpdateDialog()) return
         val targetName = preferences.getString(KEY_PENDING_VERSION_NAME, "الإصدار الجديد")
             ?: "الإصدار الجديد"
-        AlertDialog.Builder(activity)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle("التحديث جاهز")
             .setMessage("تم تنزيل مفكرة أنوار " + targetName + " والتحقق من سلامة الملف. يمكنك الآن تثبيته عبر Android.")
             .setPositiveButton("تثبيت الآن") { _, _ -> installPreparedUpdate() }
             .setNegativeButton("لاحقاً", null)
-            .show()
+            .create()
+        trackUpdateDialog(dialog)
     }
 
     private fun showAvailableUpdateDialog(update: UpdateInfo) {
-        AlertDialog.Builder(activity)
+        if (!canShowUpdateDialog()) return
+        val dialog = AlertDialog.Builder(activity)
             .setTitle("تحديث جديد لمفكرة أنوار")
             .setMessage(
                 "الإصدار " + update.versionName + " متاح الآن.\n\n" +
                     update.releaseNotes.ifBlank { "تحسينات وإصلاحات جديدة." } +
-                    "\n\nسيُنزل التطبيق التحديث ويتحقق من بصمته، ثم يعرض Android نافذة التثبيت. لن يُثبّت أي تحديث بصمت."
+                    "\n\nسيُنزل التطبيق التحديث بعد موافقتك، ويتحقق من بصمته وهوية الحزمة، ثم يفتح مثبت Android. لن يُثبّت أي تحديث بصمت."
             )
             .setPositiveButton("تنزيل التحديث") { _, _ -> downloadUpdate(update) }
-            .setNegativeButton("لاحقاً", null)
-            .show()
+            .setNegativeButton("لاحقاً") { _, _ ->
+                preferences.edit().putString(KEY_DISMISSED_VERSION, update.versionName).apply()
+            }
+            .create()
+        trackUpdateDialog(dialog)
     }
 
     private fun checkForUpdate(force: Boolean) {
@@ -205,11 +228,10 @@ internal class AppUpdateManager(
                     val notifiedVersion = preferences.getString(KEY_NOTIFIED_VERSION, null)
                     if (notifiedVersion != available.versionName) {
                         preferences.edit().putString(KEY_NOTIFIED_VERSION, available.versionName).apply()
-                        Toast.makeText(
-                            activity,
-                            "يتوفر تحديث جديد لمفكرة أنوار. افتح الخدمات ثم «تحديث مفكرة أنوار».",
-                            Toast.LENGTH_LONG
-                        ).show()
+                    }
+                    val dismissedVersion = preferences.getString(KEY_DISMISSED_VERSION, null)
+                    if (dismissedVersion != available.versionName && preparedApkFile() == null) {
+                        showAvailableUpdateDialog(available)
                     }
                 }
                 if (pendingDialogRequest) {
@@ -488,11 +510,7 @@ internal class AppUpdateManager(
                     ).show()
                 } else {
                     preferences.edit().putString(KEY_VERIFIED_APK_PATH, prepared.absolutePath).apply()
-                    Toast.makeText(
-                        activity,
-                        "اكتمل تنزيل التحديث والتحقق من سلامته. افتح الخدمات ثم «تحديث مفكرة أنوار» للتثبيت.",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    showPreparedUpdateDialog()
                 }
             }
         }
@@ -590,6 +608,7 @@ internal class AppUpdateManager(
         const val PREFERENCES = "anwar_app_updates_v1"
         const val KEY_LAST_CHECK = "last_check_at"
         const val KEY_NOTIFIED_VERSION = "notified_version"
+        const val KEY_DISMISSED_VERSION = "dismissed_version"
         const val KEY_DOWNLOAD_ID = "download_id"
         const val KEY_PENDING_VERSION_NAME = "pending_version_name"
         const val KEY_PENDING_VERSION_CODE = "pending_version_code"
