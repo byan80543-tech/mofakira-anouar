@@ -98,7 +98,8 @@ internal fun NativePrayerScreen(
     onAdhanEnabledChanged: (Boolean) -> Unit,
     onSaveAndRefresh: () -> Unit,
     onTestAudio: () -> Unit,
-    onRequestBackgroundAccess: () -> Unit
+    onRequestBackgroundAccess: () -> Unit,
+    onOpenServices: () -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Scaffold(
@@ -348,6 +349,12 @@ internal fun NativePrayerScreen(
                         fontSize = 11.sp,
                         lineHeight = 17.sp
                     )
+                }
+                OutlinedButton(
+                    onClick = onOpenServices,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                ) {
+                    Text("الخدمات القرآنية والدينية")
                 }
                 Spacer(Modifier.height(8.dp))
             }
