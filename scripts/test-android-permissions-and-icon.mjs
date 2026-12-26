@@ -58,7 +58,7 @@ assert.doesNotMatch(foreground + monochrome + fallbackIcon, /feather|quill|ري�
   "the selected launcher identity contains no feather or pen motif");
 assert.match(colors, /#0B1428/, "the fallback color matches the selected navy artwork");
 assert.match(colors, /#D7B05D/);
-assert.match(monochrome, /<vector[\\s\\S]*?M54,20 L76,28/);
+assert.ok(monochrome.includes("<vector") && monochrome.includes("M54,20 L76,28"), "Android themed monochrome uses the privacy shield glyph");
 assert.ok(!fs.existsSync(retiredIconArtworkPath), "the superseded pen-led launcher artwork is removed");
 assert.ok(fs.existsSync(selectedArtworkPath), "the exact user-selected launcher artwork is packaged");
 const selectedArtworkBytes = fs.readFileSync(selectedArtworkPath);
