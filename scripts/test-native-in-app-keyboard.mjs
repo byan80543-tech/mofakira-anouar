@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [
   keyboard, lockedField, securityApp, writer, notebook, adhkar,
-  audio, prayer, tasbih, anouarx, home, manifest, gradle, defense,
+  audio, prayer, prayerUi, tasbih, anouarx, home, manifest, gradle, defense,
   defenseUnitTest, defenseInstrumentedTest, smartToolsInstrumentedTest
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarInAppKeyboard.kt"),
@@ -15,6 +15,7 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativePrayerActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativePrayerScreen.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt"),
   read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt"),
@@ -175,7 +176,7 @@ assert.match(securityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
 assert.match(standaloneSecurityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
 
 // Every EditText created by these native screens must use the locked subclass.
-const nativeScreens = [writer, notebook, adhkar, prayer, tasbih, anouarx];
+const nativeScreens = [writer, notebook, adhkar, tasbih, anouarx];
 for (const [index, source] of nativeScreens.entries()) {
   assert.match(source, /AnwarLockedEditText\(this\)/, "screen " + index + " has no locked input field");
   const withoutLocked = source.replaceAll("AnwarLockedEditText(this)", "");
@@ -196,7 +197,12 @@ assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attach\(it\) \}/);
 assert.match(adhkar, /inAppKeyboard\.attachManually\(editor\)/);
 assert.match(adhkar, /inAppKeyboard\.showFor\(editor\)/);
 assert.doesNotMatch(audio, /AnwarLockedEditText|EditText\(this\)|inAppKeyboard\.attach\(/, "the offline Quran/audio screen has no text-entry surface and must not require a locked input field");
-assert.match(prayer, /inAppKeyboard\.attach\(cityInput\)/);
+// The prayer location is now selected from a supported-city dropdown, not a
+// free-text field; there is deliberately no external keyboard entry surface.
+assert.doesNotMatch(prayer, /EditText\(|AnwarLockedEditText|inAppKeyboard\.attach\(/);
+assert.match(prayer, /NativePrayerScreen\(/);
+assert.match(prayerUi, /PrayerDropdown\(/);
+assert.match(prayerUi, /اختر الدولة والمدينة من قائمة المدن المدعومة/);
 assert.match(tasbih, /inAppKeyboard\.attach\(customInput\)/);
 assert.match(anouarx, /inAppKeyboard\.attach\(search\)/);
 assert.match(anouarx, /inAppKeyboard\.attach\(titleInput\)/);
