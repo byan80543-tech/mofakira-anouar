@@ -485,7 +485,7 @@ class NativeAudioActivity : Activity() {
 
         val selected = selectedDownloadEdition
         if (selected == null) {
-            contentArea.addView(sectionTitle("قراء متاحون للاستماع والحفظ"))
+            contentArea.addView(sectionTitle("القراء"))
             addAudioCardGrid(
                 items = editions,
                 label = { it.reciterName },
@@ -797,7 +797,7 @@ class NativeAudioActivity : Activity() {
                 controller = connected
                 connected.addListener(playerListener)
                 syncPlayerUi()
-                statusText.text = if (mode == MODE_RADIO) "جارٍ تشغيل الإذاعة…" else "المشغل الأصلي جاهز. اختر مادة للاستماع."
+                statusText.text = if (mode == MODE_RADIO) "جارٍ تشغيل الإذاعة…" else "جاهز"
                 startDefaultRadioIfReady()
             } catch (_: Exception) {
                 statusText.text = "تعذّر الاتصال بمحرك الصوت. أغلق الشاشة وافتحها مجدداً."
