@@ -97,10 +97,10 @@ class ReligiousGateActivity : Activity() {
             PortalItem("📖", "القرآن الكريم", "السور والقراء والتلاوات") {
                 openAudio(NativeAudioActivity.MODE_QURAN)
             },
-            PortalItem("📻", "إذاعة زين بلادي", "التسجيلات الصوتية المحلية") {
+            PortalItem("📻", "الإذاعات", "محطات البث المباشر") {
                 openAudio(NativeAudioActivity.MODE_RADIO)
             },
-            PortalItem("🎧", "دروس التوحيد والمحاضرات", "مكتبة الدروس الصوتية المحلية") {
+            PortalItem("🎧", "الدروس والمحاضرات", "السلاسل والدروس الصوتية") {
                 openAudio(NativeAudioActivity.MODE_LESSONS)
             },
             PortalItem("🤲", "أذكار التحصين", "الأذكار اليومية والرقية") {

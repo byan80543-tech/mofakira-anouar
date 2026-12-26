@@ -1,78 +1,205 @@
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 
-const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const activity = read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt");
-const localLibrary = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeLocalAudioLibrary.kt");
-const localQuranArchive = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranLocalArchive.kt");
-const mediaService = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt");
-const policy = read("android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt");
-const catalog = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt");
-const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt");
-const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt");
-const gate = read("android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt");
-const manifest = read("android/app/src/main/AndroidManifest.xml");
-const quran = read("android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranCatalog.kt");
+const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const exists = (path) => fs.existsSync(new URL('../' + path, import.meta.url));
+const testPath = new URL(import.meta.url).pathname;
+const syntax = spawnSync(process.execPath, ['--check', testPath], { encoding: 'utf8' });
+assert.equal(syntax.status, 0, 'native audio test script must parse: ' + (syntax.stderr || syntax.stdout));
+
+const manifest = read('android/app/src/main/AndroidManifest.xml');
+const gradle = read('android/app/build.gradle.kts');
+const rootGradle = read('android/build.gradle.kts');
+const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const notebook = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
+const gate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
+const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt');
+const artwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
+const roseButton = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
+const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
+const redirectGuard = read('android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt');
+const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
+const quranDownloadManager = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranDownloadManager.kt');
+const quranDownloadWorker = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranSurahDownloadWorker.kt');
+const quranV4Catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/Mp3QuranV4Catalog.kt');
+const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
+const radioLauncher = read('android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt');
+const main = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
+const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
+
+assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
+assert.match(gradle, /androidx\.media3:media3-exoplayer:1\.11\.1/);
+assert.match(gradle, /androidx\.media3:media3-session:1\.11\.1/);
+assert.match(rootGradle, /org\.jetbrains\.kotlin\.android.*2\.3\.21/);
+assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
+assert.match(manifest, /android:name="\.NativeAudioActivity"[\s\S]*?android:exported="false"/);
+assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/);
+assert.match(main, /NativeRadioQuickLaunchActivity::class\.java/);
+assert.match(radioLauncher, /class NativeRadioQuickLaunchActivity : Activity\(\)/);
+assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
+assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
+assert.match(radioLauncher, /player\.prepare\(\)/);
+assert.match(radioLauncher, /player\.play\(\)/);
+assert.match(radioLauncher, /finish\(\)/);
+assert.doesNotMatch(radioLauncher, /setContentView|NativeAudioActivity::class\.java/,
+  'the home radio button starts the shared native audio service without opening a radio screen');
+assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
+  'the retired audio WebView activity is no longer registered');
+assert.equal(
+  exists('android/app/src/main/java/com/anwar/mofakira/NativeAudioWebActivity.kt'),
+  false,
+  'the dedicated audio WebView source file is removed'
+);
+
+assert.match(gate, /NativeAudioActivity::class\.java/);
+assert.match(gate, /NativeAudioActivity\.MODE_QURAN/);
+assert.match(gate, /NativeAudioActivity\.MODE_RADIO/);
+assert.match(gate, /NativeAudioActivity\.MODE_LESSONS/);
+assert.doesNotMatch(gate, /NativeAudioWebActivity::class\.java/);
 
 assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
-assert.match(activity, /Button\(this\)/, "visible audio actions use native Android Button widgets");
-assert.match(activity, /NativeLocalAudioLibrary\.list\(applicationContext, category\)/);
-assert.match(activity, /NativeLocalAudioLibrary\.importTrack/);
-assert.match(activity, /NativeQuranLocalArchive\.load/);
-assert.match(activity, /local-quran:/);
-assert.match(activity, /Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/);
-assert.match(activity, /Intent\.EXTRA_LOCAL_ONLY/);
-assert.match(activity, /Intent\.EXTRA_ALLOW_MULTIPLE/);
-assert.match(activity, /REQUEST_LOCAL_AUDIO/);
+assert.doesNotMatch(activity, /WebView|JavascriptInterface|WebViewClient|android\.webkit/,
+  'the native audio activity has no WebView or JavaScript bridge');
+assert.match(activity, /MediaController\.Builder\(this, token\)\.buildAsync\(\)/);
+assert.match(activity, /NativeMediaService::class\.java/);
+assert.match(activity, /MODE_QURAN/);
+assert.match(activity, /MODE_RADIO/);
+assert.match(activity, /MODE_LESSONS/);
+assert.match(activity, /MODE_IBTIHALAT/);
 assert.match(activity, /private fun renderQuran\(/);
+assert.match(activity, /private fun renderOfflineQuranLibrary\(/);
+assert.match(activity, /مكتبة التلاوات المحلية/);
+assert.match(activity, /المحفوظ محلياً داخل التطبيق/);
+assert.match(activity, /val playableReciters = reciters\.mapNotNull/);
+assert.match(activity, /if \(playableReciters\.isEmpty\(\)\)/);
+assert.doesNotMatch(activity, /التسجيلات قيد توثيق حقوق إعادة التوزيع/,
+  "empty placeholder reciter cards must not be displayed as playable library entries");
+assert.match(activity, /OfflineQuranCatalog\.load\(this\)/);
+assert.match(activity, /RecordingRightsStatus\.APPROVED/);
+assert.match(activity, /OfflineQuranCatalog\.installApprovedTrack/);
+assert.match(activity, /OfflineQuranPlaybackPolicy\.isAllowed/);
+assert.match(activity, /MODE_QURAN -> Unit/);
+assert.doesNotMatch(activity, /showSurahPickerDialog|applyReciterFilter|playQuran\(|QURAN_PLAY_MODE_/,
+  'the retired remote Quran picker and streaming controls must remain removed');
 assert.match(activity, /private fun renderRadio\(/);
 assert.match(activity, /private fun renderLessons\(/);
 assert.match(activity, /private fun renderIbtihalat\(/);
-assert.match(activity, /category = "quran"/);
-assert.match(activity, /category = "zain-biladi"/);
-assert.match(activity, /category = "tawhid"/);
-assert.match(activity, /دروس التوحيد والمحاضرات/);
-assert.match(activity, /اسم الشارح/);
-assert.match(activity, /إذاعة زين بلادي/);
-assert.doesNotMatch(activity, /renderDownloadableQuranCatalog|Mp3QuranV4Catalog|NativeQuranDownloadManager|loadStations\(|Intent\.ACTION_VIEW|WebView|JavascriptInterface/,
-  "audio sections expose no remote catalogue, web button or online download flow");
-assert.doesNotMatch(activity, /https?:\/\//, "audio Activity contains no external media URL");
+assert.match(activity, /private fun playStation\(/);
+assert.match(activity, /private fun playLessons\(/);
+assert.match(activity, /private fun playDevotional\(/);
+assert.match(activity, /seekToPreviousMediaItem/);
+assert.match(activity, /seekToNextMediaItem/);
+assert.match(activity, /private lateinit var seekBar: SeekBar/);
+assert.match(activity, /private lateinit var volumeSeekBar: SeekBar/);
+assert.match(activity, /controller\?\.volume = safePercent \/ 100f/);
+assert.match(activity, /private fun updateVolumeUi\(\)/);
+assert.doesNotMatch(activity, /openExternal|Intent\.ACTION_VIEW|sourceUrl|فتح فهرس السلسلة الأصلي|فتح صفحة المجموعة الصوتية/,
+  "native audio does not expose source-page links that open outside the app");
+assert.match(activity, /NativeMediaCatalog\.isAllowedMediaUrl/);
+assert.match(catalog, /instanceFollowRedirects = false/);
+assert.match(catalog, /connection\.contentLength\.toLong\(\)/);
+assert.match(catalog, /total <= MAX_CATALOG_BYTES/);
+assert.match(catalog, /fun isAllowedMediaUrl/);
+assert.ok(gradle.includes("androidx.work:work-runtime-ktx:2.10.1"));
+assert.ok(quranDownloadManager.includes("enqueueUniqueWork"));
+assert.ok(quranDownloadManager.includes("ExistingWorkPolicy.KEEP"));
+assert.ok(quranDownloadWorker.includes("class NativeQuranSurahDownloadWorker"));
+assert.ok(quranDownloadWorker.includes("CoroutineWorker"));
+assert.ok(quranDownloadWorker.includes("output.fd.sync()"));
+assert.ok(quranDownloadWorker.includes("expectedSha256"));
+assert.ok(quranV4Catalog.includes("https://api.mp3quran.net/v4"));
+assert.ok(quranV4Catalog.includes("mp3quran-v4-cache.json"));
+assert.ok(activity.includes("NativeQuranDownloadManager.enqueueSurahDownload"));
+assert.ok(activity.includes("WorkManager.getInstance"));
+assert.ok(activity.includes("Mp3QuranV4Catalog.resolveSurah"));
+assert.match(service, /onAddMediaItems/);
+assert.match(service, /Futures\.immediateFuture/);
+assert.match(service, /OfflineQuranPlaybackPolicy\.isAllowed/);
 
-assert.match(localLibrary, /File\(context\.filesDir, "audio-library"\)/);
-assert.match(localLibrary, /Os\.rename/);
-assert.match(localLibrary, /MessageDigest\.getInstance\("SHA-256"\)/);
-assert.match(localLibrary, /isLocalSourceUri/);
-assert.match(localLibrary, /localContentAuthorities/);
-assert.match(localLibrary, /MAX_AUDIO_BYTES/);
-assert.match(localQuranArchive, /quran-library\/downloads/);
-assert.match(localQuranArchive, /sha256/);
-assert.doesNotMatch(localQuranArchive, /HttpURLConnection|https?:\/\//,
-  "legacy Quran recordings are read from verified local files only");
-assert.doesNotMatch(localLibrary, /HttpURLConnection|https?:\/\//,
-  "local audio import never accesses the network");
+assert.match(service, /ApprovedRedirectHttpDataSource\.Factory\(\)/,
+  'the shared playback service constructs the guarded HTTP source');
+assert.match(service, /DefaultDataSource\.Factory\(this, guardedHttpFactory\)/,
+  'local Android sources still use DefaultDataSource while HTTP(S) uses the guard');
+assert.match(service, /setMediaSourceFactory\(mediaSourceFactory\)/,
+  'the guarded factory is installed in the actual ExoPlayer instance');
+assert.match(redirectGuard, /instanceFollowRedirects = false/,
+  'automatic platform redirects are disabled so every hop can be checked');
+assert.match(redirectGuard, /NativeMediaRedirectPolicy\.resolveRedirect\(currentUrl, location\)/,
+  'every redirect is checked before opening its destination');
+assert.match(redirectGuard, /MAX_REDIRECTS = 5/,
+  'redirect chains are bounded');
+assert.match(redirectGuard, /isCrossHostHop[\s\S]*credentialHeader/,
+  'authorization and cookie headers are not forwarded to a different host');
+assert.match(redirectGuard, /dataSpec\.position[\s\S]*Range/,
+  'seeking and byte-range playback remain supported');
+assert.match(redirectGuard, /override fun read\(/);
+assert.match(redirectGuard, /override fun close\(/);
+assert.match(redirectGuard, /NativeMediaCatalog\.isAllowedMediaUrl\(dataSpec\.uri\.toString\(\)\)/,
+  'the initial media URL is checked before the first request');
+assert.match(activity, /NativeAudioArtwork\.badge/);
+assert.match(activity, /NativeRosePlayButton\(/);
 
-assert.match(policy, /uri\.scheme != "file"/);
-assert.match(policy, /"quran-library"/);
-assert.match(policy, /"audio-library"/);
-assert.doesNotMatch(policy, /https|http|content:\/\//i,
-  "the shared playback boundary accepts app-private file URIs only");
-assert.match(mediaService, /FileDataSource\.Factory\(\)/);
-assert.doesNotMatch(mediaService, /ApprovedRedirectHttpDataSource|DefaultDataSource|HttpDataSource/,
-  "the Media3 service is backed by a local file source, not an HTTP source");
+assert.match(artwork, /private const val TULIP_ASSET = "audio\/tulip-cutout\.svg"/);
+assert.match(artwork, /BitmapFactory\.decodeByteArray/);
+assert.match(roseButton, /R\.drawable\.anwar_rose_closed/);
+assert.match(roseButton, /R\.drawable\.anwar_rose_open/);
+assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'),
+  'the exact original tulip asset remains bundled for NativeAudioArtwork');
+assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'));
+assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'));
 
-assert.match(quran, /RecordingRightsStatus\.APPROVED/);
-assert.match(quran, /sha256/);
-assert.match(catalog, /الفاتحة,البقرة/);
-assert.doesNotMatch(catalog, /HttpURLConnection|https?:\/\/|loadStations|loadReciters/,
-  "the native Quran label catalogue contains no online catalogue clients");
+for (const path of [
+  'android/app/src/main/assets/audio/index.html',
+  'android/app/src/main/assets/audio/app.css',
+  'android/app/src/main/assets/audio/app.js',
+  'android/app/src/main/assets/audio/royal-rose-closed.svg',
+  'android/app/src/main/assets/audio/royal-rose-open.svg'
+]) {
+  assert.equal(exists(path), false, 'obsolete audio WebView asset is removed: ' + path);
+}
 
-assert.match(main, /onOpenRadio = \{ openAudio\(NativeAudioActivity\.MODE_RADIO\) \}/);
-assert.doesNotMatch(main, /NativeRadioQuickLaunchActivity/);
-assert.match(home, /إذاعة زين بلادي/);
-assert.match(gate, /إذاعة زين بلادي/);
-assert.match(gate, /دروس التوحيد والمحاضرات/);
-assert.doesNotMatch(manifest, /NativeRadioQuickLaunchActivity/);
-assert.match(manifest, /android:name="\.NativeAudioActivity"/);
-assert.doesNotMatch(activity + gate + main, /NativeAudioWebActivity|Intent\.ACTION_VIEW/);
+assert.match(service, /class NativeMediaService : MediaSessionService\(\)/);
+assert.match(service, /ExoPlayer\.Builder\(this\)/);
+assert.match(service, /MediaSession\.Builder\(this, exoPlayer\)/);
+assert.match(service, /persistPlaybackState\(\)/);
+assert.match(service, /restorePlaybackState\(exoPlayer\)/);
+assert.match(service, /KEY_POSITION/);
+assert.match(service, /PERSIST_INTERVAL_MS = 15_000L/);
+assert.match(service, /Deliberately do not call prepare\(\) or play\(\)/);
+assert.match(service, /setHandleAudioBecomingNoisy\(true\)/);
+assert.match(manifest, /android:name="\.playback\.NativeMediaService"[\s\S]*?android:foregroundServiceType="mediaPlayback"/);
 
-console.log("Native audio is local-only: native buttons, private audio import, Quran, Tawhid lessons and Zain Biladi local recordings.");
+assert.match(catalog, /https:\/\/www\.mp3quran\.net\/api\/v3\/radios\?language=ar/);
+assert.match(catalog, /https:\/\/asmaki\.ma:8000\/radio\.mp3/);
+assert.match(catalog, /https:\/\/archive\.org\/download\/20240309_20240309_1714/);
+assert.match(catalog, /يا رب إن عظمت ذنوبي/);
+assert.match(catalog, /أغيب وذو اللطائف لا يغيب/);
+for (const id of ['tawhid','wasitiyya','dawa','usul','usul2','qawaid','nawqid','kashf','masail','usulIman','usulAqaid','kabair','sharia','maarij','jawhara']) {
+  assert.ok(catalog.includes('"' + id + '"'), 'native audio catalog preserves lesson series ' + id);
+}
+
+assert.doesNotMatch(notebook, /radioToolbarButton = toolbarIconButton|private fun toggleRadioPlayback/,
+  "the saved-works screen does not duplicate the main radio gateway");
+assert.match(nativeHome, /HomeGlyph\.RADIO/);
+assert.match(nativeHome, /تشغيل الإذاعة مباشرة/);
+assert.match(main, /onOpenRadio = \{ open\(NativeRadioQuickLaunchActivity::class\.java\) \}/);
+assert.match(radioLauncher, /NativeMediaCatalog\.quickRadioStation\(\)/);
+assert.match(catalog, /fun quickRadioStation\(\): LiveStation/);
+assert.match(catalog, /quickRadioStation\(\)[\s\S]*?https:\/\/asmaki\.ma:8000\/radio\.mp3/);
+assert.match(radioLauncher, /player\.setMediaItem\(item\)/);
+assert.match(radioLauncher, /player\.prepare\(\)/);
+assert.match(radioLauncher, /player\.play\(\)/);
+assert.match(radioLauncher, /finish\(\)/,
+  "the main radio shortcut starts native playback directly without opening a separate screen");
+
+assert.match(main, /NativeHomeScreen\(/);
+assert.match(main, /NativeAudioActivity::class\.java/);
+assert.match(nativeHome, /onOpenAudio/);
+assert.doesNotMatch(nativeHome + main, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
+assert.doesNotMatch(manifest, /LegacyWebActivity/);
+assert.equal(fs.existsSync(legacyActivityPath), false,
+  'the retired generic WebView activity must not remain in the Android app');
+
+console.log('Native Media3 audio is fully native: Quran, radio, lessons, devotional playback, tulip, native rose, seek and volume controls; audio WebView resources are retired.');

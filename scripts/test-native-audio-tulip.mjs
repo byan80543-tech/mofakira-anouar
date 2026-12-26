@@ -21,7 +21,7 @@ const artworkImports = artwork.split("\n").filter((line) => line.startsWith("imp
 const activityImports = activity.split("\n").filter((line) => line.startsWith("import ")).join("\n");
 assert.doesNotMatch(artworkImports, /WebView|JavascriptInterface/);
 assert.doesNotMatch(activityImports, /WebView|JavascriptInterface/);
-assert.equal((activity.match(/NativeAudioArtwork[.]badge[(]/g) || []).length, 1,
+assert.equal((activity.match(/NativeAudioArtwork[.]badge[(]/g) || []).length, 2,
   "The native row renderer and devotional cards must reuse the same tulip artwork.");
 assert.ok(activity.includes("TulipRowStyle.RECITER"));
 assert.ok(activity.includes("TulipRowStyle.STATION"));

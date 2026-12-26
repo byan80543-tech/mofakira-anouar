@@ -4,25 +4,20 @@ import android.content.Context
 import android.net.Uri
 import java.io.File
 
-/**
- * Strict local-only media boundary shared by the Activity and MediaSession.
- * Only app-private Quran and imported-audio files may reach the player.
- */
+/** Allows approved HTTPS streams and verified local files inside the Quran library only. */
 object OfflineQuranPlaybackPolicy {
     fun isAllowed(raw: String, context: Context): Boolean {
         val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return false
+        if (uri.scheme == "https") return NativeMediaCatalog.isAllowedMediaUrl(raw)
+
         if (uri.scheme != "file" || uri.authority != null || uri.userInfo != null ||
             uri.query != null || uri.fragment != null
         ) return false
 
         return runCatching {
-            val target = File(uri.path ?: return@runCatching false).canonicalFile
-            if (!target.isFile) return@runCatching false
-            val roots = listOf(
-                File(context.filesDir, "quran-library").canonicalFile,
-                File(context.filesDir, "audio-library").canonicalFile
-            )
-            roots.any { root -> target.path.startsWith(root.path + File.separator) }
+            val root = File(context.filesDir, "quran-library").canonicalFile
+            val file = File(uri.path ?: return@runCatching false).canonicalFile
+            file.isFile && file.path.startsWith(root.path + File.separator)
         }.getOrDefault(false)
     }
 }
