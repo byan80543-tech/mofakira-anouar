@@ -107,7 +107,8 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 assertTrue(field.requestFocus())
                 val keyboard = AnwarInAppKeyboard(activity)
                 keyboard.attachManually(field)
-                keyboard.toggleFor(field)
+                field.setOnClickListener { keyboard.toggleFor(field) }
+                field.performClick()
                 fieldRef.set(field)
                 keyboardRef.set(keyboard)
                 assertTrue("The first writing-area tap must open the local keyboard.", keyboard.isPanelShowing)
@@ -125,9 +126,9 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                     assertTrue(requireNotNull(key).performClick())
                 }
                 assertEquals("أإآ", field.text.toString())
-                keyboard.toggleFor(field)
+                field.performClick()
                 assertFalse("The second writing-area tap must hide the keyboard.", keyboard.isPanelShowing)
-                keyboard.toggleFor(field)
+                field.performClick()
                 assertTrue("The next tap must reopen the keyboard.", keyboard.isPanelShowing)
             }
         } finally {
