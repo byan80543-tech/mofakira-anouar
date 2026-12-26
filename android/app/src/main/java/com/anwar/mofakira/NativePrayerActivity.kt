@@ -1,30 +1,22 @@
 package com.anwar.mofakira
 
-import android.app.Activity
 import android.app.AlarmManager
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.SeekBar
-import android.widget.Spinner
-import android.widget.Switch
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.anwar.mofakira.alarm.LocalPrayerCalculator
 import com.anwar.mofakira.alarm.PrayerAlarmScheduler
 import com.anwar.mofakira.alarm.PrayerCalendarRepository
 import com.anwar.mofakira.alarm.PrayerRefreshWorker
@@ -33,91 +25,52 @@ import com.anwar.mofakira.playback.VoiceCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private data class NativePrayerCountry(
-    val api: String,
-    val label: String,
-    val defaultCity: String,
-    val method: String,
-    val timeZone: String
-)
-
-private data class NativePrayerVoice(val key: String, val label: String)
-
-/**
- * First fully native feature screen: prayer times and automatic background adhan.
- *
- * The same SharedPreferences and alarm pipeline are used by the legacy web
- * compatibility activity, so both screens see the same prayer configuration.
- */
-class NativePrayerActivity : Activity() {
-    private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
-    private val navy = AnwarAndroidPalette.PrimaryDark
-    private val blue = AnwarAndroidPalette.Primary
-    private val green = AnwarAndroidPalette.Secondary
-    private val gold = AnwarAndroidPalette.Tertiary
-    private val cream = AnwarAndroidPalette.Background
-    private val ink = AnwarAndroidPalette.OnSurface
-    private val muted = AnwarAndroidPalette.Muted
+/** Native Android prayer calendar and exact background adhan. */
+class NativePrayerActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
-
-    private lateinit var cityInput: EditText
-    private lateinit var countrySpinner: Spinner
-    private lateinit var voiceSpinner: Spinner
-    private lateinit var volumeSeek: SeekBar
-    private lateinit var volumeValue: TextView
-    private lateinit var adhanSwitch: Switch
-    private lateinit var statusText: TextView
-    private lateinit var todayRows: LinearLayout
-    private lateinit var nextPrayerName: TextView
-    private lateinit var nextPrayerTime: TextView
-    private lateinit var countdownText: TextView
-
     private var refreshing = false
-    private var selectedCountryPosition = -1
     private var waitingForExactAlarmSettings = false
     private var nextPrayerTimestamp: Long? = null
+    private var uiState by mutableStateOf(NativePrayerScreenState())
 
     private val countries = listOf(
-        NativePrayerCountry("Morocco", "المغرب", "Meknes", "21", "Africa/Casablanca"),
-        NativePrayerCountry("Algeria", "الجزائر", "Algiers", "19", "Africa/Algiers"),
-        NativePrayerCountry("Tunisia", "تونس", "Tunis", "18", "Africa/Tunis"),
-        NativePrayerCountry("Libya", "ليبيا", "Tripoli", "auto", "Africa/Tripoli"),
-        NativePrayerCountry("Egypt", "مصر", "Cairo", "5", "Africa/Cairo"),
-        NativePrayerCountry("Sudan", "السودان", "Khartoum", "auto", "Africa/Khartoum"),
-        NativePrayerCountry("Mauritania", "موريتانيا", "Nouakchott", "auto", "Africa/Nouakchott"),
-        NativePrayerCountry("Somalia", "الصومال", "Mogadishu", "auto", "Africa/Mogadishu"),
-        NativePrayerCountry("Djibouti", "جيبوتي", "Djibouti", "auto", "Africa/Djibouti"),
-        NativePrayerCountry("Comoros", "جزر القمر", "Moroni", "auto", "Indian/Comoro"),
-        NativePrayerCountry("Saudi Arabia", "السعودية", "Riyadh", "4", "Asia/Riyadh"),
-        NativePrayerCountry("Yemen", "اليمن", "Sanaa", "auto", "Asia/Aden"),
-        NativePrayerCountry("Oman", "عمان", "Muscat", "8", "Asia/Muscat"),
-        NativePrayerCountry("United Arab Emirates", "الإمارات", "Abu Dhabi", "8", "Asia/Dubai"),
-        NativePrayerCountry("Qatar", "قطر", "Doha", "10", "Asia/Qatar"),
-        NativePrayerCountry("Bahrain", "البحرين", "Manama", "8", "Asia/Bahrain"),
-        NativePrayerCountry("Kuwait", "الكويت", "Kuwait City", "9", "Asia/Kuwait"),
-        NativePrayerCountry("Iraq", "العراق", "Baghdad", "auto", "Asia/Baghdad"),
-        NativePrayerCountry("Syria", "سوريا", "Damascus", "auto", "Asia/Damascus"),
-        NativePrayerCountry("Lebanon", "لبنان", "Beirut", "auto", "Asia/Beirut"),
-        NativePrayerCountry("Jordan", "الأردن", "Amman", "23", "Asia/Amman"),
-        NativePrayerCountry("Palestine", "فلسطين", "Gaza", "auto", "Asia/Gaza"),
-        NativePrayerCountry("Turkey", "تركيا", "Ankara", "13", "Europe/Istanbul"),
-        NativePrayerCountry("France", "فرنسا", "Paris", "12", "Europe/Paris"),
-        NativePrayerCountry("Germany", "ألمانيا", "Berlin", "auto", "Europe/Berlin"),
-        NativePrayerCountry("United Kingdom", "بريطانيا", "London", "auto", "Europe/London"),
-        NativePrayerCountry("United States", "الولايات المتحدة", "Washington", "2", "America/New_York"),
-        NativePrayerCountry("Canada", "كندا", "Ottawa", "2", "America/Toronto"),
-        NativePrayerCountry("Pakistan", "باكستان", "Islamabad", "1", "Asia/Karachi"),
-        NativePrayerCountry("India", "الهند", "New Delhi", "auto", "Asia/Kolkata"),
-        NativePrayerCountry("Malaysia", "ماليزيا", "Kuala Lumpur", "17", "Asia/Kuala_Lumpur"),
-        NativePrayerCountry("Indonesia", "إندونيسيا", "Jakarta", "20", "Asia/Jakarta")
-    )
-
-    private val voices = listOf(
-        NativePrayerVoice("calm", "أذان مسجّل كامل · 2:34 · صوت محلي")
+        NativePrayerCountryOption("Morocco", "المغرب", "Meknes", "21", "UTC"),
+        NativePrayerCountryOption("Algeria", "الجزائر", "Algiers", "19", "Africa/Algiers"),
+        NativePrayerCountryOption("Tunisia", "تونس", "Tunis", "18", "Africa/Tunis"),
+        NativePrayerCountryOption("Libya", "ليبيا", "Tripoli", "auto", "Africa/Tripoli"),
+        NativePrayerCountryOption("Egypt", "مصر", "Cairo", "5", "Africa/Cairo"),
+        NativePrayerCountryOption("Sudan", "السودان", "Khartoum", "auto", "Africa/Khartoum"),
+        NativePrayerCountryOption("Mauritania", "موريتانيا", "Nouakchott", "auto", "Africa/Nouakchott"),
+        NativePrayerCountryOption("Somalia", "الصومال", "Mogadishu", "auto", "Africa/Mogadishu"),
+        NativePrayerCountryOption("Djibouti", "جيبوتي", "Djibouti", "auto", "Africa/Djibouti"),
+        NativePrayerCountryOption("Comoros", "جزر القمر", "Moroni", "auto", "Indian/Comoro"),
+        NativePrayerCountryOption("Saudi Arabia", "السعودية", "Riyadh", "4", "Asia/Riyadh"),
+        NativePrayerCountryOption("Yemen", "اليمن", "Sanaa", "auto", "Asia/Aden"),
+        NativePrayerCountryOption("Oman", "عمان", "Muscat", "8", "Asia/Muscat"),
+        NativePrayerCountryOption("United Arab Emirates", "الإمارات", "Abu Dhabi", "8", "Asia/Dubai"),
+        NativePrayerCountryOption("Qatar", "قطر", "Doha", "10", "Asia/Qatar"),
+        NativePrayerCountryOption("Bahrain", "البحرين", "Manama", "8", "Asia/Bahrain"),
+        NativePrayerCountryOption("Kuwait", "الكويت", "Kuwait City", "9", "Asia/Kuwait"),
+        NativePrayerCountryOption("Iraq", "العراق", "Baghdad", "auto", "Asia/Baghdad"),
+        NativePrayerCountryOption("Syria", "سوريا", "Damascus", "auto", "Asia/Damascus"),
+        NativePrayerCountryOption("Lebanon", "لبنان", "Beirut", "auto", "Asia/Beirut"),
+        NativePrayerCountryOption("Jordan", "الأردن", "Amman", "23", "Asia/Amman"),
+        NativePrayerCountryOption("Palestine", "فلسطين", "Gaza", "auto", "Asia/Gaza"),
+        NativePrayerCountryOption("Turkey", "تركيا", "Ankara", "13", "Europe/Istanbul"),
+        NativePrayerCountryOption("France", "فرنسا", "Paris", "12", "Europe/Paris"),
+        NativePrayerCountryOption("Germany", "ألمانيا", "Berlin", "auto", "Europe/Berlin"),
+        NativePrayerCountryOption("United Kingdom", "بريطانيا", "London", "auto", "Europe/London"),
+        NativePrayerCountryOption("United States", "الولايات المتحدة", "Washington", "2", "America/New_York"),
+        NativePrayerCountryOption("Canada", "كندا", "Ottawa", "2", "America/Toronto"),
+        NativePrayerCountryOption("Pakistan", "باكستان", "Islamabad", "1", "Asia/Karachi"),
+        NativePrayerCountryOption("India", "الهند", "New Delhi", "auto", "Asia/Kolkata"),
+        NativePrayerCountryOption("Malaysia", "ماليزيا", "Kuala Lumpur", "17", "Asia/Kuala_Lumpur"),
+        NativePrayerCountryOption("Indonesia", "إندونيسيا", "Jakarta", "20", "Asia/Jakarta")
     )
 
     private val countdownTicker = object : Runnable {
@@ -129,14 +82,60 @@ class NativePrayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = navy
-        window.navigationBarColor = cream
+        window.statusBarColor = AnwarAndroidPalette.PrimaryDark
+        window.navigationBarColor = AnwarAndroidPalette.Background
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        setContentView(buildScreen())
-        loadSettings()
+
+        val saved = PrayerSettings.read(this)
+        val country = countryOption(saved.country)
+        val cities = LocalPrayerCalculator.supportedCities(country.api)
+        val city = cities.firstOrNull { it.first.equals(saved.city, ignoreCase = true) }?.first
+            ?: country.defaultCity.takeIf { LocalPrayerCalculator.isSupportedCity(country.api, it) }
+            ?: cities.firstOrNull()?.first
+            ?: saved.city
+        uiState = NativePrayerScreenState(
+            country = country.api,
+            countryLabel = country.label,
+            city = city,
+            cityLabel = LocalPrayerCalculator.cityLabel(country.api, city),
+            volume = saved.volume,
+            adhanEnabled = saved.enabled,
+            status = "تُحفظ إعدادات الأذان مشفّرة على هذا الجهاز."
+        )
+        if (city != saved.city || saved.timeZone != country.timeZone) {
+            PrayerSettings.updateNative(
+                context = this,
+                enabled = saved.enabled,
+                city = city,
+                country = country.api,
+                method = country.method,
+                timeZone = country.timeZone,
+                voiceKey = saved.voiceKey,
+                volume = saved.volume,
+                school = saved.school
+            )
+        }
+
+        setContent {
+            AnwarNativeTheme {
+                NativePrayerScreen(
+                    state = uiState,
+                    countries = countries,
+                    cities = LocalPrayerCalculator.supportedCities(uiState.country),
+                    onBack = { finish() },
+                    onCountrySelected = ::selectCountry,
+                    onCitySelected = ::selectCity,
+                    onVolumeChanged = { value -> uiState = uiState.copy(volume = value) },
+                    onAdhanEnabledChanged = ::setAdhanEnabled,
+                    onSaveAndRefresh = ::saveAndRefresh,
+                    onTestAudio = ::testAdhanAudio,
+                    onRequestBackgroundAccess = ::requestRequiredAccess
+                )
+            }
+        }
+
         renderSchedule()
         if (!hasCurrentDaySchedule()) refreshCalendar()
     }
@@ -151,9 +150,9 @@ class NativePrayerActivity : Activity() {
                 PrayerAlarmScheduler.scheduleNext(this)
                 PrayerRefreshWorker.ensurePeriodic(this)
                 PrayerRefreshWorker.enqueueNow(this)
-                statusText.text = "اكتمل تفعيل الأذان الخلفي. جرى تحديث الجدول المحلي."
+                setStatus("اكتمل تفعيل أذان الخلفية. يجري تحديث جدول المواقيت.")
             } else {
-                statusText.text = "لم يُمنح إذن المنبّهات الدقيقة؛ بقي الأذان محفوظًا ولم يُجدول بعد."
+                setStatus("لم يُمنح إذن المنبّهات الدقيقة؛ بقي الإعداد محفوظاً ولم يُجدول الأذان.")
             }
         }
         if (PrayerSettings.read(this).enabled) {
@@ -161,7 +160,7 @@ class NativePrayerActivity : Activity() {
                 PrayerAlarmScheduler.scheduleNext(this)
                 PrayerRefreshWorker.ensurePeriodic(this)
             } else {
-                statusText.text = "الأذان محفوظ، لكن تشغيله الدقيق في الخلفية ينتظر إذن «المنبهات والتذكيرات» من Android."
+                setStatus("الأذان محفوظ، لكن تشغيله الدقيق ينتظر إذن «المنبهات والتذكيرات» من Android.")
             }
         }
     }
@@ -171,275 +170,170 @@ class NativePrayerActivity : Activity() {
         super.onPause()
     }
 
-    private fun buildScreen(): View {
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(cream)
-            isFillViewport = true
-            clipToPadding = false
-        }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(16), dp(15), dp(16), dp(28))
-        }
-        scroll.addView(root)
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
-        header.addView(makeButton("رجوع", Color.WHITE, navy) { finish() }, LinearLayout.LayoutParams(dp(78), dp(48)))
-        val headerTitle = text("مواقيت الصلاة والأذان", 20f, navy, true)
-        headerTitle.gravity = Gravity.END or Gravity.CENTER_VERTICAL
-        header.addView(headerTitle, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(10) })
-        root.addView(header)
-
-        root.addView(text("إعدادات الصلاة وجدولة الأذان من داخل تطبيق أندرويد.", 12f, muted, top = 5, bottom = 14))
-        root.addView(nextPrayerCard())
-        root.addView(sectionHeading("مواقيت اليوم"))
-        todayRows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
-            setPadding(dp(13), dp(5), dp(13), dp(5))
-        }
-        root.addView(todayRows)
-
-        root.addView(sectionHeading("الموقع"))
-        val locationCard = card()
-        locationCard.addView(fieldLabel("الدولة"))
-        countrySpinner = Spinner(this)
-        locationCard.addView(countrySpinner, matchWrap(dp(48)))
-        locationCard.addView(fieldLabel("المدينة", 9))
-        cityInput = AnwarLockedEditText(this).apply {
-            textSize = 15f
-            setTextColor(ink)
-            setHintTextColor(muted)
-            hint = "اكتب اسم المدينة"
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_END
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
-            setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = rounded(AnwarAndroidPalette.SurfaceVariant, 10, AnwarAndroidPalette.Outline)
-        }
-        locationCard.addView(cityInput, matchWrap(dp(48)))
-        inAppKeyboard.attach(cityInput)
-        root.addView(locationCard)
-
-        root.addView(sectionHeading("صوت الأذان"))
-        val audioCard = card()
-        voiceSpinner = Spinner(this)
-        audioCard.addView(voiceSpinner, matchWrap(dp(48)))
-        val volumeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
-        volumeRow.addView(text("مستوى الصوت", 12f, ink, true), LinearLayout.LayoutParams(0, dp(38), 1f))
-        volumeValue = text("90%", 12f, green, true)
-        volumeRow.addView(volumeValue)
-        audioCard.addView(volumeRow)
-        volumeSeek = SeekBar(this).apply { max = 100 }
-        audioCard.addView(volumeSeek, matchWrap(dp(40)))
-        root.addView(audioCard)
-
-        root.addView(sectionHeading("الأذان خارج التطبيق"))
-        val adhanCard = card()
-        adhanSwitch = Switch(this).apply {
-            text = "تشغيل الأذان تلقائيًا عند دخول وقت الصلاة"
-            textSize = 13f
-            setTextColor(ink)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, dp(6))
-        }
-        adhanCard.addView(adhanSwitch, matchWrap(dp(55)))
-        adhanCard.addView(text(
-            "يحتاج التشغيل التلقائي الدقيق إلى إذن «المنبهات والتذكيرات» من Android. الصوت محفوظ داخل التطبيق ويعمل محليًا بلا اتصال أو تحديد موقع.",
-            11f,
-            muted,
-            top = 5
-        ))
-        root.addView(adhanCard)
-
-        val refresh = makeButton("حفظ وتحديث المواقيت", gold, navy) { saveAndRefresh() }
-        root.addView(refresh, marginTop(dp(13)))
-        val testAudio = makeButton("تجربة صوت الأذان الآن", green, Color.WHITE) {
-            if (saveSettings() == null) return@makeButton
-            val testIntent = Intent(this, AdhanPlaybackService::class.java)
-                .setAction(AdhanPlaybackService.ACTION_PLAY)
-                .putExtra(AdhanPlaybackService.EXTRA_PRAYER_NAME, "اختبار الصوت")
-                .putExtra(AdhanPlaybackService.EXTRA_TEST_MODE, true)
-            try {
-                ContextCompat.startForegroundService(this, testIntent)
-                statusText.text = "أُرسل طلب اختبار الصوت إلى خدمة أندرويد. استمع الآن إلى الأذان."
-            } catch (error: Exception) {
-                statusText.text = "تعذّر بدء اختبار الأذان: ${error.localizedMessage ?: "خطأ في خدمة التشغيل"}"
-            }
-        }
-        root.addView(testAudio, marginTop(dp(9)))
-        val permission = makeButton("تفعيل الأذان الخلفي", navy, Color.WHITE) {
-            if (!adhanSwitch.isChecked) {
-                // The switch listener saves the setting and starts the permission flow.
-                adhanSwitch.isChecked = true
-            } else {
-                saveSettings()
-                requestRequiredAccess()
-            }
-        }
-        root.addView(permission, marginTop(dp(9)))
-
-        statusText = text("تُحفظ الإعدادات على هذا الجهاز.", 11f, muted, top = 11)
-        root.addView(statusText)
-        root.addView(makeButton("الخدمات القرآنية والدينية", Color.WHITE, green) {
-            startActivity(Intent(this, ReligiousGateActivity::class.java))
-        }, marginTop(dp(18)))
-        return scroll
+    override fun onDestroy() {
+        handler.removeCallbacks(countdownTicker)
+        super.onDestroy()
     }
 
-    private fun nextPrayerCard(): View {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(16), dp(17), dp(16), dp(16))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(navy, blue)
-            ).apply { cornerRadius = dp(18).toFloat() }
-        }
-        box.addView(text("الصلاة القادمة", 12f, AnwarAndroidPalette.DarkPrimary, true, bottom = 5).apply { gravity = Gravity.CENTER })
-        nextPrayerName = text("بانتظار المواقيت", 21f, Color.WHITE, true, bottom = 2).apply { gravity = Gravity.CENTER }
-        nextPrayerTime = text("--:--", 27f, Color.WHITE, true, bottom = 2).apply { gravity = Gravity.CENTER }
-        countdownText = text("--:--:--", 13f, AnwarAndroidPalette.DarkPrimary, true).apply { gravity = Gravity.CENTER }
-        box.addView(nextPrayerName)
-        box.addView(nextPrayerTime)
-        box.addView(countdownText)
-        return box
+    private fun countryOption(country: String): NativePrayerCountryOption =
+        countries.firstOrNull { it.api.equals(country, ignoreCase = true) } ?: countries.first()
+
+    private fun selectCountry(countryApi: String) {
+        val option = countryOption(countryApi)
+        val available = LocalPrayerCalculator.supportedCities(option.api)
+        val city = available.firstOrNull { it.first == option.defaultCity }?.first
+            ?: available.firstOrNull()?.first
+            ?: option.defaultCity
+        uiState = uiState.copy(
+            country = option.api,
+            countryLabel = option.label,
+            city = city,
+            cityLabel = LocalPrayerCalculator.cityLabel(option.api, city),
+            prayerTimes = emptyList(),
+            nextPrayerName = "بانتظار تحديث المواقيت",
+            nextPrayerTime = "--:--",
+            countdown = "--:--:--",
+            status = "اختر المدينة ثم احفظ لتحديث جدول الصلاة."
+        )
     }
 
-    private fun loadSettings() {
-        val config = PrayerSettings.read(this)
-        val countryAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, countries.map { it.label })
-        countryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        countrySpinner.adapter = countryAdapter
-        countrySpinner.setSelection(countries.indexOfFirst { it.api == config.country }.coerceAtLeast(0))
-        selectedCountryPosition = countrySpinner.selectedItemPosition
-        countrySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (position != selectedCountryPosition) {
-                    selectedCountryPosition = position
-                    cityInput.setText(countries[position].defaultCity)
-                }
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+    private fun selectCity(city: String) {
+        if (!LocalPrayerCalculator.isSupportedCity(uiState.country, city)) {
+            setStatus("هذه المدينة غير مدرجة في قاعدة الحساب المحلي.")
+            return
         }
-
-        val voiceAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, voices.map { it.label })
-        voiceAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        voiceSpinner.adapter = voiceAdapter
-        voiceSpinner.setSelection(voices.indexOfFirst { it.key == config.voiceKey }.coerceAtLeast(0))
-
-        cityInput.setText(config.city)
-        volumeSeek.progress = (config.volume * 100).toInt()
-        volumeValue.text = "${volumeSeek.progress}%"
-        adhanSwitch.isChecked = config.enabled
-        volumeSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                volumeValue.text = "${progress}%"
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-        adhanSwitch.setOnCheckedChangeListener { _, isChecked ->
-            persistSettings()
-            if (isChecked) requestRequiredAccess()
-            else {
-                PrayerAlarmScheduler.cancel(this)
-                stopService(Intent(this, AdhanPlaybackService::class.java))
-                statusText.text = "تم إيقاف الأذان التلقائي. تبقى المواقيت ظاهرة."
-            }
-        }
+        uiState = uiState.copy(
+            city = city,
+            cityLabel = LocalPrayerCalculator.cityLabel(uiState.country, city),
+            prayerTimes = emptyList(),
+            nextPrayerName = "بانتظار تحديث المواقيت",
+            nextPrayerTime = "--:--",
+            countdown = "--:--:--",
+            status = "تم اختيار " + LocalPrayerCalculator.cityLabel(uiState.country, city) + ". احفظ لتحديث المواقيت."
+        )
     }
+
+    private fun currentCountry(): NativePrayerCountryOption = countryOption(uiState.country)
 
     private fun saveSettings(): PrayerConfig? {
-        val city = cityInput.text?.toString()?.trim().orEmpty()
-        if (city.isBlank()) {
-            cityInput.error = "أدخل اسم المدينة"
-            statusText.text = "لم تُحفظ الإعدادات؛ اسم المدينة مطلوب."
+        val country = currentCountry()
+        val city = uiState.city.trim()
+        if (!LocalPrayerCalculator.isSupportedCity(country.api, city)) {
+            setStatus("اختر مدينة من القائمة المدعومة قبل حفظ المواقيت.")
             return null
         }
-        val country = countries.getOrNull(countrySpinner.selectedItemPosition) ?: countries.first()
-        val voice = voices.getOrNull(voiceSpinner.selectedItemPosition) ?: voices.first()
-        val config = PrayerSettings.updateNative(
-            context = this,
-            enabled = adhanSwitch.isChecked,
-            city = city,
-            country = country.api,
-            method = country.method,
-            timeZone = country.timeZone,
-            voiceKey = voice.key,
-            volume = volumeSeek.progress / 100f
-        )
-        if (config.enabled) PrayerRefreshWorker.ensurePeriodic(this)
-        else {
-            PrayerAlarmScheduler.cancel(this)
-            stopService(Intent(this, AdhanPlaybackService::class.java))
+        return runCatching {
+            PrayerSettings.updateNative(
+                context = this,
+                enabled = uiState.adhanEnabled,
+                city = city,
+                country = country.api,
+                method = country.method,
+                timeZone = country.timeZone,
+                voiceKey = "calm",
+                volume = uiState.volume.coerceIn(0f, 1f),
+                school = "0"
+            ).also { config ->
+                if (config.enabled) PrayerRefreshWorker.ensurePeriodic(this)
+                else {
+                    PrayerAlarmScheduler.cancel(this)
+                    stopService(Intent(this, AdhanPlaybackService::class.java))
+                }
+            }
+        }.getOrElse { error ->
+            setStatus("تعذّر حفظ إعدادات الصلاة المشفّرة: " + (error.localizedMessage ?: "خطأ غير معروف"))
+            null
         }
-        return config
     }
 
-    private fun persistSettings() {
-        val config = saveSettings() ?: return
-        statusText.text = if (config.enabled) "حُفظت الإعدادات. يجري تحديث جدول الأذان." else "حُفظت الإعدادات."
-        if (config.enabled) refreshCalendar()
+    private fun setAdhanEnabled(enabled: Boolean) {
+        uiState = uiState.copy(adhanEnabled = enabled)
+        val config = saveSettings() ?: run {
+            uiState = uiState.copy(adhanEnabled = false)
+            return
+        }
+        if (enabled) {
+            setStatus("حُفظ الإعداد. يجري تحديث المواقيت وتجهيز أذان الخلفية.")
+            refreshCalendar()
+            requestRequiredAccess()
+        } else {
+            PrayerAlarmScheduler.cancel(this)
+            stopService(Intent(this, AdhanPlaybackService::class.java))
+            setStatus("تم إيقاف الأذان التلقائي. تظل مواقيت الصلاة ظاهرة.")
+        }
     }
 
     private fun saveAndRefresh() {
         val config = saveSettings() ?: return
-        statusText.text = "حُفظت الإعدادات. يجري تحديث مواقيت الصلاة..."
+        setStatus("حُفظت الإعدادات. يجري تحديث مواقيت المدينة محلياً...")
         refreshCalendar()
         if (config.enabled) requestRequiredAccess()
     }
 
+    private fun testAdhanAudio() {
+        if (saveSettings() == null) return
+        if (!VoiceCatalog.supports("calm")) {
+            setStatus("ملف الأذان المحلي غير متاح حالياً.")
+            return
+        }
+        val testIntent = Intent(this, AdhanPlaybackService::class.java)
+            .setAction(AdhanPlaybackService.ACTION_PLAY)
+            .putExtra(AdhanPlaybackService.EXTRA_PRAYER_NAME, "اختبار الصوت")
+            .putExtra(AdhanPlaybackService.EXTRA_TEST_MODE, true)
+        try {
+            ContextCompat.startForegroundService(this, testIntent)
+            setStatus("بدأ تشغيل تسجيل الأذان المحلي. استمع الآن للتحقق من الصوت.")
+        } catch (error: Exception) {
+            setStatus("تعذّر بدء اختبار الأذان: " + (error.localizedMessage ?: "خطأ في خدمة التشغيل"))
+        }
+    }
+
     private fun refreshCalendar() {
         if (refreshing) {
-            statusText.text = "يجري تحديث المواقيت بالفعل..."
+            setStatus("يجري تحديث المواقيت بالفعل...")
+            return
+        }
+        if (!LocalPrayerCalculator.isSupportedCity(uiState.country, uiState.city)) {
+            setStatus("اختر مدينة مدعومة حتى يمكن حساب مواقيتها بدقة.")
             return
         }
         refreshing = true
-        statusText.text = "جارٍ حساب مواقيت الشهر الحالي والقادم محليًا..."
+        uiState = uiState.copy(refreshing = true, status = "جارٍ حساب مواقيت الشهر الحالي والقادم محلياً...")
         Thread({
             val result = runCatching { PrayerCalendarRepository.refreshAndSchedule(this) }
             runOnUiThread {
                 refreshing = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                val success = result.getOrNull() == true
-                if (success) {
-                    statusText.text = "تم تحديث المواقيت وحفظها على الجهاز."
+                uiState = uiState.copy(refreshing = false)
+                if (result.getOrNull() == true) {
+                    setStatus("تم تحديث مواقيت " + uiState.cityLabel + " وحفظ الجدول الجديد على الجهاز.")
                     renderSchedule()
+                    if (uiState.adhanEnabled && hasExactAlarmAccess()) {
+                        PrayerAlarmScheduler.scheduleNext(this)
+                    }
                 } else {
-                    statusText.text = "تعذّر الحساب المحلي. تحقق من اسم المدينة وأنها ضمن المدن المدعومة ثم أعد المحاولة."
+                    setStatus("تعذّر الحساب المحلي لهذه المدينة. اختر مدينة أخرى من القائمة ثم أعد المحاولة.")
                 }
             }
         }, "Anwar-Native-Prayer-Refresh").start()
     }
 
     private fun renderSchedule() {
+        val config = PrayerSettings.read(this)
         val raw = PrayerSettings.eventJson(this)
         val events = runCatching { JSONArray(raw ?: "[]") }.getOrNull() ?: JSONArray()
-        val config = PrayerSettings.read(this)
-        val zone = TimeZone.getTimeZone(config.timeZone)
-        val todayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = zone }
-        val clockFormat = SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = zone }
-        val today = todayFormat.format(Date())
-        val now = System.currentTimeMillis()
+        val zone = runCatching { ZoneId.of(config.timeZone) }.getOrElse { ZoneId.of("UTC") }
+        val zoneObject = TimeZone.getTimeZone(zone)
+        val zoneFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = zoneObject }
+        val clockFormat = SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = zoneObject }
+        val today = zoneFormat.format(Date())
+        val todayLabel = SimpleDateFormat("EEEE، d MMMM yyyy", Locale("ar", "MA"))
+            .apply { timeZone = zoneObject }
+            .format(Date())
 
         val todayEvents = ArrayList<JSONObject>()
         val futureEvents = ArrayList<JSONObject>()
+        val now = System.currentTimeMillis()
         for (index in 0 until events.length()) {
             val item = events.optJSONObject(index) ?: continue
             val timestamp = item.optLong("timestamp", -1L)
@@ -449,40 +343,25 @@ class NativePrayerActivity : Activity() {
         }
         todayEvents.sortBy { it.optLong("timestamp") }
         futureEvents.sortBy { it.optLong("timestamp") }
-        todayRows.removeAllViews()
-        if (todayEvents.isEmpty()) {
-            todayRows.addView(text("لم تُحمّل مواقيت اليوم بعد.", 12f, muted, top = 12, bottom = 12))
-        } else {
-            todayEvents.forEachIndexed { index, event ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_RTL
-                    setPadding(dp(5), dp(9), dp(5), dp(9))
-                }
-                val name = text(event.optString("prayerName", "الصلاة"), 13f, ink, true)
-                row.addView(name, LinearLayout.LayoutParams(0, dp(30), 1f))
-                row.addView(text(clockFormat.format(Date(event.optLong("timestamp"))), 14f, green, true))
-                todayRows.addView(row)
-                if (index != todayEvents.lastIndex) {
-                    val divider = View(this).apply { setBackgroundColor(AnwarAndroidPalette.SurfaceVariant) }
-                    todayRows.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
-                }
-            }
-        }
-
         val next = futureEvents.firstOrNull()
         nextPrayerTimestamp = next?.optLong("timestamp")
-        if (next != null) {
-            nextPrayerName.text = next.optString("prayerName", "الصلاة")
-            nextPrayerTime.text = clockFormat.format(Date(next.optLong("timestamp")))
-            updateCountdown()
-        } else {
-            nextPrayerTimestamp = null
-            nextPrayerName.text = "بانتظار المواقيت"
-            nextPrayerTime.text = "--:--"
-            countdownText.text = "--:--:--"
+        val nextKey = next?.optString("prayerKey")
+        val nextDate = next?.optString("date")
+        val rows = todayEvents.map { event ->
+            NativePrayerTimeRow(
+                key = event.optString("prayerKey"),
+                name = event.optString("prayerName", "الصلاة"),
+                time = clockFormat.format(Date(event.optLong("timestamp"))),
+                isNext = event.optString("prayerKey") == nextKey && event.optString("date") == today && nextDate == today
+            )
         }
+        uiState = uiState.copy(
+            todayLabel = todayLabel,
+            prayerTimes = rows,
+            nextPrayerName = next?.optString("prayerName", "الصلاة") ?: "بانتظار المواقيت",
+            nextPrayerTime = next?.let { clockFormat.format(Date(it.optLong("timestamp"))) } ?: "--:--"
+        )
+        updateCountdown()
     }
 
     private fun updateCountdown() {
@@ -490,8 +369,7 @@ class NativePrayerActivity : Activity() {
         val remaining = timestamp - System.currentTimeMillis()
         if (remaining <= 0L) {
             nextPrayerTimestamp = null
-            nextPrayerName.text = "حان وقت الصلاة"
-            countdownText.text = "00:00:00"
+            uiState = uiState.copy(nextPrayerName = "حان وقت الصلاة", countdown = "00:00:00")
             refreshCalendar()
             return
         }
@@ -499,14 +377,18 @@ class NativePrayerActivity : Activity() {
         val hours = totalSeconds / 3_600L
         val minutes = (totalSeconds % 3_600L) / 60L
         val seconds = totalSeconds % 60L
-        countdownText.text = String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+        uiState = uiState.copy(
+            countdown = String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+        )
     }
 
     private fun hasCurrentDaySchedule(): Boolean {
+        val config = PrayerSettings.read(this)
+        if (!PrayerSettings.hasCurrentSchedule(this, config)) return false
         val raw = PrayerSettings.eventJson(this) ?: return false
         val events = runCatching { JSONArray(raw) }.getOrNull() ?: return false
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            .apply { timeZone = TimeZone.getTimeZone(PrayerSettings.read(this@NativePrayerActivity).timeZone) }
+            .apply { timeZone = TimeZone.getTimeZone(config.timeZone) }
             .format(Date())
         var count = 0
         for (index in 0 until events.length()) {
@@ -524,7 +406,7 @@ class NativePrayerActivity : Activity() {
 
     private fun requestRequiredAccess() {
         if (hasExactAlarmAccess()) {
-            statusText.text = "إذن المنبّهات الدقيقة مفعّل. يجري جدولة الأذان محليًا."
+            setStatus("إذن المنبّهات الدقيقة مفعّل. يجري تجهيز الأذان المحلي.")
             PrayerAlarmScheduler.scheduleNext(this)
             PrayerRefreshWorker.ensurePeriodic(this)
             return
@@ -532,28 +414,24 @@ class NativePrayerActivity : Activity() {
         requestExactAlarmAccess()
     }
 
-    /**
-     * Android owns this special access. Open its exact-alarm page directly;
-     * media playback does not require a separate notification permission gate.
-     */
     private fun requestExactAlarmAccess() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || hasExactAlarmAccess()) {
             PrayerAlarmScheduler.scheduleNext(this)
             PrayerRefreshWorker.ensurePeriodic(this)
             PrayerRefreshWorker.enqueueNow(this)
-            statusText.text = "الأذان الخلفي جاهز. حُدّث جدول الصلاة المحلي."
+            setStatus("أذان الخلفية جاهز. يجري تحديث جدول الصلاة المحلي.")
             return
         }
 
         val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
             .setData(Uri.parse("package:$packageName"))
         waitingForExactAlarmSettings = true
-        statusText.text = "يفتح Android صفحة إذن المنبّهات الدقيقة. فعّل الإذن مرة واحدة ثم عُد إلى المفكرة."
+        setStatus("يفتح Android صفحة إذن المنبّهات الدقيقة. فعّل الإذن مرة واحدة ثم عُد إلى المفكرة.")
         try {
             startActivity(intent)
         } catch (_: Exception) {
             waitingForExactAlarmSettings = false
-            statusText.text = "تعذّر فتح صفحة الإذن تلقائيًا. افتح إعدادات التطبيق ثم فعّل «المنبّهات والتذكيرات»."
+            setStatus("تعذّر فتح صفحة الإذن تلقائياً. افتح إعدادات التطبيق ثم فعّل «المنبهات والتذكيرات».")
             runCatching {
                 startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -563,83 +441,7 @@ class NativePrayerActivity : Activity() {
         }
     }
 
-    private fun card() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = rounded(Color.WHITE, 15, AnwarAndroidPalette.Outline)
+    private fun setStatus(message: String) {
+        uiState = uiState.copy(status = message)
     }
-
-    private fun sectionHeading(value: String) = text(value, 15f, green, true, top = 19, bottom = 8)
-
-    private fun fieldLabel(value: String, top: Int = 0) = text(value, 12f, muted, true, top = top, bottom = 5)
-
-    private fun text(
-        value: String,
-        size: Float,
-        color: Int,
-        bold: Boolean = false,
-        top: Int = 0,
-        bottom: Int = 0
-    ): TextView = TextView(this).apply {
-        text = value
-        textSize = size
-        setTextColor(color)
-        gravity = Gravity.END
-        textAlignment = View.TEXT_ALIGNMENT_VIEW_END
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
-        if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(0, dp(top), 0, dp(bottom))
-    }
-
-    private fun makeButton(
-        label: String,
-        backgroundColor: Int,
-        textColor: Int,
-        action: () -> Unit
-    ) = TextView(this).apply {
-        text = label
-        textSize = 13f
-        setTextColor(textColor)
-        gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        setPadding(dp(10), dp(9), dp(10), dp(9))
-        minimumHeight = dp(48)
-        background = rounded(backgroundColor, 13, if (backgroundColor == Color.WHITE) AnwarAndroidPalette.Outline else null)
-        foreground = android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(Color.argb(38, 27, 57, 49)),
-            null,
-            rounded(Color.WHITE, 13)
-        )
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
-
-    private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
-        GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(radius).toFloat()
-            if (stroke != null) setStroke(dp(1), stroke)
-        }
-
-    private fun matchWrap(height: Int) = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, height
-    )
-
-    private fun marginTop(top: Int) = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-    ).apply { topMargin = top }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density + 0.5f).toInt()
-
-    companion object {
-    }
-
-    override fun onDestroy() {
-        inAppKeyboard.dispose()
-        super.onDestroy()
-    }
-
 }
