@@ -1,172 +1,160 @@
 package com.anwar.mofakira
 
+import android.net.Uri
+import androidx.media3.common.MediaItem
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaRedirectPolicy
 import com.anwar.mofakira.playback.OfflineQuranCatalog
-import com.anwar.mofakira.playback.NativeQuranDownloadManager
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
-import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.net.URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.net.URL
 
-/**
- * Runtime checks for the native media host boundary. These tests do not access
- * the network and can run on the API 35 emulator with airplane mode enabled.
- */
+/** Runtime checks for the media perimeter; tests do not open network connections. */
 @RunWith(AndroidJUnit4::class)
 class NativeMediaCatalogSecurityInstrumentedTest {
+    private val approvedRadio = "https://asmaki.ma:8000/radio.mp3"
 
     @Test
-    fun bundledOfflineCatalogsRemainAvailableWithoutNetworkAccess() {
-        val reciters = NativeMediaCatalog.offlineReciters()
-        assertTrue("Offline Quran reader catalogue must not be empty", reciters.isNotEmpty())
-        assertTrue("Offline Quran reader catalogue must cover all surahs",
-            reciters.all { it.availableSurahs == (1..114).toList() })
-        assertTrue("Offline reader endpoints must remain HTTPS",
-            reciters.all { it.serverUrl.startsWith("https://") })
+    fun bundledQuranMetadataAndFixedRadioLabelRemainAvailableOffline() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val reciters = OfflineQuranCatalog.load(context)
+        assertTrue(reciters.isNotEmpty())
+        assertEquals("abdelrahman-benmoussa", reciters.first().id)
+        assertTrue("No recording may become playable without documented rights",
+            reciters.filter { it.rightsStatus == com.anwar.mofakira.playback.RecordingRightsStatus.APPROVED }
+                .all { reciter -> reciter.rightsEvidence.isNotBlank() && reciter.tracks.all {
+                    it.license.isNotBlank() && it.rightsEvidence.isNotBlank()
+                } })
 
         val stations = NativeMediaCatalog.offlineStations()
-        assertTrue("Offline radio catalogue must retain a visible station", stations.isNotEmpty())
-        assertTrue("Offline station URL must remain inside the approved HTTPS boundary",
-            stations.all { NativeMediaCatalog.isAllowedMediaUrl(it.url) })
+        assertEquals(1, stations.size)
+        assertEquals(approvedRadio, stations.single().url)
+        assertTrue(NativeMediaCatalog.isAllowedLiveRadioUrl(stations.single().url))
     }
 
     @Test
-    fun approvedNativeAudioProvidersRemainPlayable() {
-        val approved = listOf(
-            "https://server8.mp3quran.net/afs/001.mp3",
-            "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/001.mp3",
-            "https://server11.mp3quran.net/koshi/001.mp3",
-            "https://server9.mp3quran.net/omar_warsh/001.mp3",
-            "https://server6.mp3quran.net/bl3/Rewayat-Warsh-A-n-Nafi/001.mp3",
-            "https://media.way2quran.com/abdel-rahman-benmoussa/warsh-an-nafi/001.mp3",
-            "https://asmaki.ma:8000/radio.mp3",
-            "https://d1.islamhouse.com/data/ar/ih_sounds/lesson.mp3",
-            "https://archive.org/download/Sharh_Wasitiya_1432H/01.mp3",
-            "https://sabil-alrashad.com/Home/DownloadAudioFile/36",
-            "https://mail.al-badr.net/download/esound/lesson.mp3"
-        )
-
-        approved.forEach { url ->
-            assertTrue("Expected approved audio URL: $url", NativeMediaCatalog.isAllowedMediaUrl(url))
-        }
-    }
-
-    @Test
-    fun offlineQuranDownloadsAreRestrictedToMp3QuranOwnedHosts() {
-        val approved = listOf(
-            "https://server8.mp3quran.net/afs/001.mp3",
-            "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/001.mp3",
-            "https://server11.mp3quran.net/koshi/001.mp3",
-            "https://server9.mp3quran.net/omar_warsh/001.mp3",
-            "https://server6.mp3quran.net/bl3/Rewayat-Warsh-A-n-Nafi/001.mp3"
-        )
-        approved.forEach { url ->
-            assertTrue("Expected MP3Quran download host: $url",
-                NativeQuranDownloadManager.isDownloadAllowed(url))
-        }
-
+    fun onlyTheExplicitRadioOriginMayOpenNetworkAudio() {
+        assertTrue(NativeMediaCatalog.isAllowedLiveRadioUrl(approvedRadio))
         val rejected = listOf(
-            "http://server8.mp3quran.net/afs/001.mp3",
-            "https://media.way2quran.com/abdel-rahman-benmoussa/warsh-an-nafi/001.mp3",
-            "https://mp3quran.net.evil.example/001.mp3",
-            "https://evil.example/audio.mp3",
-            "https://user@server8.mp3quran.net/afs/001.mp3"
-        )
-        rejected.forEach { url ->
-            assertFalse("Unexpected offline download permission: $url",
-                NativeQuranDownloadManager.isDownloadAllowed(url))
-        }
-    }
-
-    @Test
-    fun untrustedHostsAndUnsafeUriFormsAreRejected() {
-        val rejected = listOf(
-            "http://server8.mp3quran.net/afs/001.mp3",
-            "https://evil.example/audio.mp3",
-            "https://mp3quran.net.evil.example/audio.mp3",
-            "https://archive.org.evil.example/audio.mp3",
-            "https://user@server8.mp3quran.net/afs/001.mp3",
+            "http://asmaki.ma:8000/radio.mp3",
+            "https://asmaki.ma/radio.mp3",
             "https://asmaki.ma:8443/radio.mp3",
-            "https://server8.mp3quran.net/afs/001.mp3#external-fragment"
+            "https://asmaki.ma:8000/radio.mp3?token=external",
+            "https://user@asmaki.ma:8000/radio.mp3",
+            "https://asmaki.ma:8000/radio.mp3#fragment",
+            "https://asmaki.ma:8000/live",
+            "https://asmaki.ma:8000/admin",
+            "https://mp3quran.net/radios/live",
+            "https://server8.mp3quran.net/afs/001.mp3",
+            "https://media.way2quran.com/recitation.mp3",
+            "https://archive.org/download/lesson.mp3",
+            "https://evil.example/audio.mp3",
+            "https://asmaki.ma.evil.example:8000/radio.mp3"
         )
-
-        rejected.forEach { url ->
-            assertFalse("Expected rejected audio URL: $url", NativeMediaCatalog.isAllowedMediaUrl(url))
-        }
+        rejected.forEach { assertFalse("Unexpected network audio origin: $it",
+            NativeMediaCatalog.isAllowedLiveRadioUrl(it)) }
     }
 
-
     @Test
-    fun eachRedirectHopMustRemainInsideTheApprovedHttpsMediaBoundary() {
-        val source = URL("https://server8.mp3quran.net/afs/001.mp3")
-
-        val relative = NativeMediaRedirectPolicy.resolveRedirect(source, "../afs/002.mp3")
-        assertEquals("https://server8.mp3quran.net/afs/002.mp3", relative?.toString())
-
-        val approvedProvider = NativeMediaRedirectPolicy.resolveRedirect(
-            source,
-            "https://archive.org/download/recitation/002.mp3"
-        )
-        assertEquals("https://archive.org/download/recitation/002.mp3", approvedProvider?.toString())
+    fun redirectsCannotLeaveTheApprovedRadioHostOrPort() {
+        val source = URL(approvedRadio)
+        val samePath = NativeMediaRedirectPolicy.resolveRedirect(source, "/radio.mp3")
+        assertNull("The stream endpoint must not redirect, even within its host", samePath)
 
         val rejected = listOf(
             "https://evil.example/audio.mp3",
-            "https://mp3quran.net.evil.example/audio.mp3",
-            "http://server8.mp3quran.net/afs/002.mp3",
-            "ftp://server8.mp3quran.net/afs/002.mp3",
-            "https://user@server8.mp3quran.net/afs/002.mp3",
-            "https://server8.mp3quran.net/afs/002.mp3#fragment",
+            "https://server8.mp3quran.net/afs/001.mp3",
+            "http://asmaki.ma:8000/live",
+            "https://asmaki.ma:8443/live",
+            "https://asmaki.ma:8000/live?token=x",
             "//evil.example/audio.mp3"
         )
         rejected.forEach { location ->
-            assertNull(
-                "Redirect target must be rejected: $location",
-                NativeMediaRedirectPolicy.resolveRedirect(source, location)
-            )
+            assertNull("Redirect escaped the media perimeter: $location",
+                NativeMediaRedirectPolicy.resolveRedirect(source, location))
         }
-
-        assertNull(
-            "A redirect without Location must be rejected",
-            NativeMediaRedirectPolicy.resolveRedirect(source, null)
-        )
-    }
-    @Test
-    fun bundledQuranCatalogueStartsWithMoroccanRecitersAndIsRightsGated() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val reciters = OfflineQuranCatalog.load(context)
-        assertEquals("abdelrahman-benmoussa", reciters.first().id)
-        assertEquals("MA", reciters.first().countryCode)
-        assertEquals("tayeb-kahl-aloyoun", reciters[1].id)
-        assertTrue(reciters.all { it.tracks.isEmpty() })
-        assertTrue(reciters.all { it.rightsEvidence.isBlank() })
+        assertNull(NativeMediaRedirectPolicy.resolveRedirect(source, null))
     }
 
     @Test
-    fun localPlaybackIsRestrictedToThePrivateQuranLibraryDirectory() {
+    fun localPlaybackAcceptsOnlyBundledPrivateAssetsAndCorrectMediaRole() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val library = File(context.filesDir, "quran-library/test")
-        assertTrue(library.mkdirs() || library.isDirectory)
-        val localTrack = File(library, "sample.mp3").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val bundledDirectory = File(context.filesDir, "quran-library/bundled/test-reciter")
+        assertTrue(bundledDirectory.mkdirs() || bundledDirectory.isDirectory)
+        val localTrack = File(bundledDirectory, "sample.mp3")
+            .apply { writeBytes(ByteArray(4_096)) }
+        val oldDownload = File(context.filesDir, "quran-library/downloads/test-reciter/sample.mp3")
+            .apply {
+                parentFile?.mkdirs()
+                writeBytes(ByteArray(4_096))
+            }
         val outsideTrack = File(context.filesDir, "not-quran/sample.mp3").apply {
             parentFile?.mkdirs()
-            writeBytes(byteArrayOf(1, 2, 3))
+            writeBytes(ByteArray(4_096))
         }
         try {
             assertTrue(OfflineQuranPlaybackPolicy.isAllowed(localTrack.toURI().toString(), context))
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowed(oldDownload.toURI().toString(), context))
             assertFalse(OfflineQuranPlaybackPolicy.isAllowed(outsideTrack.toURI().toString(), context))
             assertFalse(OfflineQuranPlaybackPolicy.isAllowed("file:///etc/passwd", context))
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowed("file://untrusted.example/data/audio.mp3", context))
             assertFalse(OfflineQuranPlaybackPolicy.isAllowed("content://com.example.provider/audio", context))
+
+            val bundledItem = MediaItem.Builder()
+                .setMediaId("offline-quran:test-reciter:sample")
+                .setUri(Uri.fromFile(localTrack))
+                .build()
+            assertEquals("offline-quran:test-reciter:sample", bundledItem.mediaId)
+            assertTrue(
+                "MediaItem must retain its local configuration URI",
+                bundledItem.localConfiguration != null
+            )
+            assertEquals(
+                "file",
+                bundledItem.localConfiguration?.uri?.scheme
+            )
+            assertTrue(
+                "Rejected bundled MediaItem: id=${bundledItem.mediaId}, uri=${bundledItem.localConfiguration?.uri}, uriAllowed=${OfflineQuranPlaybackPolicy.isAllowed(bundledItem.localConfiguration?.uri?.toString().orEmpty(), context)}",
+                OfflineQuranPlaybackPolicy.isAllowedMediaItem(bundledItem, context)
+            )
+
+            val wrongLocalRole = MediaItem.Builder()
+                .setMediaId("lesson:external")
+                .setUri(Uri.fromFile(localTrack))
+                .build()
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowedMediaItem(wrongLocalRole, context))
+
+            val radioItem = MediaItem.Builder()
+                .setMediaId("radio:$approvedRadio")
+                .setUri(approvedRadio)
+                .build()
+            assertTrue(OfflineQuranPlaybackPolicy.isAllowedMediaItem(radioItem, context))
+
+            val wrongRemoteRole = MediaItem.Builder()
+                .setMediaId("lesson:external")
+                .setUri(approvedRadio)
+                .build()
+            assertFalse(OfflineQuranPlaybackPolicy.isAllowedMediaItem(wrongRemoteRole, context))
         } finally {
             localTrack.delete()
+            oldDownload.delete()
             outsideTrack.delete()
         }
+    }
+
+    @Test
+    fun bundledCatalogHasNoUnverifiedAudioEntries() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val reciters = OfflineQuranCatalog.load(context)
+        assertTrue(reciters.all { it.tracks.isEmpty() })
+        assertTrue(reciters.all { it.rightsEvidence.isBlank() })
     }
 }

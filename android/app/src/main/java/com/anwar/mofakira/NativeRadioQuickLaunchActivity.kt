@@ -27,6 +27,11 @@ class NativeRadioQuickLaunchActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val station = NativeMediaCatalog.quickRadioStation()
+        if (!NativeMediaCatalog.isAllowedLiveRadioUrl(station.url)) {
+            Toast.makeText(this, "رُفض مصدر إذاعي خارج نطاق البث المعتمد.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         val token = SessionToken(this, ComponentName(this, NativeMediaService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
         controllerFuture = future

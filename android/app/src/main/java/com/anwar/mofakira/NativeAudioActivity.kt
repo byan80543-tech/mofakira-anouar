@@ -1,7 +1,6 @@
 package com.anwar.mofakira
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ComponentName
 import android.graphics.Color
 import android.graphics.Typeface
@@ -26,20 +25,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.Observer
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
-import com.anwar.mofakira.playback.DevotionalTrack
-import com.anwar.mofakira.playback.LessonSeries
 import com.anwar.mofakira.playback.LiveStation
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
 import com.anwar.mofakira.playback.OfflineQuranCatalog
-import com.anwar.mofakira.playback.NativeQuranDownloadManager
-import com.anwar.mofakira.playback.NativeQuranSurahDownloadWorker
-import com.anwar.mofakira.playback.Mp3QuranV4Catalog
-import com.anwar.mofakira.playback.QuranEdition
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
 import com.anwar.mofakira.playback.RecordingRightsStatus
 import com.google.common.util.concurrent.ListenableFuture
@@ -86,23 +75,15 @@ class NativeAudioActivity : Activity() {
     private lateinit var tabButtons: Map<String, TextView>
     private val audioGridCardViews = mutableListOf<Pair<String, TextView>>()
     private var selectedOfflineReciterId: String? = null
-    private var selectedDownloadEdition: QuranEdition? = null
-    private var showingLessonTracks = false
-    private val devotionalPlayButtons = mutableListOf<Pair<String, NativeAudioPlayButton>>()
 
     private var mode = MODE_QURAN
     private var radioAutoStartPending = false
     private var controller: MediaController? = null
-    private val quranDownloadObservers = mutableListOf<Triple<String, LiveData<List<WorkInfo>>, Observer<List<WorkInfo>>>>()
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
     private var isAdjustingVolume = false
     private var stations: List<LiveStation> = emptyList()
-    private var stationsCatalogRemoteLoaded = false
-    private var stationsCatalogAttempted = false
     private var selectedStation: LiveStation? = null
-    private var selectedLessonSeries: LessonSeries = NativeMediaCatalog.lessonSeries.first()
-    private var selectedLessonIndex = 0
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) = syncPlayerUi()
 
@@ -153,16 +134,8 @@ class NativeAudioActivity : Activity() {
         handler.removeCallbacks(progressTicker)
         handler.post(progressTicker)
         syncPlayerUi()
-        // Retry the active remote catalogue only after Android reports a
-        // validated internet route; offline fallback must never recurse.
-        if (hasValidatedInternet()) {
-            when (mode) {
-                MODE_QURAN -> Unit // No network retry for the local Quran library.
-                MODE_RADIO -> if (!stationsCatalogRemoteLoaded && stationsCatalogAttempted) {
-                    stationsCatalogAttempted = false
-                    loadCatalogForMode(MODE_RADIO)
-                }
-            }
+        if (mode == MODE_RADIO && hasValidatedInternet()) {
+            startDefaultRadioIfReady()
         }
     }
 
@@ -173,10 +146,6 @@ class NativeAudioActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(progressTicker)
-        quranDownloadObservers.forEach { (_, liveData, observer) ->
-            liveData.removeObserver(observer)
-        }
-        quranDownloadObservers.clear()
         controller?.removeListener(playerListener)
         controller?.release()
         controller = null
@@ -354,7 +323,6 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun renderMode() {
-        devotionalPlayButtons.clear()
         audioGridCardViews.clear()
         contentArea.removeAllViews()
         tabButtons.forEach { (key, button) ->
@@ -374,14 +342,7 @@ class NativeAudioActivity : Activity() {
     /** Native Quran library: readers and surahs are presented as Android card grids. */
     private fun renderQuran() {
         contentArea.addView(sectionTitle("القرآن الكريم"))
-        when {
-            selectedOfflineReciterId != null -> renderOfflineQuranLibrary()
-            selectedDownloadEdition != null -> renderDownloadableQuranCatalog()
-            else -> {
-                renderOfflineQuranLibrary()
-                renderDownloadableQuranCatalog()
-            }
-        }
+        renderOfflineQuranLibrary()
     }
 
     /** Only bundled recordings with verified redistribution rights are shown. */
@@ -399,7 +360,13 @@ class NativeAudioActivity : Activity() {
             }
             if (approved.isEmpty()) null else reciter to approved
         }
-        if (playableReciters.isEmpty()) return
+        if (playableReciters.isEmpty()) {
+            contentArea.addView(text(
+                "ستظهر التلاوات هنا عند تضمين التسجيلات المعتمدة داخل حزمة المفكرة.",
+                12f, muted, top = 10, bottom = 10
+            ))
+            return
+        }
 
         val selectedId = selectedOfflineReciterId
         if (selectedId == null) {
@@ -472,188 +439,6 @@ class NativeAudioActivity : Activity() {
         }, "Anwar-Offline-Quran-Asset").start()
     }
 
-    /**
-     * Offers stream-and-save playback only for recitations served by MP3Quran,
-     * whose published rights policy permits visitors and developers to copy site material.
-     * Moroccan archive recordings remain separate until their own rights are documented.
-     */
-    private fun renderDownloadableQuranCatalog() {
-        val editions = NativeMediaCatalog.offlineReciters().filter {
-            NativeQuranDownloadManager.isDownloadAllowed(it.surahUrl(1))
-        }
-        if (editions.isEmpty()) return
-
-        val selected = selectedDownloadEdition
-        if (selected == null) {
-            contentArea.addView(sectionTitle("القراء"))
-            addAudioCardGrid(
-                items = editions,
-                label = { it.reciterName },
-                key = { "quran-edition:${it.serverUrl.trimEnd('/')}" }
-            ) { edition ->
-                selectedDownloadEdition = edition
-                renderMode()
-            }
-            return
-        }
-
-        addAudioSelectionHeader(selected.reciterName) {
-            selectedDownloadEdition = null
-            renderMode()
-        }
-        val surahs = selected.availableSurahs.filter { it in 1..114 }
-        addAudioCardGrid(
-            items = surahs,
-            label = { number -> NativeMediaCatalog.surahNames.getOrElse(number - 1) { "السورة $number" } },
-            key = { number -> "quran-surah:${selected.serverUrl.trimEnd('/')}:${number}" }
-        ) { number ->
-            showQuranEditionSurahActions(selected, number)
-        }
-    }
-
-    private fun showQuranEditionSurahActions(edition: QuranEdition, surah: Int) {
-        val surahName = NativeMediaCatalog.surahNames.getOrElse(surah - 1) { "السورة $surah" }
-        AlertDialog.Builder(this)
-            .setTitle(surahName)
-            .setItems(arrayOf("استماع", "حفظ دون إنترنت", "تشغيل المحفوظ")) { _, choice ->
-                when (choice) {
-                    0 -> playQuranEditionSurah(edition, surah)
-                    1 -> downloadQuranEditionSurah(edition, surah)
-                    2 -> playSavedQuranEditionSurah(edition, surah)
-                }
-            }
-            .show()
-    }
-
-    private fun playQuranEditionSurah(edition: QuranEdition, surah: Int) {
-        tryPlayDownloadedQuran(edition, surah) {
-            statusText.text = "جارٍ تجهيز التلاوة…"
-            Thread({
-                val result = runCatching {
-                    Mp3QuranV4Catalog.resolveSurah(
-                        applicationContext,
-                        edition.reciterName,
-                        edition.narrationName,
-                        surah
-                    )
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
-                    result.onSuccess { source ->
-                        val player = controller
-                        if (player == null) {
-                            notConnected()
-                        } else {
-                            val title = NativeMediaCatalog.surahNames[surah - 1]
-                            val item = mediaItem(
-                                id = "quran-v4:${source.recitationCode}:$surah",
-                                url = source.url,
-                                title = "سورة $title",
-                                artist = edition.reciterName,
-                                album = "القرآن الكريم · ${edition.narrationName}"
-                            )
-                            startPlaylist(player, listOf(item), 0, "${edition.displayName} · $title")
-                        }
-                    }.onFailure {
-                        statusText.text = "تعذّر العثور على التسجيل."
-                    }
-                }
-            }, "Anwar-Quran-V4-Resolve").start()
-        }
-    }
-
-    private fun playSavedQuranEditionSurah(edition: QuranEdition, surah: Int) {
-        tryPlayDownloadedQuran(edition, surah) {
-            statusText.text = "هذه السورة غير محفوظة على الجهاز."
-        }
-    }
-
-    private fun tryPlayDownloadedQuran(
-        edition: QuranEdition,
-        surah: Int,
-        onMissing: () -> Unit
-    ) {
-        statusText.text = "جارٍ التحقق من النسخة المحفوظة…"
-        Thread({
-            val localUri = NativeQuranDownloadManager.findDownloaded(
-                applicationContext, edition, surah
-            )
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                if (localUri == null) {
-                    onMissing()
-                } else {
-                    val player = controller
-                    if (player == null) {
-                        notConnected()
-                    } else {
-                        val title = NativeMediaCatalog.surahNames[surah - 1]
-                        val item = mediaItem(
-                            id = "offline-quran:${edition.reciterName}:${edition.narrationName}:$surah",
-                            url = localUri.toString(),
-                            title = "سورة $title",
-                            artist = edition.reciterName,
-                            album = "نسخة محفوظة محلياً · ${edition.narrationName}"
-                        )
-                        startPlaylist(player, listOf(item), 0, "${edition.displayName} · $title")
-                    }
-                }
-            }
-        }, "Anwar-Quran-Local-Verify").start()
-    }
-
-    private fun downloadQuranEditionSurah(edition: QuranEdition, surah: Int) {
-        val workName = NativeQuranDownloadManager.enqueueSurahDownload(this, edition, surah)
-        if (workName == null) {
-            statusText.text = "تعذّر إنشاء مهمة التنزيل."
-            return
-        }
-        statusText.text = "أُضيف التنزيل إلى مهام Android."
-        quranDownloadObservers.filter { it.first == workName }.forEach { (_, liveData, observer) ->
-            liveData.removeObserver(observer)
-        }
-        quranDownloadObservers.removeAll { it.first == workName }
-        val workLiveData = WorkManager.getInstance(applicationContext)
-            .getWorkInfosForUniqueWorkLiveData(workName)
-        val workObserver = Observer<List<WorkInfo>> { infos ->
-            if (isFinishing || isDestroyed) return@Observer
-            val info = infos.lastOrNull() ?: return@Observer
-            when (info.state) {
-                WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
-                    statusText.text = "التنزيل ينتظر اتصالاً صالحاً."
-                }
-                WorkInfo.State.RUNNING -> {
-                    val downloaded = info.progress.getLong(
-                        NativeQuranSurahDownloadWorker.KEY_DOWNLOADED_BYTES, 0L
-                    )
-                    val total = info.progress.getLong(
-                        NativeQuranSurahDownloadWorker.KEY_TOTAL_BYTES, 0L
-                    )
-                    statusText.text = if (total > 0L) {
-                        "جارٍ حفظ السورة: ${downloaded / 1024} من ${total / 1024} كيلوبايت."
-                    } else {
-                        "جارٍ حفظ السورة على الجهاز…"
-                    }
-                }
-                WorkInfo.State.SUCCEEDED -> {
-                    tryPlayDownloadedQuran(edition, surah) {
-                        statusText.text = "اكتمل التنزيل لكن تعذّر اعتماد الملف المحلي."
-                    }
-                }
-                WorkInfo.State.FAILED -> {
-                    statusText.text = info.outputData.getString(
-                        NativeQuranSurahDownloadWorker.KEY_ERROR
-                    ) ?: "تعذّر تنزيل السورة أو التحقق من سلامتها."
-                }
-                WorkInfo.State.CANCELLED -> {
-                    statusText.text = "أُلغي تنزيل السورة."
-                }
-            }
-        }
-        quranDownloadObservers += Triple(workName, workLiveData, workObserver)
-        workLiveData.observeForever(workObserver)
-    }
-
     private fun renderRadio() {
         contentArea.addView(sectionTitle("الإذاعات المباشرة"))
         if (stations.isEmpty()) return
@@ -670,115 +455,57 @@ class NativeAudioActivity : Activity() {
 
     private fun renderLessons() {
         contentArea.addView(sectionTitle("الدروس والمحاضرات"))
-        if (!showingLessonTracks) {
-            addAudioCardGrid(
-                items = NativeMediaCatalog.lessonSeries,
-                label = { it.title },
-                key = { "lesson-series:${it.id}" }
-            ) { series ->
-                selectedLessonSeries = series
-                selectedLessonIndex = 0
-                showingLessonTracks = true
-                renderMode()
-            }
-            return
-        }
-
-        addAudioSelectionHeader(selectedLessonSeries.title) {
-            showingLessonTracks = false
-            renderMode()
-        }
-        val lessonIndices = (0 until selectedLessonSeries.count).toList()
-        addAudioCardGrid(
-            items = lessonIndices,
-            label = { selectedLessonSeries.trackTitle(it) },
-            key = { "lesson:${selectedLessonSeries.id}:$it" }
-        ) { index ->
-            selectedLessonIndex = index
-            playLessons(selectedLessonSeries, index)
-            refreshAudioGridCardSelection()
-        }
+        contentArea.addView(text(
+            "ستظهر الدروس عند تضمين تسجيلاتها المعتمدة داخل حزمة المفكرة.",
+            12f, muted, top = 8, bottom = 8
+        ))
     }
 
     private fun renderIbtihalat() {
-        contentArea.addView(sectionTitle("ابتهالات الشيخ سيد النقشبندي"))
-        contentArea.addView(text("المقطوعتان اللتان اخترناهما من المجموعة الصوتية المحفوظة في Internet Archive.", 11f, muted, bottom = 9))
-        NativeMediaCatalog.devotionalTracks.forEachIndexed { index, track ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                setPadding(dp(12), dp(12), dp(12), dp(12))
-                background = rounded(Color.WHITE, 13, AnwarAndroidPalette.Outline)
-            }
-            val copy = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-            }
-            copy.addView(text(track.title, 13f, navy, true))
-            copy.addView(text(track.sourceLabel, 10f, muted, top = 3))
-            card.addView(
-                NativeAudioArtwork.badge(
-                    this,
-                    widthDp = 36,
-                    heightDp = 38,
-                    radiusDp = 9,
-                    borderColor = AnwarAndroidPalette.Outline,
-                    backgroundColor = AnwarAndroidPalette.SurfaceVariant
-                ),
-                LinearLayout.LayoutParams(dp(36), dp(38)).apply { marginEnd = dp(9) }
-            )
-            card.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
-            val playButton = NativeAudioPlayButton(
-                context = this,
-                itemLabel = track.title,
-                viewSizeDp = 42
-            ) { playDevotional(track, index) }
-            devotionalPlayButtons += track.id to playButton
-            card.addView(
-                playButton,
-                LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(10) }
-            )
-            contentArea.addView(card, marginTop(dp(7)))
+        contentArea.addView(sectionTitle("الابتهالات"))
+        val localLibraryNotice = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = rounded(Color.WHITE, 13, AnwarAndroidPalette.Outline)
         }
+        localLibraryNotice.addView(
+            NativeAudioArtwork.badge(
+                this,
+                widthDp = 36,
+                heightDp = 38,
+                radiusDp = 9,
+                borderColor = AnwarAndroidPalette.Outline,
+                backgroundColor = AnwarAndroidPalette.SurfaceVariant
+            ),
+            LinearLayout.LayoutParams(dp(36), dp(38)).apply { marginEnd = dp(9) }
+        )
+        localLibraryNotice.addView(text(
+            "ستظهر الابتهالات عند تضمين تسجيلاتها المعتمدة داخل حزمة المفكرة.",
+            12f, muted
+        ), LinearLayout.LayoutParams(0, -2, 1f))
+        contentArea.addView(localLibraryNotice, marginTop(dp(7)))
     }
 
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
-            MODE_QURAN -> Unit // Quran catalogue is bundled locally; never fetch a web catalogue.
-            MODE_RADIO -> if (!stationsCatalogRemoteLoaded && !stationsCatalogAttempted) {
-                stationsCatalogAttempted = true
-                if (!hasValidatedInternet()) {
-                    stations = NativeMediaCatalog.offlineStations()
-                    selectedStation = stations.firstOrNull()
-                    if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
-                        renderMode()
-                        statusText.text = "محطة البث محفوظة في القائمة؛ تشغيل البث الحي يحتاج إلى اتصال بالإنترنت. بقية أدوات المفكرة تعمل محلياً."
+            MODE_QURAN -> Unit
+            MODE_RADIO -> {
+                // A fixed bundled station list. No remote catalogue request.
+                stations = NativeMediaCatalog.offlineStations()
+                selectedStation = stations.firstOrNull()
+                if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
+                    renderMode()
+                    statusText.text = if (hasValidatedInternet()) {
+                        "اختر محطة البث المباشر لبدء الاستماع."
+                    } else {
+                        "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
                     }
-                    return
                 }
-                statusText.text = "جارٍ تحميل محطات البث المباشر…"
-                Thread({
-                    val loaded = NativeMediaCatalog.loadStations()
-                    runOnUiThread {
-                        stations = loaded
-                        stationsCatalogRemoteLoaded = true
-                        if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
-                            selectedStation = stations.firstOrNull()
-                            renderMode()
-                            statusText.text = if (loaded.isNotEmpty()) {
-                                "تم تجهيز ${loaded.size} محطة بث."
-                            } else {
-                                "تعذّر تحميل المحطات. تحقق من الاتصال وأعد المحاولة."
-                            }
-                            startDefaultRadioIfReady()
-                        }
-                    }
-                }, "Anwar-Native-Radio-Catalog").start()
-            } else {
-                if (selectedStation == null) selectedStation = stations.firstOrNull()
                 startDefaultRadioIfReady()
             }
+            else -> Unit
         }
     }
 
@@ -807,6 +534,10 @@ class NativeAudioActivity : Activity() {
     private fun startDefaultRadioIfReady() {
         if (!radioAutoStartPending || mode != MODE_RADIO || isFinishing || isDestroyed) return
         val player = controller ?: return
+        if (!hasValidatedInternet()) {
+            statusText.text = "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
+            return
+        }
         val station = selectedStation ?: stations.firstOrNull() ?: return
         selectedStation = station
         val mediaId = "radio:${station.url}"
@@ -819,8 +550,12 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun playStation(station: LiveStation) {
-        if (!NativeMediaCatalog.isAllowedMediaUrl(station.url)) {
-            statusText.text = "رُفض مصدر إذاعي خارج قائمة المصادر المعتمدة."
+        if (!hasValidatedInternet()) {
+            statusText.text = "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
+            return
+        }
+        if (!NativeMediaCatalog.isAllowedLiveRadioUrl(station.url)) {
+            statusText.text = "رُفض مصدر إذاعي خارج نطاق البث المعتمد."
             return
         }
         val c = controller ?: return notConnected()
@@ -831,44 +566,7 @@ class NativeAudioActivity : Activity() {
             artist = "إذاعات مفكرة أنوار",
             album = "بث مباشر"
         )
-        c.setMediaItem(item)
-        c.prepare()
-        c.play()
-        statusText.text = "جارٍ الاتصال بمحطة «${station.name}»…"
-    }
-
-    private fun playLessons(series: LessonSeries, startIndex: Int) {
-        val c = controller ?: return notConnected()
-        if (series.count <= 0) {
-            statusText.text = "لا توجد ملفات مباشرة لهذه السلسلة. افتح فهرس المصدر."
-            statusText.text = "لا توجد ملفات صوتية مباشرة لهذه السلسلة داخل المكتبة."
-            return
-        }
-        val items = (0 until series.count).map { index ->
-            mediaItem(
-                id = "lesson:${series.id}:$index",
-                url = series.urlForIndex(index),
-                title = series.trackTitle(index),
-                artist = "الشيخ عبد الرزاق البدر",
-                album = series.title
-            )
-        }
-        startPlaylist(c, items, startIndex.coerceIn(0, items.lastIndex),
-            "${series.title} · ${series.trackTitle(startIndex.coerceIn(0, items.lastIndex))}")
-    }
-
-    private fun playDevotional(track: DevotionalTrack, index: Int) {
-        val c = controller ?: return notConnected()
-        val items = NativeMediaCatalog.devotionalTracks.map { item ->
-            mediaItem(
-                id = "ibtihal:${item.id}",
-                url = item.url,
-                title = item.title,
-                artist = "الشيخ سيد النقشبندي",
-                album = "ابتهالات مختارة · مفكرة أنوار"
-            )
-        }
-        startPlaylist(c, items, index.coerceIn(0, items.lastIndex), track.title)
+        startPlaylist(c, listOf(item), 0, station.name)
     }
 
     private fun mediaItem(id: String, url: String, title: String, artist: String, album: String): MediaItem =
@@ -890,9 +588,7 @@ class NativeAudioActivity : Activity() {
             return
         }
         if (items.any { item ->
-                !OfflineQuranPlaybackPolicy.isAllowed(
-                    item.localConfiguration?.uri?.toString().orEmpty(), this
-                )
+                !OfflineQuranPlaybackPolicy.isAllowedMediaItem(item, this)
             }
         ) {
             statusText.text = "رُفضت قائمة تحتوي على مصدر صوتي غير معتمد."
@@ -925,14 +621,10 @@ class NativeAudioActivity : Activity() {
             else -> "$title · $artist"
         }
         val isPlaying = c?.isPlaying == true
-        val currentMediaId = c?.currentMediaItem?.mediaId.orEmpty()
         playPauseButton.setPlaybackActive(isPlaying)
         playPauseButton.alpha = if ((c?.mediaItemCount ?: 0) > 0) 1f else 0.55f
         updateVolumeUi()
         refreshAudioGridCardSelection()
-        devotionalPlayButtons.forEach { (trackId, button) ->
-            button.setPlaybackActive(isPlaying && currentMediaId == "ibtihal:$trackId")
-        }
         updateProgress()
     }
 

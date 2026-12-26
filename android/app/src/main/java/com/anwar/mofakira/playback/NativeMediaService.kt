@@ -110,8 +110,7 @@ class NativeMediaService : MediaSessionService() {
                     // A trusted controller cannot use the MediaSession as a
                     // route to play an arbitrary HTTPS URL.
                     val allApproved = mediaItems.all { item ->
-                        val uri = item.localConfiguration?.uri?.toString().orEmpty()
-                        OfflineQuranPlaybackPolicy.isAllowed(uri, this@NativeMediaService)
+                        OfflineQuranPlaybackPolicy.isAllowedMediaItem(item, this@NativeMediaService)
                     }
                     return Futures.immediateFuture(
                         if (allApproved) mediaItems else mutableListOf()
@@ -147,7 +146,7 @@ class NativeMediaService : MediaSessionService() {
         for (index in 0 until current.mediaItemCount) {
             val item = current.getMediaItemAt(index)
             val uri = item.localConfiguration?.uri?.toString().orEmpty()
-            if (!OfflineQuranPlaybackPolicy.isAllowed(uri, this)) continue
+            if (!OfflineQuranPlaybackPolicy.isAllowedMediaItem(item, this)) continue
             val metadata = item.mediaMetadata
             items.put(
                 JSONObject()
@@ -216,20 +215,18 @@ class NativeMediaService : MediaSessionService() {
             val saved = savedItems.optJSONObject(index) ?: continue
             val uriText = saved.optString("uri")
             val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: continue
-            if (!OfflineQuranPlaybackPolicy.isAllowed(uriText, this)) continue
-
             val metadata = MediaMetadata.Builder()
                 .setTitle(saved.optString("title").take(160))
                 .setArtist(saved.optString("artist").take(160))
                 .setAlbumTitle(saved.optString("album").take(160))
                 .build()
-            items.add(
-                MediaItem.Builder()
-                    .setMediaId(saved.optString("id").take(200))
-                    .setUri(uri)
-                    .setMediaMetadata(metadata)
-                    .build()
-            )
+            val restoredItem = MediaItem.Builder()
+                .setMediaId(saved.optString("id").take(200))
+                .setUri(uri)
+                .setMediaMetadata(metadata)
+                .build()
+            if (!OfflineQuranPlaybackPolicy.isAllowedMediaItem(restoredItem, this)) continue
+            items.add(restoredItem)
         }
         if (items.isEmpty()) return
 

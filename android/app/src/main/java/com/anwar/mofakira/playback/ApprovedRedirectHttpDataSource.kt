@@ -36,7 +36,7 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
         if (dataSpec.httpMethod != DataSpec.HTTP_METHOD_GET || dataSpec.httpBody != null) {
             throw IOException("Only body-free GET requests are supported by the approved media source")
         }
-        if (!NativeMediaCatalog.isAllowedMediaUrl(dataSpec.uri.toString())) {
+        if (!NativeMediaCatalog.isAllowedLiveRadioUrl(dataSpec.uri.toString())) {
             throw IOException("Media URL is outside the approved HTTPS provider list")
         }
 
@@ -68,15 +68,15 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
                 activeConnection.setRequestProperty("Accept-Encoding", "identity")
                 activeConnection.setRequestProperty("User-Agent", USER_AGENT)
 
-                val originalHost = dataSpec.uri.host
-                val isCrossHostHop = !currentUrl.host.equals(originalHost, ignoreCase = true)
                 dataSpec.httpRequestHeaders.forEach { (name, value) ->
                     val key = name.lowercase()
-                    val credentialHeader = key == "authorization" ||
+                    val sensitiveHeader = key == "authorization" ||
                         key == "cookie" || key == "proxy-authorization"
                     val transportHeader = key == "host" || key == "range" ||
                         key == "accept-encoding" || key == "connection"
-                    if (!transportHeader && !(isCrossHostHop && credentialHeader)) {
+                    // The radio origin receives no app account tokens, cookies,
+                    // or proxy credentials, even for a same-host redirect.
+                    if (!transportHeader && !sensitiveHeader) {
                         activeConnection.setRequestProperty(name, value)
                     }
                 }
@@ -252,20 +252,8 @@ internal class ApprovedRedirectHttpDataSource : BaseDataSource(/* isNetwork= */ 
 /** Pure redirect decision shared by the network source and emulator tests. */
 internal object NativeMediaRedirectPolicy {
     fun resolveRedirect(currentUrl: URL, location: String?): URL? {
-        val destination = location?.trim()?.takeIf { it.isNotEmpty() && it.length <= 2_000 }
-            ?: return null
-        return runCatching {
-            val next = URL(currentUrl, destination)
-            val nextUri = Uri.parse(next.toString())
-            if (nextUri.scheme != "https" ||
-                nextUri.userInfo != null ||
-                nextUri.encodedFragment != null ||
-                !NativeMediaCatalog.isAllowedMediaUrl(next.toString())
-            ) {
-                null
-            } else {
-                next
-            }
-        }.getOrNull()
+        // The approved station publishes one fixed endpoint. Redirects are
+        // rejected rather than granting the stream server another URL path.
+        return null
     }
 }
