@@ -41,9 +41,7 @@ object NativeMediaCatalog {
         uri.scheme == "https" &&
             host == RADIO_HOST &&
             uri.port == RADIO_PORT &&
-            path.startsWith("/") &&
-            path.length <= 256 &&
-            path.split('/').none { it == "." || it == ".." } &&
+            path == "/radio.mp3" &&
             uri.userInfo == null &&
             uri.query == null &&
             uri.fragment == null
