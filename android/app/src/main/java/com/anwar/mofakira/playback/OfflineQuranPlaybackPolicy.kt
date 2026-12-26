@@ -16,7 +16,10 @@ object OfflineQuranPlaybackPolicy {
         val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return false
         if (uri.scheme == "https") return NativeMediaCatalog.isAllowedLiveRadioUrl(raw)
 
-        if (uri.scheme != "file" || uri.authority != null || uri.userInfo != null ||
+        // Uri.fromFile() may serialize a local URI as file:///path and
+        // Android exposes its empty authority as ""; reject only a non-empty
+        // authority so canonical private-file URIs remain playable.
+        if (uri.scheme != "file" || !uri.authority.isNullOrEmpty() || uri.userInfo != null ||
             uri.query != null || uri.fragment != null
         ) return false
 
