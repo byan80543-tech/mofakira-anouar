@@ -41,8 +41,8 @@ object PrayerSettings {
     fun read(context: Context): PrayerConfig {
         val p = state(context)
         val country = safeText(p.optString(KEY_COUNTRY, "Morocco"), "Morocco")
-        val rawZone = p.optString(KEY_TIME_ZONE, "UTC")
-        val zone = normalizedTimeZone(country, rawZone, "UTC")
+        val rawZone = p.optString(KEY_TIME_ZONE, "Africa/Casablanca")
+        val zone = normalizedTimeZone(country, rawZone, "Africa/Casablanca")
         return PrayerConfig(
             enabled = p.optBoolean(KEY_ENABLED, false),
             city = safeText(p.optString(KEY_CITY, "Meknes"), "Meknes"),
@@ -154,9 +154,10 @@ object PrayerSettings {
     ).joinToString("|")
 
     private fun normalizedTimeZone(country: String, requested: String, fallback: String): String {
-        if (country.trim().equals("Morocco", ignoreCase = true) ||
-            country.trim() == "المغرب" || country.trim() == "المملكة المغربية"
-        ) return "UTC"
+        val countryKey = country.trim().lowercase()
+            .replace('ة', 'ه')
+            .replace(Regex("\\s+"), " ")
+        if (countryKey in setOf("morocco", "المغرب", "المملكه المغربيه")) return "UTC"
         return runCatching { ZoneId.of(requested).id }.getOrElse { fallback }
     }
 
