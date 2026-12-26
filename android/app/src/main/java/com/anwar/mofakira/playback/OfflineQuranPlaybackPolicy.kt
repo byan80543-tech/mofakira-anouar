@@ -46,5 +46,5 @@ object OfflineQuranPlaybackPolicy {
 
     private const val MIN_BUNDLED_AUDIO_BYTES = 4_096L
     private val RECITER_DIRECTORY = Regex("[a-z0-9][a-z0-9-]{1,63}")
-    private val BUNDLED_FILE_NAME = Regex("[a-z0-9][a-z0-9_-]{0,63}\\\\.(mp3|ogg|m4a)")
+    private val BUNDLED_FILE_NAME = Regex("[a-z0-9][a-z0-9_-]{0,63}\\.(mp3|ogg|m4a)")
 }
