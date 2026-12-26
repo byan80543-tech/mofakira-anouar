@@ -1673,6 +1673,7 @@ class NativeNotebookActivity : FragmentActivity() {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = paperBackground(note.paper, 15)
             elevation = dp(1).toFloat()
+            contentDescription = "بطاقة عمل محفوظ؛ المحتوى مخفي"
             isClickable = !archiveOnly
             isFocusable = !archiveOnly
             if (!archiveOnly) setOnClickListener { showEditor(note) }
@@ -1689,15 +1690,16 @@ class NativeNotebookActivity : FragmentActivity() {
         card.addView(top)
 
         card.addView(text(
-            note.title.ifBlank { "بلا عنوان" },
+            "عمل محفوظ",
             16f, green, true, top = 7, bottom = 5
         ))
-        val preview = note.text.replace(Regex("\\s+"), " ").trim().take(190)
-        val previewText = text(
-            preview.ifBlank { "لا يوجد محتوى نصي" },
-            12f, note.textColor
-        ).apply { typeface = fontTypeface(note.font) }
-        card.addView(previewText)
+        card.addView(text(
+            "المحتوى مخفي في البطاقة",
+            12f, muted
+        ).apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            contentDescription = "محتوى العمل مخفي"
+        })
         card.addView(text(formatDate(note.updatedAt), 10f, muted, top = 8))
 
         card.setOnLongClickListener {
