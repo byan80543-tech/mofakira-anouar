@@ -18,8 +18,9 @@ import kotlin.math.tan
 
 /**
  * Offline port of the project's bundled PrayTime 3.2 engine.
- * City coordinates, IANA zones, calculation methods and Morocco calibration
- * intentionally mirror local-prayer-engine.js.
+ * City coordinates and calculation methods follow the bundled offline engine.
+ * Morocco deliberately uses fixed UTC because the Kingdom's statutory clock
+ * returned to GMT in September 2026; it must not depend on device tzdata.
  */
 object LocalPrayerCalculator {
     data class Place(
@@ -134,7 +135,9 @@ object LocalPrayerCalculator {
 
     fun supportedCities(country: String): List<Pair<String, String>> {
         val countryKey = normalizeCountry(country)
-        return places.filter { normalizeCountry(it.country) == countryKey }.map { it.city to cityLabel(it) }
+        return places.filter { normalizeCountry(it.country) == countryKey }
+            .map { it.city to cityLabel(it) }
+            .sortedBy { it.second }
     }
 
     fun isSupportedCity(country: String, city: String): Boolean = findPlace(country, city) != null
