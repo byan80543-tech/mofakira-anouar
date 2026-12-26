@@ -12,7 +12,7 @@ const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const nativeAudio = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt');
 const nativeArtwork = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioArtwork.kt');
-const nativeRose = read('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt');
+const audioPlayButton = read('android/app/src/main/java/com/anwar/mofakira/NativeAudioPlayButton.kt');
 const mediaService = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
 
@@ -46,8 +46,13 @@ assert.doesNotMatch(nativeAudio, /WebView|JavascriptInterface|WebViewClient|andr
 assert.match(nativeAudio, /MediaController\.Builder\(this, token\)\.buildAsync\(\)/);
 assert.match(nativeAudio, /NativeMediaService::class\.java/);
 assert.match(nativeAudio, /volumeSeekBar = SeekBar\(this\)/);
-assert.match(nativeAudio, /seekToNextMediaItem/);
-assert.match(nativeAudio, /seekToPreviousMediaItem/);
+assert.doesNotMatch(nativeAudio, /seekToNextMediaItem|seekToPreviousMediaItem/);
+assert.match(nativeAudio, /NativeAudioPlayButton\\(/);
+assert.doesNotMatch(nativeAudio, /NativeRosePlayButton|devotionalRoseButtons|pendingRoseBloomKeys/);
+assert.doesNotMatch(audioPlayButton, /anwar_rose|AnimatorSet|ObjectAnimator/);
+assert.equal(exists('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt'), false);
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'), false);
+assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'), false);
 assert.match(nativeAudio, /private fun renderQuran\(/);
 assert.match(nativeAudio, /private fun renderRadio\(/);
 assert.match(nativeAudio, /private fun renderLessons\(/);
@@ -56,10 +61,6 @@ assert.match(nativeAudio, /private fun renderIbtihalat\(/);
 assert.match(nativeArtwork, /TULIP_ASSET = "audio\/tulip-cutout\.svg"/,
   'the exact original tulip is retained as the native list artwork');
 assert.ok(exists('android/app/src/main/assets/audio/tulip-cutout.svg'));
-assert.match(nativeRose, /R\.drawable\.anwar_rose_closed/);
-assert.match(nativeRose, /R\.drawable\.anwar_rose_open/);
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'));
-assert.ok(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'));
 
 assert.match(mediaService, /class NativeMediaService : MediaSessionService/);
 assert.match(mediaService, /persistPlaybackState\(\)/);
@@ -74,4 +75,4 @@ const audioAssetNames = fs.readdirSync(new URL('../android/app/src/main/assets/a
 assert.deepEqual(audioAssetNames, ['tulip-cutout.svg'],
   'the audio assets folder retains only the tulip bitmap container consumed by native Android');
 
-console.log('Dedicated audio WebView and HTML shell retired; native Media3 audio and original tulip/rose artwork retained. The legacy full-screen WebView route is retired.');
+console.log('Dedicated audio WebView and HTML shell retired; native Media3 audio and the original tulip are retained with compact Android play/pause controls. Rose artwork is removed.');
