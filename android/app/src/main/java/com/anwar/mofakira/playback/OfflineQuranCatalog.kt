@@ -123,17 +123,25 @@ object OfflineQuranCatalog {
             !isSafeBundledAudioPath(track.assetPath)
         ) return null
 
-        val directory = File(context.filesDir, "quran-library/" + reciter.id)
+        if (!idPattern.matches(reciter.id) || !idPattern.matches(track.id)) return null
+        val bundledRoot = File(context.filesDir, "quran-library/bundled").canonicalFile
+        val directory = File(bundledRoot, reciter.id).canonicalFile
+        if (!directory.path.startsWith(bundledRoot.path + File.separator)) return null
         if (!directory.exists() && !directory.mkdirs()) return null
         val extension = track.assetPath.substringAfterLast(".")
-        val target = File(directory, track.id + "." + extension)
-        if (target.isFile && sha256(target) == track.sha256) return Uri.fromFile(target)
+        if (extension !in setOf("mp3", "ogg", "m4a")) return null
+        val target = File(directory, track.id + "." + extension).canonicalFile
+        if (!target.path.startsWith(directory.path + File.separator)) return null
+        if (target.isFile && target.length() >= 4_096L &&
+            runCatching { sha256(target) == track.sha256 }.getOrDefault(false)
+        ) return Uri.fromFile(target)
 
-        val temporary = File(directory, track.id + ".part")
+        val temporary = File(directory, track.id + ".part").canonicalFile
         return runCatching {
             context.assets.open(track.assetPath).use { input ->
                 temporary.outputStream().buffered().use { output -> input.copyTo(output) }
             }
+            require(temporary.length() >= 4_096L) { "Bundled Quran audio asset is too small" }
             require(sha256(temporary) == track.sha256) { "Quran audio asset hash mismatch" }
             if (target.exists() && !target.delete()) error("Unable to replace invalid cached audio")
             require(temporary.renameTo(target)) { "Unable to finalize local Quran audio" }
