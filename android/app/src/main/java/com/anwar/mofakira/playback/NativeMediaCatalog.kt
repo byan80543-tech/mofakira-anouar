@@ -31,8 +31,8 @@ object NativeMediaCatalog {
 
     /**
      * Strict stream allowlist. No arbitrary host, scheme, port, credentials,
-     * query string or fragment is accepted. Redirect handling adds same-host
-     * and same-port checks before every subsequent request.
+     * query string or fragment is accepted. The endpoint path is exact,
+     * and every redirect is rejected rather than widening this capability.
      */
     fun isAllowedLiveRadioUrl(raw: String): Boolean = runCatching {
         val uri = Uri.parse(raw.trim())
