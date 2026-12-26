@@ -124,11 +124,14 @@ assert.match(extractionRules, /<exclude domain="database" path="\."\s*\/>/);
 
 assert.match(keyboard, /editable\.replace\(start, end, value\)/);
 assert.match(keyboard, /editable\.delete\(previous, start\)/);
-assert.match(keyboard, /isOutsideTouchable = true/);
+assert.match(keyboard, /isOutsideTouchable = false/);
 assert.match(keyboard, /key\(field, "تم"\)/);
 assert.doesNotMatch(keyboard, /labels\.asReversed\(\)/);
 assert.match(keyboard, /layoutDirection = View\.LAYOUT_DIRECTION_LTR/);
 assert.match(keyboard, /arabicDiacritics\.chunked\(5\)/);
+assert.match(keyboard, /arabicHamzaLetters = listOf\("أ", "إ", "آ"\)/);
+assert.match(keyboard, /fun toggleFor\(field: EditText\)/);
+assert.match(keyboard, /fun toggleForActiveField\(\): Boolean/);
 assert.match(keyboard, /weighted\(1f, if \(emphasized\) 54 else 40\)/);
 assert.match(keyboard, /textSize = if \(emphasized\) 24f/);
 assert.match(keyboard, /selectionBounds\(field, editable\.length\)/);
@@ -185,13 +188,18 @@ for (const [index, source] of nativeScreens.entries()) {
 
 // Writer and notebook keep their local keyboard; passphrases are protected too.
 assert.match(writer, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
-assert.match(writer, /dockGlyphButton\("keyboard", "فتح لوحة المفاتيح"\)/);
+assert.match(writer, /dockGlyphButton\("keyboard", "فتح أو إخفاء لوحة المفاتيح"\)/);
+assert.match(writer, /titleInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(titleInput\) \}/);
+assert.match(writer, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
+assert.match(notebook, /titleInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(titleInput\) \}/);
+assert.match(notebook, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
 assert.match(writer, /inAppKeyboard\.attach\(find, replace\)/);
 assert.match(writer, /inAppKeyboard\.attach\(rows, columns\)/);
 assert.match(writer, /inAppKeyboard\.attach\(cell\) \{ hasFocus ->/);
 assert.match(writer, /inAppKeyboard\.attach\(password\)/);
 assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
-assert.match(notebook, /toolbarIconButton\("keyboard", "فتح لوحة المفاتيح"\)/);
+assert.match(notebook, /editorDockGlyphButton\("keyboard", "فتح أو إخفاء لوحة المفاتيح"\)/);
+assert.doesNotMatch(notebook, /toolbarIconButton\("keyboard"/);
 assert.match(notebook, /inAppKeyboard\.attach\(passwordInput\)/);
 assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attach\(it\) \}/);
 assert.match(adhkar, /inAppKeyboard\.attachManually\(editor\)/);

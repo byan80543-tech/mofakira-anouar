@@ -213,6 +213,8 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(6) })
         inAppKeyboard.attachManually(titleInput, bodyInput)
+        titleInput.setOnClickListener { inAppKeyboard.toggleFor(titleInput) }
+        bodyInput.setOnClickListener { inAppKeyboard.toggleFor(bodyInput) }
 
         tableContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -403,8 +405,8 @@ class NativeWritingActivity : ComponentActivity() {
             exportCurrentWorkToAnouarX()
         })
         addAction(documentTools, dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
-        addAction(documentTools, dockGlyphButton("keyboard", "فتح لوحة المفاتيح") {
-            if (!inAppKeyboard.showForActiveField()) inAppKeyboard.showFor(bodyInput)
+        addAction(documentTools, dockGlyphButton("keyboard", "فتح أو إخفاء لوحة المفاتيح") {
+            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
         })
         dock.addView(documentTools, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
