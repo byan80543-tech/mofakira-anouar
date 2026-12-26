@@ -64,8 +64,8 @@ const selectedArtworkBytes = fs.readFileSync(selectedArtworkPath);
 assert.ok(selectedArtworkBytes.length > 5000, "the selected artwork is a full raster image, not a placeholder");
 assert.equal(selectedArtworkBytes.toString("ascii", 0, 4), "RIFF");
 assert.equal(selectedArtworkBytes.toString("ascii", 8, 12), "WEBP");
-assert.match(androidGradle, /versionCode = 56/);
-assert.match(androidGradle, /versionName = "0.10.37"/);
+assert.match(androidGradle, /versionCode = 57/);
+assert.match(androidGradle, /versionName = "0.10.38"/);
 
 // The retired PWA/Legacy activity no longer owns microphone or permission flows.
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
