@@ -230,7 +230,8 @@ internal class AppUpdateManager(
                         preferences.edit().putString(KEY_NOTIFIED_VERSION, available.versionName).apply()
                     }
                     val dismissedVersion = preferences.getString(KEY_DISMISSED_VERSION, null)
-                    if (dismissedVersion != available.versionName && preparedApkFile() == null) {
+                    if (dismissedVersion != available.versionName && preparedApkFile() == null &&
+                        downloadId <= 0L && !verifyingDownload) {
                         showAvailableUpdateDialog(available)
                     }
                 }
