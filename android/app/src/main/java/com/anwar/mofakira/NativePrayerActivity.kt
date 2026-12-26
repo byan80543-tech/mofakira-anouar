@@ -25,7 +25,6 @@ import com.anwar.mofakira.playback.VoiceCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
-import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -327,8 +326,7 @@ class NativePrayerActivity : ComponentActivity() {
         } else {
             JSONArray()
         }
-        val zone = runCatching { ZoneId.of(config.timeZone) }.getOrElse { ZoneId.of("UTC") }
-        val zoneObject = TimeZone.getTimeZone(zone)
+        val zoneObject = TimeZone.getTimeZone(config.timeZone)
         val zoneFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = zoneObject }
         val clockFormat = SimpleDateFormat("HH:mm", Locale.US).apply { timeZone = zoneObject }
         val today = zoneFormat.format(Date())
