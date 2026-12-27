@@ -68,7 +68,7 @@ jobs:
             exit 0
           fi
 
-          LAST_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // ""')"
+          LAST_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.tag_name | startswith("android-v"))][0].tag_name // ""')"
           if [[ -z "$LAST_TAG" ]]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             {
@@ -187,7 +187,7 @@ jobs:
           mkdir -p "$SIGNING_DIR"
           chmod 700 "$SIGNING_DIR"
 
-          LAST_ANDROID_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // ""')"
+          LAST_ANDROID_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.tag_name | startswith("android-v"))][0].tag_name // ""')"
           if [[ -n "$LAST_ANDROID_TAG" ]]; then
             ASSET_NAMES="$(gh release view "$LAST_ANDROID_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
             if ! grep -Fxq "anwar-release-keystore.jks.gpg" <<< "$ASSET_NAMES"; then
