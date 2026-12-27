@@ -85,6 +85,9 @@ import android.security.keystore.StrongBoxUnavailableException
  * encrypted backup-before-replace write sequence.
  */
 class NativeNotebookActivity : FragmentActivity() {
+    private val notebookCodec by lazy {
+        NativeNotebookCodec(htmlToPlainText = { html -> Html.fromHtml(html).toString() })
+    }
     private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val green = AnwarAndroidPalette.Secondary
@@ -2951,122 +2954,17 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun parseNotes(plain: ByteArray): List<NativeNotebookNote> {
-        require(plain.size <= MAX_PLAINTEXT_BYTES) { "حجم دفتر الكتابة يتجاوز الحد الآمن." }
-        val root = JSONObject(String(plain, StandardCharsets.UTF_8))
-        require(root.optInt("formatVersion", -1) == FORMAT_VERSION) { "صيغة دفتر الكتابة غير مدعومة." }
-        val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة.")
-        require(array.length() <= MAX_NOTES) { "عدد الأعمال يتجاوز الحد الآمن." }
-        val parsed = ArrayList<NativeNotebookNote>(array.length())
-        val ids = HashSet<NoteId>()
-        for (index in 0 until array.length()) {
-            val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد سجل عمل غير صالح.")
-            val id = NoteId.parse(item.optString("id"))
-            val title = item.optString("title", "")
-            val type = item.optString("type", "text")
-            val body = item.optString("text", "")
-            val timestamp = item.optLong("ts", 0L)
-            val rawFont = item.optString("font", "serif")
-            val font = when (rawFont) {
-                "Amiri" -> "serif"
-                "Cairo" -> "sans-serif"
-                else -> rawFont.takeIf { it == "serif" || it == "sans-serif" } ?: "serif"
-            }
-            val sizeSp = item.optInt("size", 20).coerceIn(16, 28)
-            val textColor = item.optInt("textColor", Color.rgb(35, 48, 58))
-            val rawPaper = item.optString("paper", "plain")
-            val paper = rawPaper.takeIf { key -> paperChoices.any { it.first == key } } ?: "plain"
-            require(ids.add(id)) { "معرّف عمل مكرر أو غير صالح." }
-            require(title.length <= MAX_TITLE_LENGTH) { "عنوان عمل يتجاوز الحد." }
-            require(body.isNotBlank() && body.length <= MAX_CONTENT_LENGTH) { "محتوى عمل غير صالح أو يتجاوز الحد." }
-            require(type in ALLOWED_TYPES) { "نوع عمل غير معروف." }
-            require(timestamp > 0L) { "تاريخ عمل غير صالح." }
-            val history = parseHistory(item.optJSONArray("history"))
-            val richHtml = normalizeRichHtml(item.optString("html", ""))
-            parsed.add(NativeNotebookNote(
-                id, title, type, body, item.optBoolean("pin", false), timestamp,
-                font, sizeSp, textColor, paper, history, richHtml,
-                tags = parseStoredTags(item.optJSONArray("tags")),
-                links = parseStoredLinks(item.optJSONArray("links"))
-            ))
-        }
-        val validIds = parsed.mapTo(HashSet()) { it.id }
-        return parsed.map { note ->
-            note.copy(links = note.links.filter { it != note.id && it in validIds })
-        }
-    }
+    private fun parseNotes(plain: ByteArray): List<NativeNotebookNote> =
+        notebookCodec.decodeNotes(plain)
 
-    private fun parseStoredTags(array: JSONArray?): List<String> {
-        if (array == null) return emptyList()
-        require(array.length() <= 12) { "عدد وسوم العمل يتجاوز الحد الآمن." }
-        val unique = LinkedHashMap<String, String>()
-        for (index in 0 until array.length()) {
-            val value = array.opt(index) as? String
-                ?: throw IllegalStateException("وسم عمل غير صالح.")
-            val tag = value.trim()
-            require(tag.isNotBlank() && tag.length <= 48) { "وسم عمل فارغ أو يتجاوز الحد الآمن." }
-            val normalized = NativeKnowledgeSearch.normalize(tag)
-            require(normalized.isNotBlank()) { "وسم عمل غير صالح." }
-            unique.putIfAbsent(normalized, tag)
-        }
-        return unique.values.toList()
-    }
+    private fun normalizeRichHtml(value: String): String =
+        notebookCodec.normalizeRichHtml(value)
 
-    private fun parseStoredLinks(array: JSONArray?): List<NoteId> {
-        if (array == null) return emptyList()
-        require(array.length() <= 2500) { "عدد روابط الأعمال يتجاوز الحد الآمن." }
-        val unique = LinkedHashSet<NoteId>()
-        for (index in 0 until array.length()) {
-            val rawId = array.opt(index) as? String
-                ?: throw IllegalStateException("معرّف رابط عمل غير صالح.")
-            unique.add(NoteId.parse(rawId))
-        }
-        return unique.toList()
-    }
+    private fun nativeFontFromExternal(value: String): String =
+        notebookCodec.nativeFontFromExternal(value)
 
-    private fun parseHistory(array: JSONArray?): List<NativeNotebookHistoryVersion> {
-        if (array == null) return emptyList()
-        val parsed = ArrayList<NativeNotebookHistoryVersion>()
-        val start = (array.length() - MAX_HISTORY).coerceAtLeast(0)
-        for (index in start until array.length()) {
-            val item = array.optJSONObject(index) ?: continue
-            runCatching {
-                val textValue = noteTextFromJson(item)
-                require(textValue.isNotBlank() && textValue.length <= MAX_CONTENT_LENGTH)
-                val rawFont = item.optString("font", "serif")
-                val size = item.optInt("size", 20).coerceIn(16, 28)
-                val rawPaper = item.optString("paper", "plain")
-                val stamp = item.optLong("ts", System.currentTimeMillis()).takeIf { it > 0L }
-                    ?: System.currentTimeMillis()
-                parsed.add(NativeNotebookHistoryVersion(
-                    title = item.optString("title", "").take(MAX_TITLE_LENGTH),
-                    type = item.optString("type", "text").takeIf { it in ALLOWED_TYPES } ?: "text",
-                    text = textValue,
-                    updatedAt = stamp,
-                    font = nativeFontFromExternal(rawFont),
-                    sizeSp = size,
-                    textColor = item.optInt("textColor", Color.rgb(35, 48, 58)),
-                    paper = nativePaperFromExternal(rawPaper),
-                    pinned = item.optBoolean("pin", false),
-                    richHtml = normalizeRichHtml(item.optString("html", "")),
-                    tags = parseStoredTags(item.optJSONArray("tags")),
-                    links = parseStoredLinks(item.optJSONArray("links"))
-                ))
-            }
-        }
-        return parsed.takeLast(MAX_HISTORY)
-    }
-
-    private fun normalizeRichHtml(value: String): String {
-        if (value.isBlank()) return ""
-        val bounded = value.take(MAX_RICH_HTML_LENGTH)
-        return bounded
-            .replace(Regex("""(?is)<(script|style|iframe|object|embed)\b[^>]*>.*?</\1\s*>"""), "")
-            .replace(Regex("""(?is)<(script|style|iframe|object|embed)\b[^>]*/\s*>"""), "")
-            .replace(Regex("""(?i)\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*')"""), "")
-            .replace(Regex("""(?i)javascript\s*:"""), "")
-            .take(MAX_RICH_HTML_LENGTH)
-    }
+    private fun nativePaperFromExternal(value: String): String =
+        notebookCodec.nativePaperFromExternal(value)
 
     private fun richHtmlToText(value: String): CharSequence {
         val safe = normalizeRichHtml(value)
@@ -3176,51 +3074,8 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun encodeNotes(): ByteArray {
-        val array = JSONArray()
-        notes.take(MAX_NOTES).forEach { note ->
-            array.put(JSONObject()
-                .put("id", note.id.value)
-                .put("title", note.title.take(MAX_TITLE_LENGTH))
-                .put("type", note.type)
-                .put("text", note.text)
-                .put("pin", note.pinned)
-                .put("ts", note.updatedAt)
-                .put("font", note.font)
-                .put("size", note.sizeSp)
-                .put("textColor", note.textColor)
-                .put("paper", note.paper)
-                .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
-                .put("tags", JSONArray(note.tags))
-                .put("links", JSONArray(note.links.map { it.value }))
-                .put("history", encodeHistory(note.history)))
-        }
-        return JSONObject()
-            .put("formatVersion", FORMAT_VERSION)
-            .put("notes", array)
-            .toString()
-            .toByteArray(StandardCharsets.UTF_8)
-    }
-
-    private fun encodeHistory(history: List<NativeNotebookHistoryVersion>): JSONArray {
-        val array = JSONArray()
-        history.takeLast(MAX_HISTORY).forEach { version ->
-            array.put(JSONObject()
-                .put("title", version.title.take(MAX_TITLE_LENGTH))
-                .put("type", version.type)
-                .put("text", version.text)
-                .put("ts", version.updatedAt)
-                .put("font", version.font)
-                .put("size", version.sizeSp)
-                .put("textColor", version.textColor)
-                .put("paper", version.paper)
-                .put("pin", version.pinned)
-                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
-                .put("tags", JSONArray(version.tags))
-                .put("links", JSONArray(version.links.map { it.value })))
-        }
-        return array
-    }
+    private fun encodeNotes(): ByteArray =
+        notebookCodec.encodeNotes(notes.toList())
 
     /**
      * Creates the v2 notebook key before showing the Android authentication prompt.
@@ -3831,122 +3686,14 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun buildPortableSnapshot(): String {
-        val array = JSONArray()
-        notes.forEach { note ->
-            array.put(JSONObject()
-                .put("id", note.id.value)
-                .put("title", note.title)
-                .put("type", note.type)
-                .put("text", note.text)
-                .put("pin", note.pinned)
-                .put("ts", note.updatedAt)
-                .put("font", if (note.font == "sans-serif") "Cairo" else "Amiri")
-                .put("size", note.sizeSp)
-                .put("textColor", note.textColor)
-                .put("paper", externalPwaPaper(note.paper))
-                .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
-                .put("tags", JSONArray(note.tags))
-                .put("links", JSONArray(note.links.map { it.value }))
-                .put("history", historyToPortableJson(note.history)))
-        }
-        return JSONObject()
-            .put("snapshotFormat", PORTABLE_FORMAT)
-            .put("snapshotVersion", PORTABLE_VERSION)
-            .put("createdAt", System.currentTimeMillis())
-            .put("notes", array)
-            .toString()
-    }
+    private fun buildPortableSnapshot(): String =
+        notebookCodec.encodePortableSnapshot(notes.toList())
 
-    private fun historyToPortableJson(history: List<NativeNotebookHistoryVersion>): JSONArray {
-        val array = JSONArray()
-        history.takeLast(MAX_HISTORY).forEach { version ->
-            array.put(JSONObject()
-                .put("title", version.title)
-                .put("type", version.type)
-                .put("text", version.text)
-                .put("ts", version.updatedAt)
-                .put("font", if (version.font == "sans-serif") "Cairo" else "Amiri")
-                .put("size", version.sizeSp)
-                .put("textColor", version.textColor)
-                .put("paper", externalPwaPaper(version.paper))
-                .put("pin", version.pinned)
-                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
-                .put("tags", JSONArray(version.tags))
-                .put("links", JSONArray(version.links.map { it.value })))
-        }
-        return array
-    }
+    private fun plainTextToHtml(value: String): String =
+        notebookCodec.plainTextToHtml(value)
 
-    private fun plainTextToHtml(value: String): String {
-        val escaped = value.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-        return escaped.split("\n").joinToString("") { line ->
-            if (line.isEmpty()) "<div><br></div>" else "<div>$line</div>"
-        }
-    }
-
-    private fun externalPwaPaper(value: String): String = when (value) {
-        "cream" -> "framed"
-        "parchment" -> "poetry"
-        "framed" -> "framed"
-        "poetry" -> "poetry"
-        "ruled" -> "ruled"
-        "mint", "blue", "rose" -> "ruled"
-        else -> "plain"
-    }
-
-    private fun parsePortableNotes(plaintext: String): List<NativeNotebookNote> {
-        require(plaintext.toByteArray(StandardCharsets.UTF_8).size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
-            "حجم بيانات النسخة الاحتياطية يتجاوز الحد الآمن."
-        }
-        val root = JSONObject(plaintext)
-        val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة في النسخة.")
-        require(array.length() <= MAX_NOTES) { "عدد الأعمال في النسخة يتجاوز الحد الأقصى وهو 2500." }
-        val parsed = ArrayList<NativeNotebookNote>(array.length())
-        val ids = HashSet<NoteId>()
-        for (index in 0 until array.length()) {
-            val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد عمل غير صالح في النسخة.")
-            val idFromFile = item.optString("id").trim().take(80)
-            val parsedId = runCatching { NoteId.parse(idFromFile) }.getOrNull()
-            val id = if (parsedId == null || !ids.add(parsedId)) {
-                NoteId.generate().also { ids.add(it) }
-            } else {
-                parsedId
-            }
-            val body = noteTextFromJson(item)
-            require(body.isNotBlank() && body.length <= MAX_CONTENT_LENGTH) {
-                "يوجد عمل فارغ أو يتجاوز حد 450 ألف حرف؛ لم نستورد أي عمل."
-            }
-            val rawFont = item.optString("font", "Amiri")
-            val size = item.optInt("size", 20).coerceIn(16, 28)
-            val rawPaper = item.optString("paper", "plain")
-            val stamp = item.optLong("ts", System.currentTimeMillis()).takeIf { it > 0L }
-                ?: System.currentTimeMillis()
-            parsed.add(NativeNotebookNote(
-                id = id,
-                title = item.optString("title", "").take(MAX_TITLE_LENGTH),
-                type = item.optString("type", "text").takeIf { it in ALLOWED_TYPES } ?: "text",
-                text = body,
-                pinned = item.optBoolean("pin", false),
-                updatedAt = stamp,
-                font = nativeFontFromExternal(rawFont),
-                sizeSp = size,
-                textColor = item.optInt("textColor", Color.rgb(35, 48, 58)),
-                paper = nativePaperFromExternal(rawPaper),
-                history = parseHistory(item.optJSONArray("history")),
-                richHtml = normalizeRichHtml(item.optString("html", "")),
-                tags = parseStoredTags(item.optJSONArray("tags")),
-                links = parseStoredLinks(item.optJSONArray("links"))
-            ))
-        }
-        val validIds = parsed.mapTo(HashSet()) { it.id }
-        return parsed.map { note ->
-            note.copy(links = note.links.filter { it != note.id && it in validIds })
-        }
-    }
+    private fun parsePortableNotes(plaintext: String): List<NativeNotebookNote> =
+        notebookCodec.decodePortableNotes(plaintext)
 
     private fun mergeImportedNotes(imported: List<NativeNotebookNote>, replaceExisting: Boolean) {
         if (!storageAvailable) return
@@ -4290,14 +4037,14 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val MIGRATION_BACKUP_ABSENT = "__ANWAR_MIGRATION_BACKUP_ABSENT__"
         private const val STATE_ENVELOPE_VERSION = 0xA2
         private const val KEY_AUTH_VALIDITY_SECONDS = 300
-        private const val FORMAT_VERSION = 1
+        private const val FORMAT_VERSION = NativeNotebookCodec.FORMAT_VERSION
         private const val PAGE_SIZE = 50
-        private const val MAX_NOTES = 2500
-        private const val MAX_TITLE_LENGTH = 300
-        private const val MAX_CONTENT_LENGTH = 450_000
-        private const val MAX_RICH_HTML_LENGTH = 1_350_000
-        private const val MAX_PLAINTEXT_BYTES = 6 * 1024 * 1024
-        private const val MAX_HISTORY = 15
+        private const val MAX_NOTES = NativeNotebookLimits.MAX_NOTES
+        private const val MAX_TITLE_LENGTH = NativeNotebookLimits.MAX_TITLE_LENGTH
+        private const val MAX_CONTENT_LENGTH = NativeNotebookLimits.MAX_CONTENT_LENGTH
+        private const val MAX_RICH_HTML_LENGTH = NativeNotebookLimits.MAX_RICH_HTML_LENGTH
+        private const val MAX_PLAINTEXT_BYTES = NativeNotebookLimits.MAX_PLAINTEXT_BYTES
+        private const val MAX_HISTORY = NativeNotebookLimits.MAX_HISTORY
         // Shared envelope format lets PWA and Android open each other's encrypted backups.
         private const val NATIVE_NOTEBOOK_ARCHIVE_FORMAT = "anwar-native-notebook-archive"
         private const val NATIVE_NOTEBOOK_ARCHIVE_VERSION = 1
@@ -4305,14 +4052,14 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES = 8_500_000
         private const val MAX_ANOUARX_ARCHIVE_FILE_BYTES = 12 * 1024 * 1024
         private const val MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS = 300_000
-        private const val PORTABLE_FORMAT = "anwar-vault"
-        private const val PORTABLE_VERSION = 1
+        private const val PORTABLE_FORMAT = NativeNotebookCodec.PORTABLE_FORMAT
+        private const val PORTABLE_VERSION = NativeNotebookCodec.PORTABLE_VERSION
         private const val PORTABLE_KDF = "PBKDF2-HMAC-SHA-256"
         private const val PORTABLE_CIPHER = "AES-256-GCM"
         private const val PORTABLE_ITERATIONS = 600_000
         private const val MIN_EXPORT_PASSWORD_LENGTH = 12
         private const val MAX_EXPORT_PASSWORD_LENGTH = 2048
-        private const val MAX_PORTABLE_PLAINTEXT_BYTES = 8 * 1024 * 1024
+        private const val MAX_PORTABLE_PLAINTEXT_BYTES = NativeNotebookCodec.MAX_PORTABLE_PLAINTEXT_BYTES
         private const val MAX_PORTABLE_CIPHERTEXT_BYTES = 8 * 1024 * 1024
         private const val MAX_PORTABLE_FILE_BYTES = 12 * 1024 * 1024
         private const val REQUEST_DEVICE_UNLOCK = 7299
