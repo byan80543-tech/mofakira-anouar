@@ -242,6 +242,13 @@ assert.match(activity, /notebookCodec\.decodePortableNotes\(plaintext\)/, "porta
 assert.match(activity, /notebookCodec\.encodePortableSnapshot\(notes\.toList\(\)\)/, "portable snapshots are encoded outside the UI Activity");
 assert.match(notebookCodec, /\.put\("formatVersion", FORMAT_VERSION\)/, "the local encrypted JSON version remains stable");
 assert.match(notebookCodec, /\.put\("snapshotFormat", PORTABLE_FORMAT\)/, "the portable backup envelope retains its wire-format identifier");
+assert.doesNotMatch(notebookCodec, /import android\./, "the notebook codec stays free of Android framework dependencies");
+assert.match(notebookCodec, /NativeNotebookLimits\.MAX_NOTES/, "local and portable decoding share the domain limits");
+assert.match(notebookCodec, /private fun decodeHistory\(/, "history parsing is outside the Activity");
+assert.match(notebookCodec, /private fun encodeHistory\(/, "history encoding is outside the Activity");
+assert.match(notebookCodec, /private fun noteTextFromJson\(/, "HTML/text conversion is isolated behind the codec");
+assert.match(activity, /NativeNotebookCodec\(htmlToPlainText = \{ html -> Html\.fromHtml\(html\)\.toString\(\) \}\)/, "legacy Android HTML conversion is injected rather than coupled into the codec");
+assert.doesNotMatch(activity, /private fun noteTextFromJson\(/, "Activity no longer parses note JSON");
 assert.match(activity, /notebookCodec\.decodeNotes\(plain\)/, "local encrypted records are decoded through the pure codec");
 assert.match(activity, /notebookCodec\.encodeNotes\(notes\.toList\(\)\)/, "local records are encoded through the pure codec");
 assert.match(notebookCodec, /private fun decodeHistory\(/, "history serialization belongs to the codec");
