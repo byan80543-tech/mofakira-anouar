@@ -56,7 +56,8 @@ assert.match(lockedField, /override fun onCheckIsTextEditor\(\): Boolean = true/
 assert.match(lockedField, /super\.onCreateInputConnection\(outAttrs\)/);
 assert.match(lockedField, /IME_FLAG_NO_PERSONALIZED_LEARNING/);
 assert.match(lockedField, /SOFT_INPUT_ADJUST_RESIZE/);
-assert.doesNotMatch(lockedField, /showSoftInputOnFocus = false|SOFT_INPUT_STATE_ALWAYS_HIDDEN|hideSoftInputFromWindow/);
+assert.match(lockedField, /showSoftInputOnFocus = false/);
+assert.match(lockedField, /onCreateInputConnection\(outAttrs: EditorInfo\): InputConnection\? = null/);
 assert.match(defense, /EXPECTED_LAYOUT_SHA256/);
 assert.match(defense, /EXPECTED_RELEASE_CERTIFICATE_SHA256/);
 assert.match(defense, /PackageManager\.GET_SIGNING_CERTIFICATES/);
