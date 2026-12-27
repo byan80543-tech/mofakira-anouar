@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [keyboard, field, securityApp, writer, notebook, adhkar, tasbih, manifest, gradle] =
+const [keyboard, field, securityApp, writer, notebook, adhkar, tasbih, manifest, gradle, home] =
   await Promise.all([
     read("android/app/src/main/java/com/anwar/mofakira/AnwarInAppKeyboard.kt"),
     read("android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt"),
@@ -12,7 +12,8 @@ const [keyboard, field, securityApp, writer, notebook, adhkar, tasbih, manifest,
     read("android/app/src/main/java/com/anwar/mofakira/NativeAdhkarActivity.kt"),
     read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt"),
     read("android/app/src/main/AndroidManifest.xml"),
-    read("android/app/build.gradle.kts")
+    read("android/app/build.gradle.kts"),
+    read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt")
   ]);
 
 assert.match(field, /class AnwarLockedEditText\(context: Context\) : EditText\(context\)/);
