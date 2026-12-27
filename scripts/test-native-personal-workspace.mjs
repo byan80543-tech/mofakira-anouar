@@ -40,8 +40,14 @@ assert.match(page, /لم تُفعّل بعد|لم يُفعّل بعد|ضمن ا�
   "unfinished exports and automations must have an explicit implementation state");
 assert.match(page, /NativeNotebookActivity\.EXTRA_OPEN_SEARCH_AFTER_AUTH/,
   "knowledge search must pass through Android device authentication");
-assert.match(page, /NativeNotebookActivity\.EXTRA_OPEN_ARCHIVE_MENU/,
-  "backup and publishing shortcuts must use the existing protected archive menu");
+assert.match(page, /PAGE_BACKUP -> destination\.putExtra\([\s\S]*?EXTRA_OPEN_ENCRYPTED_BACKUP_MENU/,
+  "backup page must open only encrypted backup actions after authentication");
+assert.match(page, /PAGE_PUBLISHING -> destination\.putExtra\([\s\S]*?EXTRA_OPEN_BOOK_EXPORT_OPTIONS/,
+  "publishing page must open the PDF export flow directly after authentication");
+assert.match(notebook, /private fun showEncryptedBackupMenu\(\)/,
+  "backup destination must contain a focused encrypted import/export dialog");
+assert.match(notebook, /private fun showNativeBookExportOptions\(\)/,
+  "publishing destination must use the focused native PDF export options");
 
 assert.match(notebook, /searchField = AnwarLockedEditText\(this\)/,
   "search must use the protected in-app text field");
