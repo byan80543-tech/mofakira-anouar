@@ -116,7 +116,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var requireDeviceReauthOnResume = false
     private var lockWritingAfterSave = false
     private var sensitiveLock: NativeSensitiveLock? = null
-    private var revision = 0
+    private var revision = 0L
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
     private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
@@ -525,6 +525,7 @@ class NativeWritingActivity : ComponentActivity() {
         writingTables.addAll(draft.tables)
         renderTables()
         originalSessionDraft = draft
+        revision = writingViewModel.currentRevision()
         dirty = false
         storageAvailable = true
         lastSaveError = null
@@ -577,7 +578,7 @@ class NativeWritingActivity : ComponentActivity() {
         }
         storageAvailable = true
         lastSaveError = null
-        if (!NativeWritingRevision.hasUnsavedChanges(revision, savedRevision)) {
+        if (!writingViewModel.hasUnsavedChangesSince(savedRevision)) {
             dirty = false
             setStatus("حُفظ العمل وتحققنا من قراءته.")
             if (lockWritingAfterSave) {
@@ -639,7 +640,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun markChanged() {
         if (loading) return
-        revision++
+        revision = writingViewModel.nextRevision()
         dirty = true
         lastSaveError = null
         setStatus("تغييرات غير محفوظة")
