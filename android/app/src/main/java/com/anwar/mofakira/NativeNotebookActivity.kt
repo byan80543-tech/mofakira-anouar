@@ -550,6 +550,10 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        pendingBookPdf?.fill(0)
+        pendingBookPdf = null
+        pendingBookEpub?.fill(0)
+        pendingBookEpub = null
         clearPendingAnouarXTransfer()
         sensitiveLock?.stop()
         editorProsodyRuntime?.destroy()
