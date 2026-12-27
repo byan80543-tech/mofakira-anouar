@@ -41,6 +41,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -54,6 +55,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.graphics.PathParser
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
@@ -96,6 +99,8 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
     private lateinit var editorScroll: ScrollView
+    private lateinit var bottomDock: View
+    private lateinit var compactBottomDock: View
     private lateinit var tableContainer: LinearLayout
     private lateinit var analysisPanel: LinearLayout
     private lateinit var analysisHeading: TextView
@@ -176,7 +181,8 @@ class NativeWritingActivity : ComponentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(24), dp(24), dp(24), dp(36))
             setBackgroundColor(Color.WHITE)
-            minimumHeight = (resources.displayMetrics.heightPixels - dp(190)).coerceAtLeast(dp(420))
+            // ScrollView.isFillViewport keeps the page full-height without a
+            // display-metric minimum that can waste space after the IME opens.
         }
 
         titleInput = AnwarSystemEditText(this).apply {
@@ -302,8 +308,17 @@ class NativeWritingActivity : ComponentActivity() {
         editorShell.addView(statusText, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(19)
         ))
-        editorShell.addView(buildBottomDock(), LinearLayout.LayoutParams(
+        bottomDock = buildBottomDock()
+        editorShell.addView(bottomDock, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(102)
+        ).apply {
+            leftMargin = dp(12)
+            rightMargin = dp(12)
+            bottomMargin = dp(6)
+        })
+        compactBottomDock = buildCompactBottomDock().apply { visibility = View.GONE }
+        editorShell.addView(compactBottomDock, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(56)
         ).apply {
             leftMargin = dp(12)
             rightMargin = dp(12)
@@ -314,6 +329,7 @@ class NativeWritingActivity : ComponentActivity() {
         ))
 
         setContentView(root)
+        installEditorImeInsets(root)
 
         // The visible editor is all-native; the canonical meter engine runs
         // in a separate AndroidX JavaScript sandbox process.
@@ -327,6 +343,77 @@ class NativeWritingActivity : ComponentActivity() {
         if (writingViewModel.uiState.value is NativeWritingUiState.Idle) {
             loadDraft()
         }
+    }
+
+    /**
+     * Keep the full two-row tool dock when the editor is idle. While Android's
+     * system IME is visible, replace it with a single horizontally scrollable
+     * row so the writing viewport gets the reclaimed height and no tool row
+     * sits over the text or caret.
+     */
+    private fun installEditorImeInsets(root: View) {
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            bottomDock.visibility = if (imeVisible) View.GONE else View.VISIBLE
+            compactBottomDock.visibility = if (imeVisible) View.VISIBLE else View.GONE
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+    }
+
+    private fun buildCompactBottomDock(): View {
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(4), dp(5), dp(4))
+            background = outlinedBackground(Color.WHITE, line, 16)
+            elevation = dp(2).toFloat()
+            contentDescription = "أدوات الكتابة المختصرة، مرر أفقيًا للوصول إلى جميع الأدوات"
+        }
+        val scroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isFillViewport = true
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun add(view: View) {
+            actions.addView(view, LinearLayout.LayoutParams(dp(48), dp(44)).apply {
+                leftMargin = dp(2)
+                rightMargin = dp(2)
+            })
+        }
+        add(dockGlyphButton("list", "أدوات الفقرة") { showParagraphMenu() })
+        add(dockTextButton("Aa", "الخط والتنسيق", 20f, Typeface.BOLD) { showTextSettingsMenu() })
+        add(dockTextButton("U", "تسطير النص", 21f, Typeface.BOLD) {
+            applyInlineFormat("underline")
+        }.apply { paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG })
+        add(dockTextButton("/", "تمييل النص", 22f, Typeface.ITALIC) {
+            applyInlineFormat("italic")
+        })
+        add(dockTextButton("B", "تغليظ النص", 22f, Typeface.BOLD) {
+            applyInlineFormat("bold")
+        })
+        add(dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
+        add(dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
+        add(dockGlyphButton("clipboard", "فتح مركز أدوات أنوار") { showToolCenter() })
+        add(dockGlyphButton("file", "تصدير العمل إلى AnouarX") { exportCurrentWorkToAnouarX() })
+        add(dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
+        add(dockGlyphButton("keyboard", "إظهار لوحة مفاتيح Android") {
+            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
+        })
+        scroll.addView(actions, HorizontalScrollView.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        dock.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        return dock
     }
 
     private fun buildTopToolbar(): View {
