@@ -412,7 +412,7 @@ class NativeNotebookActivity : FragmentActivity() {
         storageNotice.visibility = View.GONE
         rootContent.addView(storageNotice, marginBottom(9))
 
-        searchField = EditText(this).apply {
+        searchField = AnwarLockedEditText(this).apply {
             hint = "ابحث في العناوين والمحتوى والوسوم والروابط…"
             textSize = 14f
             setTextColor(AnwarAndroidPalette.OnSurface)
@@ -437,6 +437,8 @@ class NativeNotebookActivity : FragmentActivity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
+        inAppKeyboard.attach(searchField)
+        searchField.setOnClickListener { inAppKeyboard.toggleFor(searchField) }
         rootContent.addView(searchField, marginBottom(9))
 
         // These actions are opened from «أرشيف أنوار», not shown as extra buttons
@@ -1245,10 +1247,20 @@ class NativeNotebookActivity : FragmentActivity() {
         } else {
             val ids = notes.map { it.id }.toMutableSet()
             val additions = archive.notes.map { item ->
-                if (ids.add(item.id)) item
-                else item.copy(id = UUID.randomUUID().toString()).also { ids.add(it.id) }
+                val nextId = if (ids.add(item.id)) {
+                    item.id
+                } else {
+                    UUID.randomUUID().toString().also { ids.add(it) }
+                }
+                item.copy(id = nextId)
             }
-            notes + additions
+            val idRemap = archive.notes.zip(additions).associate { (original, copied) ->
+                original.id to copied.id
+            }
+            val remappedAdditions = additions.map { item ->
+                item.copy(links = item.links.mapNotNull(idRemap::get))
+            }
+            notes + remappedAdditions
         }
         if (nextNotes.size > MAX_NOTES) {
             Toast.makeText(this, "سيؤدي الدمج إلى تجاوز الحد الأقصى للأعمال؛ لم نستورد شيئاً.", Toast.LENGTH_LONG).show()
