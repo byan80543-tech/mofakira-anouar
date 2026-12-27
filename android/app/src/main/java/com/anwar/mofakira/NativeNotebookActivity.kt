@@ -3873,9 +3873,20 @@ class NativeNotebookActivity : FragmentActivity() {
         } else {
             val ids = notes.map { it.id }.toMutableSet()
             val additions = imported.map { item ->
-                if (ids.add(item.id)) item else item.copy(id = UUID.randomUUID().toString()).also { ids.add(it.id) }
+                val nextId = if (ids.add(item.id)) {
+                    item.id
+                } else {
+                    UUID.randomUUID().toString().also { ids.add(it) }
+                }
+                item.copy(id = nextId)
             }
-            notes + additions
+            val idRemap = imported.zip(additions).associate { (original, copied) ->
+                original.id to copied.id
+            }
+            val remappedAdditions = additions.map { item ->
+                item.copy(links = item.links.mapNotNull(idRemap::get))
+            }
+            notes + remappedAdditions
         }
         if (next.size > MAX_NOTES) {
             Toast.makeText(this, "سيؤدي الدمج إلى تجاوز 2500 عمل. اختر الاستبدال أو قسّم النسخة.", Toast.LENGTH_LONG).show()
