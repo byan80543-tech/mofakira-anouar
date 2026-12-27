@@ -25,19 +25,21 @@ assert.match(main, /onOpenPersonalPublishing = \{ openWorkspace\(NativePersonalW
 for (const [label, glyph] of [
   ["العقل الثاني والبحث", "HomeGlyph.BOOK"],
   ["الحماية والنسخ المشفر", "HomeGlyph.LOCK"],
-  ["المزامنة المباشرة بين الأجهزة", "HomeGlyph.RADIO"],
+  ["النقل المشفر بين الأجهزة", "HomeGlyph.RADIO"],
   ["الأتمتة والمهام المحلية", "HomeGlyph.CLOCK"],
   ["التصدير والنشر", "HomeGlyph.ARCHIVE"]
 ]) {
   assert.ok(home.includes(label) && home.includes(glyph),
     `hamburger menu entry and native icon must exist: ${label}`);
 }
-assert.match(page, /مرحلة هندسية — غير مفعّل/,
-  "unfinished capabilities must not be presented as available");
-assert.match(page, /لا توجد مزامنة أو اتصالات جهاز-إلى-جهاز فعّالة/,
-  "the sync page must not imply that a transfer is already working");
-assert.match(page, /لم تُفعّل بعد|لم يُفعّل بعد|ضمن الاستكمال/,
-  "unfinished exports and automations must have an explicit implementation state");
+assert.match(page, /متاح الآن — نقل مشفر يدوي/,
+  "device transfer must be a real user-initiated encrypted export");
+assert.match(page, /ليست مزامنة تلقائية ثنائية الاتجاه/,
+  "manual encrypted transfer must not be mislabeled as live sync");
+assert.match(page, /متاح الآن — تذكير يومي محلي/,
+  "the automation page must point to the implemented daily reminder");
+assert.match(page, /متاح الآن — PDF و EPUB ونسخة الإنقاذ/,
+  "the publishing page must represent the implemented export formats");
 assert.match(page, /NativeNotebookActivity\.EXTRA_OPEN_SEARCH_AFTER_AUTH/,
   "knowledge search must pass through Android device authentication");
 assert.match(page, /PAGE_BACKUP -> destination\.putExtra\([\s\S]*?EXTRA_OPEN_ENCRYPTED_BACKUP_MENU/,
