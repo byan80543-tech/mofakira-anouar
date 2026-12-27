@@ -1,31 +1,15 @@
 package com.anwar.mofakira
 
 import android.app.Activity
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.content.Context
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import java.util.Collections
 import java.util.WeakHashMap
-
-/** Shared Arabic/English layout metadata retained for the launcher search surface. */
-internal object AnwarKeyboardLayout {
-    val arabicDiacritics = listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ")
-    val arabicRows = listOf(
-        "ض ص ث ق ف غ ع ه خ ح ج د".split(" "),
-        "ش س ي ب ل ا ت ن م ك ط".split(" "),
-        "ئ ء ؤ ر لا ى ة و ز ظ".split(" ")
-    )
-    val arabicHamzaLetters = listOf("أ", "إ", "آ")
-    val englishRows = listOf(
-        "q w e r t y u i o p".split(" "),
-        "a s d f g h j k l".split(" "),
-        "z x c v b n m".split(" ")
-    )
-    val arabicNumberRow = "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ٠".split(" ")
-    val latinNumberRow = "1 2 3 4 5 6 7 8 9 0".split(" ")
-    val punctuationRow = "، ؛ ؟ ! . : - ( )".split(" ")
-}
 
 /**
  * Compatibility facade for existing native screens.
@@ -126,5 +110,37 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
                 manager?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
             }
         }
+    }
+}
+
+
+/** Small decorative keyboard glyph for the editor's system-IME button. */
+internal class AnwarKeyboardGlyphView(
+    context: Context,
+    private val tint: Int
+) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = tint
+        style = Paint.Style.STROKE
+        strokeWidth = 1.8f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val unit = minOf(width, height).toFloat() * 0.82f / 24f
+        if (unit <= 0f) return
+        canvas.save()
+        canvas.translate((width - 24f * unit) / 2f, (height - 24f * unit) / 2f)
+        canvas.scale(unit, unit)
+        canvas.drawRoundRect(RectF(2.5f, 5f, 21.5f, 19f), 2.3f, 2.3f, paint)
+        for (y in listOf(9f, 12.5f)) {
+            for (x in listOf(6f, 10f, 14f, 18f)) {
+                canvas.drawCircle(x, y, 0.65f, paint)
+            }
+        }
+        canvas.drawLine(8f, 16.5f, 16f, 16.5f, paint)
+        canvas.restore()
     }
 }
