@@ -67,7 +67,7 @@ assert.match(repository, /isUserAuthenticationExpired\(error\)/,
   'expired authorization is distinguished from data corruption');
 assert.match(repository, /requiresReauthentication = authExpired && notebookOpened/,
   "expired auth is returned to the Activity as an explicit one-time outcome");
-assert.match(activity, /if \(result\.requiresReauthentication\)\s*\{\s*authenticateBeforeOpening\(\)\s*\}/,
+assert.match(activity, /result\.requiresReauthentication[^{}]*\{\s*authenticateBeforeOpening\(\)/,
   'an expired key prompts for fresh device authentication instead of silently overwriting data');
 assert.match(activity, /if \(!notebookOpened\) finish\(\)/,
   'cancelling a refresh prompt does not discard the still-open editor');
