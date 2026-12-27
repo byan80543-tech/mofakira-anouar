@@ -19,6 +19,14 @@ internal object NativeKnowledgeSearch {
         .replace('ئ', 'ي')
         .trim()
 
+    private fun tokens(value: String): List<String> = normalize(value)
+        .split(Regex("[^\\p{L}\\p{N}]+"))
+        .filter(String::isNotBlank)
+        .map { token ->
+            // Treat the Arabic definite article consistently on query and content.
+            if (token.startsWith("ال") && token.length > 3) token.removePrefix("ال") else token
+        }
+
     fun matches(
         query: String,
         title: String,
@@ -26,13 +34,15 @@ internal object NativeKnowledgeSearch {
         tags: List<String> = emptyList(),
         linkedTitles: List<String> = emptyList()
     ): Boolean {
-        val terms = normalize(query).split(whitespace).filter(String::isNotBlank)
+        val terms = tokens(query)
         if (terms.isEmpty()) return true
-        val haystack = normalize(
+        val haystack = tokens(
             listOf(title, body, tags.joinToString(" "), linkedTitles.joinToString(" "))
                 .joinToString(" ")
         )
-        return terms.all(haystack::contains)
+        return terms.all { term ->
+            haystack.any { token -> token == term || token.contains(term) }
+        }
     }
 
     /**
