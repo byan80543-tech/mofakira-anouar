@@ -1997,6 +1997,7 @@ class NativeNotebookActivity : FragmentActivity() {
         bodyInput.setOnClickListener { inAppKeyboard.toggleFor(bodyInput) }
 
         var editorTts: TextToSpeech? = null
+        var editorSavePending = false
         var saveOrCloseEditor: (() -> Unit)? = null
 
         fun selectedLineRange(): Pair<Int, Int> {
@@ -2200,7 +2201,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
 
         fun saveEditor(onCompleted: (Boolean) -> Unit = {}) {
-            if (notebookWriteInProgress) {
+            if (notebookWriteInProgress || editorSavePending) {
                 Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
                 onCompleted(false)
                 return
@@ -2276,10 +2277,20 @@ class NativeNotebookActivity : FragmentActivity() {
                 notes[index] = updated
             }
 
+            editorSavePending = true
+            titleInput.isEnabled = false
+            tagsInput.isEnabled = false
+            bodyInput.isEnabled = false
+            inAppKeyboard.hide()
             saveEncryptedStateAsync { saved ->
                 if (!saved) {
                     notes.clear()
                     notes.addAll(previous)
+                    editorSavePending = false
+                    titleInput.isEnabled = true
+                    tagsInput.isEnabled = true
+                    bodyInput.isEnabled = true
+                    bodyInput.requestFocus()
                     Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
                     onCompleted(false)
                     return@saveEncryptedStateAsync
