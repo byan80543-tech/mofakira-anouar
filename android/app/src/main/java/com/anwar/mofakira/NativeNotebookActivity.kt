@@ -45,6 +45,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModelProvider
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -81,6 +84,12 @@ class NativeNotebookActivity : FragmentActivity() {
     }
     private val notebookRepository by lazy {
         AndroidNativeNotebookRepository(application, notebookCodec)
+    }
+    private val notebookViewModel by lazy {
+        ViewModelProvider(
+            this,
+            NativeNotebookViewModel.Factory(notebookRepository)
+        )[NativeNotebookViewModel::class.java]
     }
     private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val navy = AnwarAndroidPalette.PrimaryDark
@@ -133,6 +142,9 @@ class NativeNotebookActivity : FragmentActivity() {
     private lateinit var exportButton: TextView
     private var notebookOpened = false
     private var authenticated = false
+    private var notebookAuthenticationSetupInProgress = false
+    private var notebookLoadInProgress = false
+    private var notebookWriteInProgress = false
     private var openWritingAfterAuth = false
     private var createNewNoteAfterAuth = false
     private var openToolCenterAfterAuth = false
