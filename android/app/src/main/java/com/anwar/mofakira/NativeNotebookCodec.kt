@@ -202,7 +202,7 @@ internal class NativeNotebookCodec(
         history.takeLast(NativeNotebookLimits.MAX_HISTORY).forEach { version ->
             array.put(
                 JSONObject()
-                    .put("title", version.title)
+                    .put("title", version.title.take(NativeNotebookLimits.MAX_TITLE_LENGTH))
                     .put("type", version.type)
                     .put("text", version.text)
                     .put("ts", version.updatedAt)
