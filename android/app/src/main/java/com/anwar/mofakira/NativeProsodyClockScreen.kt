@@ -793,8 +793,8 @@ internal class NativeProsodyDialView(
         )
         canvas.restore()
 
-        // The current rhythmic letter and its /0 value are presented in the
-        // reading strip below the dial, never over the clock artwork.
+        // The full current-letter explanation remains in the reading strip below.
+        // The dial labels stay paired with their own stations around the face.
         hubPaint.shader = RadialGradient(
             cx - dp(1f), cy - dp(1f), dp(6f),
             intArrayOf(AnwarAndroidPalette.Surface, GOLD, AnwarAndroidPalette.PrimaryDark),
