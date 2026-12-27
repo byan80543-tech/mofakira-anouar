@@ -2194,29 +2194,38 @@ class NativeNotebookActivity : FragmentActivity() {
             renderNotes()
         }
 
-        fun saveEditor(): Boolean {
+        fun saveEditor(onCompleted: (Boolean) -> Unit = {}) {
+            if (notebookWriteInProgress) {
+                Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                onCompleted(false)
+                return
+            }
             val title = titleInput.text.toString().trim()
             val body = bodyInput.text.toString().replace("\r\n", "\n").trimEnd()
             if (body.isBlank()) {
                 bodyInput.error = "اكتب المحتوى أولًا"
                 bodyInput.requestFocus()
-                return false
+                onCompleted(false)
+                return
             }
             if (body.length > MAX_CONTENT_LENGTH) {
                 bodyInput.error = "تجاوز المحتوى الحد المسموح"
-                return false
+                onCompleted(false)
+                return
             }
             val tags = try {
                 NativeKnowledgeSearch.parseTags(tagsInput.text?.toString().orEmpty())
             } catch (error: IllegalArgumentException) {
                 tagsInput.error = error.message ?: "راجع الوسوم المدخلة."
                 tagsInput.requestFocus()
-                return false
+                onCompleted(false)
+                return
             }
             val richHtml = richHtmlFromEditor(bodyInput.text)
             if (richHtml.length > MAX_RICH_HTML_LENGTH) {
                 Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
-                return false
+                onCompleted(false)
+                return
             }
 
             val previous = notes.toList()
@@ -2256,20 +2265,24 @@ class NativeNotebookActivity : FragmentActivity() {
                 val index = notes.indexOfFirst { it.id == existing.id }
                 if (index < 0) {
                     Toast.makeText(this, "لم نعثر على العمل المطلوب تعديله.", Toast.LENGTH_LONG).show()
-                    return false
+                    onCompleted(false)
+                    return
                 }
                 notes[index] = updated
             }
 
-            if (!saveEncryptedState()) {
-                notes.clear()
-                notes.addAll(previous)
-                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-                return false
+            saveEncryptedStateAsync { saved ->
+                if (!saved) {
+                    notes.clear()
+                    notes.addAll(previous)
+                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    onCompleted(false)
+                    return@saveEncryptedStateAsync
+                }
+                closeEditor()
+                Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
+                onCompleted(true)
             }
-            closeEditor()
-            Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
-            return true
         }
 
         editorProsodyRuntime?.destroy()
