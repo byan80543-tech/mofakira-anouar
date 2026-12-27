@@ -210,7 +210,7 @@ assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.On
   'Android system back returns from the full-screen editor');
 assert.match(editorScreen, /toolbarIconButton\("shield-lock", "حفظ العمل وإغلاق الخزنة المشفرة"\)/,
   'the page header replaces the save button with the encrypted lock shield');
-assert.match(editorScreen, /else if \(saveEditor\(\)\) \{\s*lockNotebookAndAuthenticate\(\)/,
+assert.match(editorScreen, /saveEditor\s*\{\s*saved\s*->\s*if \(saved && !isFinishing && !isDestroyed\) \{\s*lockNotebookAndAuthenticate\(\)/,
   'the shield locks only after the encrypted card save succeeds');
 assert.match(editorScreen, /saveOrCloseEditor = \{/,
   'leaving a non-empty writing page saves it as its own notebook card');
