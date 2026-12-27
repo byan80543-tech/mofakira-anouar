@@ -219,12 +219,18 @@ assert.match(writer, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
 assert.match(writer, /dockGlyphButton\("keyboard", "فتح أو إخفاء لوحة المفاتيح"\)/);
 assert.match(writer, /titleInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(titleInput\) \}/);
 assert.match(writer, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(search\)/,
+  "utility search must use the compact keyboard");
+assert.match(writer, /inAppKeyboard\.attachCompact\(find, replace\)/,
+  "find and replace fields must use the compact keyboard");
+assert.match(writer, /inAppKeyboard\.attachCompact\(rows, columns\)/,
+  "short numeric utility fields must use the compact keyboard");
 assert.match(notebook, /titleInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(titleInput\) \}/);
 assert.match(notebook, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
 assert.match(writer, /inAppKeyboard\.attach\(find, replace\)/);
 assert.match(writer, /inAppKeyboard\.attach\(rows, columns\)/);
 assert.match(writer, /inAppKeyboard\.attach\(cell\) \{ hasFocus ->/);
-assert.match(writer, /inAppKeyboard\.attach\(password\)/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(password\)/);
 assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
 assert.match(notebook, /inAppKeyboard\.attachCompactManually\(searchField\)/);
 assert.match(notebook, /inAppKeyboard\.showFor\(searchField\)/);
