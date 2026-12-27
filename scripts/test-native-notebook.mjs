@@ -298,7 +298,7 @@ assert.match(notebookRepository, /backupReadBack/);
 assert.match(notebookRepository, /val verifiedBackup = decryptState\(backupReadBack\)/);
 assert.match(notebookRepository, /verifiedBackup\.contentEquals\(oldPlain\)/);
 assert.match(notebookRepository, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
-assert.match(activity, /val verified = decryptState\(saved\)/);
+assert.match(notebookRepository, /val verified = decryptState\(saved\)/);
 assert.match(notebookRepository, /verified\.contentEquals\(plainBytes\)/,
   'the newly committed encrypted state is decrypted and compared');
 assert.match(notebookRepository, /primaryMayHaveChanged/);
