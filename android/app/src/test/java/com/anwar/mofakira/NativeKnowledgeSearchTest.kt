@@ -9,7 +9,7 @@ class NativeKnowledgeSearchTest {
     @Test
     fun arabicDiacriticsAndAlefFormsAreNormalized() {
         assertEquals("السلام عليكم", NativeKnowledgeSearch.normalize("السَّلَامُ عَلَيْكُم"))
-        assertEquals("الى", NativeKnowledgeSearch.normalize("إلى"))
+        assertEquals("الي", NativeKnowledgeSearch.normalize("إلى"))
     }
 
     @Test
