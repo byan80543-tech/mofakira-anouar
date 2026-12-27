@@ -2960,12 +2960,6 @@ class NativeNotebookActivity : FragmentActivity() {
     private fun normalizeRichHtml(value: String): String =
         notebookCodec.normalizeRichHtml(value)
 
-    private fun nativeFontFromExternal(value: String): String =
-        notebookCodec.nativeFontFromExternal(value)
-
-    private fun nativePaperFromExternal(value: String): String =
-        notebookCodec.nativePaperFromExternal(value)
-
     private fun richHtmlToText(value: String): CharSequence {
         val safe = normalizeRichHtml(value)
         if (safe.isBlank()) return ""
@@ -3662,9 +3656,6 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun buildPortableSnapshot(): String =
         notebookCodec.encodePortableSnapshot(notes.toList())
-
-    private fun plainTextToHtml(value: String): String =
-        notebookCodec.plainTextToHtml(value)
 
     private fun parsePortableNotes(plaintext: String): List<NativeNotebookNote> =
         notebookCodec.decodePortableNotes(plaintext)
