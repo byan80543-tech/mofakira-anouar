@@ -50,7 +50,7 @@ assert.match(activity, /gravity = Gravity\.CENTER_VERTICAL or Gravity\.START/);
 assert.match(activity, /val tablesHtml = writingTables\.joinToString/);
 assert.match(activity, /TableRow\(this\)/);
 assert.match(activity, /writingTables\.addAll\(draft\.tables\)/);
-assert.match(activity, /selectedWorkType, tables/);
+assert.match(activity, /workType = selectedWorkType,[\\s\\S]*?tables = tables/);
 assert.match(activity, /dockGlyphButton\("table", "إدراج جدول حقيقي"/);
 assert.match(activity, /dockGlyphButton\("file", "تصدير العمل إلى AnouarX"/);
 assert.match(activity, /private fun updateSelectedTable/);
