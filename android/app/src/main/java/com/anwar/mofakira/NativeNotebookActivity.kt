@@ -1258,7 +1258,12 @@ class NativeNotebookActivity : FragmentActivity() {
                 original.id to copied.id
             }
             val remappedAdditions = additions.map { item ->
-                item.copy(links = item.links.mapNotNull(idRemap::get))
+                item.copy(
+                    links = item.links.mapNotNull(idRemap::get),
+                    history = item.history.map { version ->
+                        version.copy(links = version.links.mapNotNull(idRemap::get))
+                    }
+                )
             }
             notes + remappedAdditions
         }
@@ -3896,7 +3901,12 @@ class NativeNotebookActivity : FragmentActivity() {
                 original.id to copied.id
             }
             val remappedAdditions = additions.map { item ->
-                item.copy(links = item.links.mapNotNull(idRemap::get))
+                item.copy(
+                    links = item.links.mapNotNull(idRemap::get),
+                    history = item.history.map { version ->
+                        version.copy(links = version.links.mapNotNull(idRemap::get))
+                    }
+                )
             }
             notes + remappedAdditions
         }
