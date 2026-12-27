@@ -1960,7 +1960,7 @@ class NativeNotebookActivity : FragmentActivity() {
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(600))
-            maxLines = 2
+            setSingleLine(true)
             setPadding(0, dp(4), 0, dp(4))
             background = null
             contentDescription = "وسوم العمل للبحث والربط"
@@ -3657,6 +3657,7 @@ class NativeNotebookActivity : FragmentActivity() {
             hint = if (confirm) "عبارة مرور من 12 محرفًا على الأقل" else "عبارة مرور النسخة الاحتياطية"
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
             setTextColor(ink)
             setHintTextColor(muted)
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
@@ -3667,6 +3668,7 @@ class NativeNotebookActivity : FragmentActivity() {
             hint = "أعد كتابة عبارة المرور"
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
             setTextColor(ink)
             setHintTextColor(muted)
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
