@@ -48,14 +48,12 @@ import androidx.fragment.app.FragmentActivity
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
-import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
-import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.DateFormat
@@ -66,16 +64,9 @@ import java.util.UUID
 import java.text.SimpleDateFormat
 import java.util.TimeZone
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.security.keystore.KeyPermanentlyInvalidatedException
-import android.security.keystore.UserNotAuthenticatedException
-import android.security.keystore.StrongBoxUnavailableException
 
 /**
  * First native notebook milestone: private plain-text poems, texts and ideas.
