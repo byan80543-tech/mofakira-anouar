@@ -931,8 +931,7 @@ private fun HomeSearchField(
         readOnly = false,
         singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            imeAction = androidx.compose.ui.text.input.ImeAction.Search,
-            autoCorrectEnabled = false
+            imeAction = androidx.compose.ui.text.input.ImeAction.Search
         ),
         textStyle = TextStyle(
             color = textColor,
