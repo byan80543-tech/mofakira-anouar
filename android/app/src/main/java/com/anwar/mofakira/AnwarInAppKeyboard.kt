@@ -65,6 +65,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var english = false
     private var numeric = false
     private val attached = mutableSetOf<EditText>()
+    private val compactFields = mutableSetOf<EditText>()
     private var activePanel: View? = null
     private var panelSeal: String? = null
     private var panelMonitor: Pair<ViewTreeObserver, ViewTreeObserver.OnGlobalLayoutListener>? = null
@@ -88,6 +89,22 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     /** Attach fields without opening the panel automatically when they gain focus. */
     fun attachManually(vararg fields: EditText) {
         fields.forEach { attachField(it, null, showOnFocus = false) }
+    }
+
+    /** Attach short utility fields to the compact keyboard, without changing the writing keyboard. */
+    fun attachCompact(vararg fields: EditText) {
+        fields.forEach {
+            compactFields.add(it)
+            attachField(it, null, showOnFocus = true)
+        }
+    }
+
+    /** Compact variant for fields whose click handler controls panel visibility. */
+    fun attachCompactManually(vararg fields: EditText) {
+        fields.forEach {
+            compactFields.add(it)
+            attachField(it, null, showOnFocus = false)
+        }
     }
 
     fun attach(field: EditText, onFocusChanged: (Boolean) -> Unit) {
@@ -178,6 +195,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         }
         editHistories.clear()
         attached.clear()
+        compactFields.clear()
     }
 
     private fun show(field: EditText) {
@@ -249,10 +267,11 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
     }
 
     private fun buildKeyboard(field: EditText): View {
+        val compact = field in compactFields
         val panel = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(6), dp(6), dp(6), dp(8))
+            setPadding(dp(if (compact) 5 else 6), dp(if (compact) 4 else 6), dp(if (compact) 5 else 6), dp(if (compact) 5 else 8))
             filterTouchesWhenObscured = true
             isSaveEnabled = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -265,25 +284,26 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        controls.addView(key(field, if (english) "العربية" else "English") {
+        val controlHeight = if (compact) 32 else 40
+        controls.addView(key(field, if (english) "العربية" else "English", compact = compact) {
             english = !english
             refresh(field)
-        }, weighted(1f))
-        controls.addView(key(field, if (numeric) "أبجدية" else "١٢٣") {
+        }, weighted(1f, controlHeight))
+        controls.addView(key(field, if (numeric) "أبجدية" else "١٢٣", compact = compact) {
             numeric = !numeric
             refresh(field)
-        }, weighted(0.72f))
-        controls.addView(key(field, if (toolsExpanded) "إغلاق" else "أدوات") {
-            toolsExpanded = !toolsExpanded
-            refresh(field)
-        }, weighted(0.86f))
-        controls.addView(key(field, "إخفاء") {
-            hide()
-        }, weighted(0.72f))
+        }, weighted(0.72f, controlHeight))
+        if (!compact) {
+            controls.addView(key(field, if (toolsExpanded) "إغلاق" else "أدوات") {
+                toolsExpanded = !toolsExpanded
+                refresh(field)
+            }, weighted(0.86f))
+        }
+        controls.addView(key(field, if (compact) "إخفاء" else "إخفاء") { hide() }, weighted(0.72f, controlHeight))
         panel.addView(controls, rowParams())
-        if (toolsExpanded) panel.addView(buildQuickTools(field), rowParams())
+        if (!compact && toolsExpanded) panel.addView(buildQuickTools(field), rowParams())
 
-        if (!numeric && !english) {
+        if (!compact && !numeric && !english) {
             AnwarKeyboardLayout.arabicDiacritics.chunked(5).forEach { marks ->
                 panel.addView(keyRow(field, marks, emphasized = true) { insert(field, it) }, rowParams())
             }
@@ -298,13 +318,27 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             else -> AnwarKeyboardLayout.arabicRows
         }
         rows.forEach { labels ->
-            // Labels use the same visible left-to-right order as the standard
-            // Android Arabic keyboard rows shown in current Gboard layouts.
-            panel.addView(keyRow(field, labels) { insert(field, it) }, rowParams())
+            panel.addView(keyRow(field, labels, compact = compact) { insert(field, it) }, rowParams())
         }
         if (!numeric && !english) {
+            if (!compact) {
+                panel.addView(
+                    keyRow(field, AnwarKeyboardLayout.arabicHamzaLetters) { insert(field, it) },
+                    rowParams()
+                )
+            } else {
+                panel.addView(
+                    keyRow(field, AnwarKeyboardLayout.arabicHamzaLetters, compact = true) { insert(field, it) },
+                    rowParams()
+                )
+                panel.addView(
+                    keyRow(field, AnwarKeyboardLayout.punctuationRow, compact = true) { insert(field, it) },
+                    rowParams()
+                )
+            }
+        } else if (compact && !numeric) {
             panel.addView(
-                keyRow(field, AnwarKeyboardLayout.arabicHamzaLetters) { insert(field, it) },
+                keyRow(field, AnwarKeyboardLayout.punctuationRow, compact = true) { insert(field, it) },
                 rowParams()
             )
         }
@@ -315,16 +349,15 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         }
         val multiline = field.maxLines > 1 ||
             (field.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-        actions.addView(key(field, "،") { insert(field, "،") }, weighted(0.48f))
-        actions.addView(key(field, "؟") { insert(field, "؟") }, weighted(0.48f))
-        actions.addView(key(field, "مسافة") { insert(field, " ") }, weighted(1.45f))
-        actions.addView(key(field, "⌫") { delete(field) }, weighted(0.62f))
+        val actionHeight = if (compact) 34 else 40
+        actions.addView(key(field, "،", compact = compact) { insert(field, "،") }, weighted(0.48f, actionHeight))
+        actions.addView(key(field, "؟", compact = compact) { insert(field, "؟") }, weighted(0.48f, actionHeight))
+        actions.addView(key(field, "مسافة", compact = compact) { insert(field, " ") }, weighted(1.45f, actionHeight))
+        actions.addView(key(field, "⌫", compact = compact) { delete(field) }, weighted(0.62f, actionHeight))
         if (multiline) {
-            actions.addView(key(field, "↵") { insert(field, "\n") }, weighted(0.58f))
+            actions.addView(key(field, "↵", compact = compact) { insert(field, "\n") }, weighted(0.58f, actionHeight))
         }
-        actions.addView(key(field, "تم") {
-            hide()
-        }, weighted(0.72f))
+        actions.addView(key(field, "تم", compact = compact) { hide() }, weighted(0.72f, actionHeight))
         panel.addView(actions, rowParams())
         return panel
     }
@@ -480,6 +513,7 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         field: EditText,
         labels: List<String>,
         emphasized: Boolean = false,
+        compact: Boolean = false,
         onKey: (String) -> Unit
     ): View {
         val row = LinearLayout(activity).apply {
@@ -490,8 +524,8 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         }
         labels.forEach { label ->
             row.addView(
-                key(field, label, emphasized) { onKey(label) },
-                weighted(1f, if (emphasized) 54 else 40)
+                key(field, label, emphasized, compact) { onKey(label) },
+                weighted(1f, if (compact) 32 else if (emphasized) 54 else 40)
             )
         }
         return row
@@ -501,11 +535,12 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         field: EditText,
         label: String,
         emphasized: Boolean = false,
+        compact: Boolean = false,
         action: () -> Unit
     ): TextView = AnwarKeyboardKeyView(activity).apply {
         text = label
         gravity = Gravity.CENTER
-        textSize = if (emphasized) 24f else if (label.length > 2) 11f else 16f
+        textSize = if (emphasized) 24f else if (label.length > 2) if (compact) 10f else 11f else if (compact) 14f else 16f
         typeface = android.graphics.Typeface.create(
             "sans-serif",
             if (emphasized) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
@@ -513,8 +548,8 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         setTextColor(if (emphasized) Color.rgb(17, 24, 39) else Color.rgb(29, 42, 56))
         isClickable = true
         isFocusable = false
-        minHeight = dp(if (emphasized) 46 else 40)
-        setPadding(dp(2), dp(3), dp(2), dp(3))
+        minHeight = dp(if (compact) 30 else if (emphasized) 46 else 40)
+        setPadding(dp(if (compact) 1 else 2), dp(if (compact) 1 else 3), dp(if (compact) 1 else 2), dp(if (compact) 1 else 3))
         background = GradientDrawable().apply {
             setColor(if (emphasized) Color.rgb(211, 221, 234) else Color.WHITE)
             cornerRadius = dp(7).toFloat()

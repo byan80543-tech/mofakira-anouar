@@ -10,6 +10,7 @@ const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen
 const page = read("android/app/src/main/java/com/anwar/mofakira/NativePersonalWorkspaceActivity.kt");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
 const search = read("android/app/src/main/java/com/anwar/mofakira/NativeKnowledgeSearch.kt");
+const keyboard = read("android/app/src/main/java/com/anwar/mofakira/AnwarInAppKeyboard.kt");
 const workflow = read(".github/workflows/android-validation.yml");
 
 assert.match(manifest, /android:name="\.NativePersonalWorkspaceActivity"[\s\S]*?android:exported="false"/,
@@ -53,12 +54,29 @@ assert.match(notebook, /private fun showNativeBookExportOptions\(\)/,
 
 assert.match(notebook, /searchField = AnwarLockedEditText\(this\)/,
   "search must use the protected in-app text field");
-assert.match(notebook, /inAppKeyboard\.attachManually\(searchField\)/,
-  "search must use the manual secure in-app keyboard attachment");
+assert.match(notebook, /inAppKeyboard\.attachCompactManually\(searchField\)/,
+  "knowledge search must use the compact protected keyboard");
+assert.match(notebook, /inAppKeyboard\.showFor\(searchField\)/,
+  "the compact search keyboard must open after device authentication");
 assert.match(notebook, /tagsInput = AnwarLockedEditText\(this\)/,
   "tags must use the protected in-app text field");
-assert.match(notebook, /inAppKeyboard\.attachManually\(tagsInput\)/,
-  "tags must use the approved secure keyboard");
+assert.match(notebook, /inAppKeyboard\.attachCompactManually\(tagsInput\)/,
+  "metadata tags must use the compact protected keyboard");
+assert.match(notebook, /inAppKeyboard\.attachCompact\(passwordInput\)/,
+  "backup and device-transfer passphrases must open the compact keyboard");
+assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attachCompact\(it\) \}/,
+  "passphrase confirmation must use the same compact keyboard");
+assert.match(keyboard, /fun attachCompact\(/);
+assert.match(keyboard, /fun attachCompactManually\(/);
+assert.match(keyboard, /val compact = field in compactFields/);
+assert.match(keyboard, /if \(!compact && !numeric && !english\)/,
+  "full writing keyboard keeps its complete diacritics rows");
+assert.match(keyboard, /if \(!compact && toolsExpanded\)/,
+  "full writing keyboard retains its advanced tools");
+assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/,
+  "the title and full writing editor remain on the original full keyboard");
+assert.match(notebook, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/,
+  "the full writing editor retains its existing keyboard toggle");
 assert.match(notebook, /NativeKnowledgeSearch\.matches\(/,
   "the notebook must use the local knowledge search implementation");
 assert.match(notebook, /searchQuery = ""[\s\S]{0,180}searchField\.text\?\.clear\(\)/,
