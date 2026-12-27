@@ -53,13 +53,13 @@ assert.match(notebook, /private fun showEncryptedBackupMenu\(\)/,
 assert.match(notebook, /private fun showNativeBookExportOptions\(\)/,
   "publishing destination must use the focused native PDF export options");
 
-assert.match(notebook, /searchField = AnwarLockedEditText\(this\)/,
-  "search must use the protected in-app text field");
-assert.match(notebook, /searchField = AnwarLockedEditText\(this\)/,
-  "knowledge search uses the native Android editor");
+assert.match(notebook, /searchField = AnwarSystemEditText\(this\)/,
+  "search must use Android's native system IME field");
+assert.match(notebook, /searchField = AnwarSystemEditText\(this\)/,
+  "knowledge search uses Android's native system IME field");
 assert.match(notebook, /inAppKeyboard\.attachCompactManually\(searchField\)/);
 assert.match(notebook, /inAppKeyboard\.showFor\(searchField\)/);
-assert.match(notebook, /tagsInput = AnwarLockedEditText\(this\)/);
+assert.match(notebook, /tagsInput = AnwarSystemEditText\(this\)/);
 assert.match(notebook, /inAppKeyboard\.attachCompactManually\(tagsInput\)/);
 assert.match(notebook, /inAppKeyboard\.attachCompact\(passwordInput\)/);
 assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attachCompact\(it\) \}/);
