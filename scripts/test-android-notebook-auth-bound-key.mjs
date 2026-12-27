@@ -33,9 +33,14 @@ assert.match(activity, /prompt\.authenticate\(promptInfo\)/,
   'fallback mode deliberately uses the non-CryptoObject prompt required by Android for biometric-or-device-credential time-window keys');
 assert.doesNotMatch(activity, /prompt\.authenticate\(promptInfo,\s*androidx\.biometric\.BiometricPrompt\.CryptoObject/,
   'device-credential fallback is not combined with a CryptoObject');
-assert.ok(activity.indexOf('ensureAuthBoundKeystoreKey()') < activity.indexOf('prompt.authenticate(promptInfo)'),
+assert.ok(activity.indexOf('notebookViewModel.ensureAuthBoundKeystoreKey()') < activity.indexOf('showDeviceAuthenticationPrompt(keyguard)'),
   'the key exists before the user authentication event authorizes its use');
 
+const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
+assert.match(notebookViewModel, /withContext\(ioDispatcher\)/,
+  "device key preparation is dispatched away from the Activity main thread");
+assert.match(notebookViewModel, /operationMutex\.withLock/,
+  "key preparation and notebook IO share one serialized operation lock");
 assert.match(repository, /STATE_ENVELOPE_VERSION = 0xA2/,
   'new ciphertext envelopes carry an unambiguous version marker');
 assert.match(repository, /decryptAuthBoundState\(encoded\)/,
