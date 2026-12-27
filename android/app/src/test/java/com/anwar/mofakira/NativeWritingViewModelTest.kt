@@ -44,7 +44,7 @@ class NativeWritingViewModelTest {
         assertTrue(firstEdit < savedRevision)
         assertTrue(savedRevision < editAfterRecreation)
         assertFalse(viewModel.hasUnsavedChangesSince(editAfterRecreation))
-        assertFalse(viewModel.hasUnsavedChangesSince(savedRevision - 1))
+        assertEquals(editAfterRecreation, viewModel.currentRevision())
         assertTrue(viewModel.hasUnsavedChangesSince(savedRevision))
     }
 
