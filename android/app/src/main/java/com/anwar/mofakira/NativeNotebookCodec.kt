@@ -374,7 +374,6 @@ internal class NativeNotebookCodec(
         const val MAX_PORTABLE_PLAINTEXT_BYTES = 8 * 1024 * 1024
         const val DEFAULT_TEXT_COLOR = -14_471_110 // 0xFF23303A
 
-        private const val MAX_HISTORY = NativeNotebookLimits.MAX_HISTORY
         private val ALLOWED_TYPES = setOf("poem", "text", "idea")
         private val BLOCKED_ELEMENTS_WITH_CONTENT = Regex(
             """(?is)<(script|style|iframe|object|embed)\b[^>]*>.*?</\1\s*>"""
