@@ -2806,6 +2806,10 @@ class NativeNotebookActivity : FragmentActivity() {
             .setTitle("استعادة هذا الإصدار؟")
             .setMessage("سيُحفظ الإصدار الحالي أولًا في السجل، ثم تُستعاد النسخة المحددة.")
             .setPositiveButton("استعادة") { _, _ ->
+                if (notebookWriteInProgress) {
+                    Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val previous = notes.toList()
                 val current = notes[currentIndex]
                 val nextHistory = (current.history + current.toHistoryVersion()).takeLast(MAX_HISTORY)
@@ -2826,30 +2830,34 @@ class NativeNotebookActivity : FragmentActivity() {
                         linkedId != current.id && notes.any { it.id == linkedId }
                     }
                 )
-                if (!saveEncryptedState()) {
-                    notes.clear()
-                    notes.addAll(previous)
-                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-                } else {
-                    Toast.makeText(this, "تمت استعادة الإصدار مع حفظ الحالة السابقة.", Toast.LENGTH_SHORT).show()
+                saveEncryptedStateAsync { saved ->
+                    if (!saved) {
+                        notes.clear()
+                        notes.addAll(previous)
+                        Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "تمت استعادة الإصدار مع حفظ الحالة السابقة.", Toast.LENGTH_SHORT).show()
+                    }
+                    renderNotes()
                 }
-                renderNotes()
             }
             .setNegativeButton("إلغاء", null)
             .show()
     }
 
     private fun togglePin(note: NativeNotebookNote) {
-        if (!storageAvailable) return
+        if (!storageAvailable || notebookWriteInProgress) return
         val index = notes.indexOfFirst { it.id == note.id }
         if (index < 0) return
         val previous = notes[index]
         notes[index] = previous.copy(pinned = !previous.pinned, updatedAt = System.currentTimeMillis())
-        if (!saveEncryptedState()) {
-            notes[index] = previous
-            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+        saveEncryptedStateAsync { saved ->
+            if (!saved) {
+                notes[index] = previous
+                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+            }
+            renderNotes()
         }
-        renderNotes()
     }
 
     private fun showRelatedNotes(note: NativeNotebookNote) {
@@ -2882,6 +2890,10 @@ class NativeNotebookActivity : FragmentActivity() {
                 checked[which] = isChecked
             }
             .setPositiveButton("حفظ الروابط") { _, _ ->
+                if (notebookWriteInProgress) {
+                    Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val index = notes.indexOfFirst { it.id == note.id }
                 if (index < 0) return@setPositiveButton
                 val previous = notes[index]
@@ -2892,11 +2904,13 @@ class NativeNotebookActivity : FragmentActivity() {
                     updatedAt = System.currentTimeMillis(),
                     history = (previous.history + previous.toHistoryVersion()).takeLast(MAX_HISTORY)
                 )
-                if (!saveEncryptedState()) {
-                    notes[index] = previous
-                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                saveEncryptedStateAsync { saved ->
+                    if (!saved) {
+                        notes[index] = previous
+                        Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    }
+                    renderNotes()
                 }
-                renderNotes()
             }
             .setNegativeButton("إلغاء", null)
             .show()
@@ -2925,6 +2939,10 @@ class NativeNotebookActivity : FragmentActivity() {
             .setTitle("حذف العمل")
             .setMessage("سيُحذف هذا العمل من دفتر Android على هذا الجهاز فقط.")
             .setPositiveButton("حذف") { _, _ ->
+                if (notebookWriteInProgress) {
+                    Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val previous = notes.toList()
                 notes.removeAll { it.id == note.id }
                 notes.indices.forEach { index ->
@@ -2937,12 +2955,14 @@ class NativeNotebookActivity : FragmentActivity() {
                         )
                     }
                 }
-                if (!saveEncryptedState()) {
-                    notes.clear()
-                    notes.addAll(previous)
-                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                saveEncryptedStateAsync { saved ->
+                    if (!saved) {
+                        notes.clear()
+                        notes.addAll(previous)
+                        Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    }
+                    renderNotes()
                 }
-                renderNotes()
             }
             .setNegativeButton("إلغاء", null)
             .show()
