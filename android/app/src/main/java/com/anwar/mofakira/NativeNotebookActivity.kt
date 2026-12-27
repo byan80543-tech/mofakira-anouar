@@ -2732,9 +2732,20 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, "أنشئ عملاً آخر أولاً حتى تتمكن من ربطه.", Toast.LENGTH_SHORT).show()
             return
         }
-        val checked = BooleanArray(candidates.size) { candidates[it].id in note.links }
+        val suggestedIds = NativeKnowledgeSearch.suggestedRelatedIds(
+            note.id,
+            note.tags,
+            candidates.map { it.id to it.tags }
+        )
+        val checked = BooleanArray(candidates.size) {
+            candidates[it].id in note.links || candidates[it].id in suggestedIds
+        }
         val labels = candidates.map { candidate ->
-            candidate.title.ifBlank { "عمل بلا عنوان" } + "  ·  " + formatDate(candidate.updatedAt)
+            buildString {
+                append(candidate.title.ifBlank { "عمل بلا عنوان" })
+                if (candidate.id in suggestedIds && candidate.id !in note.links) append("  ·  مقترح عبر الوسوم")
+                append("  ·  ").append(formatDate(candidate.updatedAt))
+            }
         }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("ربط العمل بأعمال أخرى")
