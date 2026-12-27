@@ -437,7 +437,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
-        inAppKeyboard.attach(searchField)
+        inAppKeyboard.attachManually(searchField)
         searchField.setOnClickListener { inAppKeyboard.toggleFor(searchField) }
         rootContent.addView(searchField, marginBottom(9))
 
@@ -1896,7 +1896,7 @@ class NativeNotebookActivity : FragmentActivity() {
             contentDescription = "مساحة الكتابة الحرة"
         }
         inAppKeyboard.attachManually(titleInput, bodyInput)
-        inAppKeyboard.attach(tagsInput)
+        inAppKeyboard.attachManually(tagsInput)
         titleInput.setOnClickListener { inAppKeyboard.toggleFor(titleInput) }
         tagsInput.setOnClickListener { inAppKeyboard.toggleFor(tagsInput) }
         bodyInput.setOnClickListener { inAppKeyboard.toggleFor(bodyInput) }
