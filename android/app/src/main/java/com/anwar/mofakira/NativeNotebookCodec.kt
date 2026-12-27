@@ -240,13 +240,13 @@ internal class NativeNotebookCodec(
 
     private fun decodeTags(array: JSONArray?): List<String> {
         if (array == null) return emptyList()
-        require(array.length() <= MAX_TAGS) { "عدد وسوم العمل يتجاوز الحد الآمن." }
+        require(array.length() <= NativeNotebookLimits.MAX_TAGS) { "عدد وسوم العمل يتجاوز الحد الآمن." }
         val unique = LinkedHashMap<String, String>()
         for (index in 0 until array.length()) {
             val value = array.opt(index) as? String
                 ?: throw IllegalStateException("وسم عمل غير صالح.")
             val tag = value.trim()
-            require(tag.isNotBlank() && tag.length <= MAX_TAG_LENGTH) {
+            require(tag.isNotBlank() && tag.length <= NativeNotebookLimits.MAX_TAG_LENGTH) {
                 "وسم عمل فارغ أو يتجاوز الحد الآمن."
             }
             val normalized = NativeKnowledgeSearch.normalize(tag)
@@ -333,12 +333,12 @@ internal class NativeNotebookCodec(
         return raw.replace("\u0000", "").replace("\r\n", "\n").trimEnd()
     }
 
-    private fun nativeFontFromExternal(value: String): String = when (value.trim().lowercase()) {
+    fun nativeFontFromExternal(value: String): String = when (value.trim().lowercase()) {
         "cairo", "sans-serif", "ibm plex sans arabic", "tajawal", "noto sans arabic" -> "sans-serif"
         else -> "serif"
     }
 
-    private fun nativePaperFromExternal(value: String): String = when (value) {
+    fun nativePaperFromExternal(value: String): String = when (value) {
         "framed" -> "framed"
         "poetry" -> "poetry"
         "ruled" -> "ruled"
@@ -365,8 +365,6 @@ internal class NativeNotebookCodec(
         const val PORTABLE_FORMAT = "anwar-vault"
         const val PORTABLE_VERSION = 1
         const val MAX_PORTABLE_PLAINTEXT_BYTES = 8 * 1024 * 1024
-        const val MAX_TAGS = 12
-        const val MAX_TAG_LENGTH = 48
         const val DEFAULT_TEXT_COLOR = -14_471_110 // 0xFF23303A
 
         private const val MAX_HISTORY = NativeNotebookLimits.MAX_HISTORY
