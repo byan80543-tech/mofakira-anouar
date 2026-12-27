@@ -107,7 +107,7 @@ assert.match(notebook, /history = \(previous\.history \+ previous\.toHistoryVers
   "link edits must be revisioned");
 assert.match(notebook, /links = current\.links\.filterNot \{ it == note\.id \}/,
   "deleting a note must remove dangling relations");
-assert.match(notebook, /val validIds = parsed\.mapTo\(HashSet\(\)\)/,
+assert.match(notebookCodec, /val validIds = parsed\.mapTo\(HashSet\(\)\)/,
   "portable archive parsing must discard dangling links");
 assert.match(notebook, /version\.copy\(links = version\.links\.mapNotNull\(idRemap::get\)\)/,
   "archive merge must remap revision-history references after ID collisions");
