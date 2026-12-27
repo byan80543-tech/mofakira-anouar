@@ -16,7 +16,7 @@ test("كل محطة في قرص الساعة الذهبية تعرض الرمز 
 
   assert.match(stationRenderer, /canvas\.drawText\(station\.symbol, x, symbolY, stationSymbolPaint\)/u);
   assert.match(stationRenderer, /canvas\.drawText\(station\.letter, letterX, letterBaseline, stationLetterPaint\)/u);
-  assert.match(stationRenderer, /station\.symbol === "\/"/u);
+  assert.match(stationRenderer, /station\.symbol == "\/"/u);
   assert.match(stationRenderer, /station\.letter/u);
   assert.match(stationRenderer, /val letterRadius = numberRadius \+ bubbleRadius \+ radius \* 0\.115f/u);
   assert.doesNotMatch(stationRenderer, /arabicNumber\(stationIndex \+ 1\)/u);
@@ -31,6 +31,6 @@ test("طبقة الحروف والرموز لا تستبدل هندسة القر
   assert.match(source, /val numberRadius = radius \* 0\.755f/u);
   assert.match(source, /val bubbleRadius = radius \* 0\.083f/u);
   assert.match(source, /canvas\.rotate\(rotationDegrees, cx, cy\)/u);
-  assert.match(source, /handPath\.quadTo\(cx, cy - radius \* 0\.73f/u);
+  assert.match(source, /handPath\.quadTo\(cx - dp\(0\.7f\), cy - radius \* 0\.64f, cx, cy - radius \* 0\.73f\)/u);
   assert.match(source, /NativeClockMotion\.stationForAngle\(rotationDegrees, 12\)/u);
 });
