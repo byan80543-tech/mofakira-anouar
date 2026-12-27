@@ -36,6 +36,24 @@ internal object NativeKnowledgeSearch {
     }
 
     /**
+     * Suggests related notes by shared normalized tags. Suggestions are only
+     * preselected in the user's review dialog; nothing is linked without consent.
+     */
+    fun suggestedRelatedIds(
+        sourceId: String,
+        sourceTags: List<String>,
+        candidates: List<Pair<String, List<String>>>
+    ): Set<String> {
+        val source = sourceTags.map(::normalize).filter(String::isNotBlank).toSet()
+        if (source.isEmpty()) return emptySet()
+        return candidates.asSequence()
+            .filter { (id, _) -> id != sourceId }
+            .filter { (_, tags) -> tags.any { normalize(it) in source } }
+            .map { it.first }
+            .toSet()
+    }
+
+    /**
      * Accepts comma, Arabic comma, semicolon, or newline separated labels.
      * The caller stores only the resulting labels inside the encrypted notebook.
      */
