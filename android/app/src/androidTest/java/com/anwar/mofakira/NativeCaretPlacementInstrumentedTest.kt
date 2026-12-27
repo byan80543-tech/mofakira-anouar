@@ -22,7 +22,7 @@ class NativeCaretPlacementInstrumentedTest {
         try {
             scenario.onActivity { activity ->
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                val field = AnwarLockedEditText(activity).apply {
+                val field = AnwarSystemEditText(activity).apply {
                     isFocusableInTouchMode = true
                     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -58,7 +58,7 @@ class NativeCaretPlacementInstrumentedTest {
         try {
             scenario.onActivity { activity ->
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                val field = AnwarLockedEditText(activity).apply {
+                val field = AnwarSystemEditText(activity).apply {
                     isFocusableInTouchMode = true
                     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     layoutDirection = View.LAYOUT_DIRECTION_RTL
