@@ -55,5 +55,19 @@ class NativeKnowledgeSearchTest {
     @Test(expected = IllegalArgumentException::class)
     fun tagCountIsBounded() {
         NativeKnowledgeSearch.parseTags((1..13).joinToString(",") { "وسم$it" })
+    } 
+    @Test
+    fun sharedTagsOfferRelatedNotesWithoutCreatingLinksAutomatically() {
+        val suggestions = NativeKnowledgeSearch.suggestedRelatedIds(
+            sourceId = "source",
+            sourceTags = listOf("شِعر", "أدب"),
+            candidates = listOf(
+                "source" to listOf("شعر"),
+                "poem" to listOf("شعر"),
+                "project" to listOf("مشروع")
+            )
+        )
+        assertEquals(setOf("poem"), suggestions)
     }
+
 }
