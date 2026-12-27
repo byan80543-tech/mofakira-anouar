@@ -67,17 +67,17 @@ class NativePersonalWorkspaceActivity : ComponentActivity() {
     }
 
     private fun openNotebookFor(page: String) {
+        if (page == PAGE_AUTOMATION) {
+            startActivity(Intent(this, NativeLocalAutomationActivity::class.java))
+            finish()
+            return
+        }
         val destination = Intent(this, NativeNotebookActivity::class.java)
         when (page) {
-            PAGE_KNOWLEDGE -> destination.putExtra(
-                NativeNotebookActivity.EXTRA_OPEN_SEARCH_AFTER_AUTH, true
-            )
-            PAGE_BACKUP -> destination.putExtra(
-                NativeNotebookActivity.EXTRA_OPEN_ENCRYPTED_BACKUP_MENU, true
-            )
-            PAGE_PUBLISHING -> destination.putExtra(
-                NativeNotebookActivity.EXTRA_OPEN_BOOK_EXPORT_OPTIONS, true
-            )
+            PAGE_KNOWLEDGE -> destination.putExtra(NativeNotebookActivity.EXTRA_OPEN_SEARCH_AFTER_AUTH, true)
+            PAGE_BACKUP -> destination.putExtra(NativeNotebookActivity.EXTRA_OPEN_ENCRYPTED_BACKUP_MENU, true)
+            PAGE_SYNC -> destination.putExtra(NativeNotebookActivity.EXTRA_OPEN_DEVICE_TRANSFER_AFTER_AUTH, true)
+            PAGE_PUBLISHING -> destination.putExtra(NativeNotebookActivity.EXTRA_OPEN_BOOK_EXPORT_OPTIONS, true)
             else -> return
         }
         startActivity(destination)
@@ -131,59 +131,59 @@ private fun workspaceCopy(page: String): PersonalWorkspaceCopy = when (page) {
         implementationNote = "هذه الصفحة تفتح مسار النسخ والاستعادة الموجود داخل الخزنة الأصلية بعد تحقق قفل Android."
     )
     NativePersonalWorkspaceActivity.PAGE_SYNC -> PersonalWorkspaceCopy(
-        title = "المزامنة المباشرة بين الأجهزة",
-        subtitle = "نقل مشفر اختياري بين أجهزتك دون حساب أو خادم وسيط.",
-        status = "مرحلة هندسية — غير مفعّل",
-        actionLabel = null,
+        title = "النقل المشفر بين الأجهزة",
+        subtitle = "انقل نسخة إنقاذ مشفرة بين أجهزتك يدوياً وبموافقتك.",
+        status = "متاح الآن — نقل مشفر يدوي",
+        actionLabel = "إرسال نسخة مشفرة إلى جهاز آخر",
         sections = listOf(
             PersonalWorkspaceSection(
-                "اتصال محلي بموافقتك",
-                "يبدأ الاقتران يدوياً فقط عبر شبكة محلية أو Bluetooth، ولا يعمل في الخلفية ولا يفتح منفذاً تلقائياً."
+                "مشاركة مشفرة بموافقتك",
+                "أنشئ أرشيفاً مشفراً وشاركه عبر أداة المشاركة في Android إلى جهازك الآخر؛ لا يوجد اتصال تلقائي."
             ),
             PersonalWorkspaceSection(
-                "تشفير طرفي قبل النقل",
-                "تُشفّر الحزمة قبل إرسالها، مع مصادقة متبادلة ومفاتيح جلسة مؤقتة ومقاومة لإعادة الإرسال."
+                "تشفير قبل المشاركة",
+                "تُحمى النسخة بعبارة مرور مستقلة باستخدام AES-256-GCM، ولا تُشارك كلمة المرور داخل الملف."
             ),
             PersonalWorkspaceSection(
-                "مراجعة التعارضات",
-                "لا يُستبدل عمل موجود بصمت؛ تُعرض الفروق ويختار المستخدم الدمج أو الاحتفاظ بكل نسخة."
+                "استيراد ومراجعة",
+                "على الجهاز الآخر اختر استيراد نسخة مشفرة من قسم الحماية، وأدخل عبارة المرور ثم قرر الدمج أو الاستبدال."
             ),
             PersonalWorkspaceSection(
-                "استقلال تام",
-                "لا تسجيل دخول، ولا سحابة، ولا خادم ترحيل، ولا إرسال تلقائي للبيانات."
+                "نقل يختاره المستخدم",
+                "لا خادم ولا حساب ولا مزامنة خلفية أو اكتشاف تلقائي للأجهزة؛ المشاركة تبدأ وتنتهي بقرارك."
             )
         ),
-        implementationNote = "لا توجد مزامنة أو اتصالات جهاز-إلى-جهاز فعّالة في هذا الإصدار. لن يبدأ أي اتصال قبل اكتمال بروتوكول الاقتران والتشفير واختبارات الاستعادة."
+        implementationNote = "المنفذ حالياً هو نقل نسخة إنقاذ مشفرة يدوياً عبر Sharesheet الخاص بـ Android. هذه ليست مزامنة تلقائية ثنائية الاتجاه؛ يحتفظ كل جهاز بسجله إلى أن تستورد النسخة وتراجع الدمج بنفسك."
     )
     NativePersonalWorkspaceActivity.PAGE_AUTOMATION -> PersonalWorkspaceCopy(
         title = "الأتمتة والمهام المحلية",
         subtitle = "قواعد واضحة وحتمية تنفّذها المنظومة على الجهاز دون ذكاء اصطناعي.",
-        status = "مرحلة هندسية — غير مفعّل",
-        actionLabel = null,
+        status = "متاح الآن — تذكير يومي محلي",
+        actionLabel = "ضبط التذكير اليومي",
         sections = listOf(
             PersonalWorkspaceSection(
-                "متى؟",
-                "مواعيد وتكرارات يحددها المستخدم مع احترام المنطقة الزمنية وتغيّر الساعة."
+                "موعد يومي",
+                "حدد ساعة ودقيقة واحدة لتذكير يومي، ويُعاد احتساب موعده وفق المنطقة الزمنية المحلية."
             ),
             PersonalWorkspaceSection(
-                "ما الشرط؟",
-                "قواعد صريحة مثل وجود وسم محدد أو حلول موعد أو بقاء مهمة دون إنجاز."
+                "حفظ محمي",
+                "يُحفظ وقت التذكير مشفراً بمفتاح Android Keystore؛ لا يحتاج إلى قراءة عناوين أعمالك أو محتواها."
             ),
             PersonalWorkspaceSection(
-                "ما الإجراء؟",
-                "تذكير محلي أو إنشاء قائمة مراجعة أو فتح نموذج جاهز؛ لا تنفيذ خفي ولا أوامر نظام عامة."
+                "إشعار Android",
+                "يظهر إشعار محلي عام عند موعد التذكير، ويفتح التطبيق عند الضغط عليه."
             ),
             PersonalWorkspaceSection(
-                "حماية الحالة",
-                "تُخزّن القواعد محلياً بصورة مشفرة، وتُختبر حالات الإلغاء وإعادة التشغيل وتكرار التنبيه."
+                "تحكم كامل",
+                "يمكنك إيقاف التذكير من الصفحة نفسها؛ يعاد ضبط الجدولة بعد إعادة التشغيل وتغيير الوقت والمنطقة الزمنية."
             )
         ),
-        implementationNote = "لم تُنشأ بعد مهام أو تنبيهات تلقائية. لن تظهر كميزة جاهزة قبل إضافة التخزين المشفر واختبار جدولة Android وإذن الإشعارات."
+        implementationNote = "هذه الدفعة تنفذ تذكيراً يومياً محلياً واحداً، لا محرك قواعد عامة أو أوامر متسلسلة. يعتمد توقيت الإشعار على قيود Android وتوفير الطاقة وإذن الإشعارات."
     )
     NativePersonalWorkspaceActivity.PAGE_PUBLISHING -> PersonalWorkspaceCopy(
         title = "التصدير والنشر",
         subtitle = "حوّل الأعمال إلى مخرجات قابلة للطباعة أو النقل مع فصلها عن نسخة الإنقاذ المشفرة.",
-        status = "متاح جزئياً",
+        status = "متاح الآن — PDF و EPUB ونسخة الإنقاذ",
         actionLabel = "فتح أدوات الكتب والتصدير",
         sections = listOf(
             PersonalWorkspaceSection(
@@ -195,15 +195,15 @@ private fun workspaceCopy(page: String): PersonalWorkspaceCopy = when (page) {
                 "تصدير واستيراد الأرشيف المحمي للتحويل بين الأجهزة مع التحقق من سلامته."
             ),
             PersonalWorkspaceSection(
-                "EPUB وصيغ إضافية",
-                "ضمن خطة الإكمال: كتاب إلكتروني منظم بفهرس وبيانات وصفية ودعم صحيح للعربية واتجاه RTL."
+                "كتاب EPUB عربي",
+                "تصدير EPUB 3 بفهرس قابل للتنقل، واتجاه RTL، وتهريب آمن للنصوص العربية."
             ),
             PersonalWorkspaceSection(
                 "مشاركة واعية",
                 "تظل ملفات النشر المقروءة منفصلة عن الأرشيف المشفر، ويظهر تنبيه واضح قبل إخراج محتوى خاص."
             )
         ),
-        implementationNote = "المتاح الآن هو مسار PDF والأرشيف المشفر من قائمة الأرشيف. تصدير EPUB والصيغ الإضافية لم يُفعّل بعد."
+        implementationNote = "تتوفر الآن صيغتا PDF وEPUB، إضافة إلى نسخة الإنقاذ المشفرة. يُصدر EPUB النصوص العادية فقط ولا يضمّن HTML المحرر."
     )
     else -> PersonalWorkspaceCopy(
         title = "العقل الثاني",

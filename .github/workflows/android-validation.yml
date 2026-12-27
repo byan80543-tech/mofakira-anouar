@@ -70,3 +70,5 @@ jobs:
         run: node scripts/test-native-in-app-keyboard.mjs
       - name: Verify the native personal workspace, encrypted knowledge and archive compatibility
         run: node scripts/test-native-personal-workspace.mjs
+      - name: Verify functional native workspace, EPUB, encrypted transfer, local reminders and release delivery
+        run: node scripts/test-native-workspace-functional.mjs
