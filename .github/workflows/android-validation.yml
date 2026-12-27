@@ -68,3 +68,5 @@ jobs:
         run: node scripts/test-native-writing-editor.mjs
       - name: Verify Arabic hamza keys and the native in-app keyboard toggle
         run: node scripts/test-native-in-app-keyboard.mjs
+      - name: Verify the native personal workspace, encrypted knowledge and archive compatibility
+        run: node scripts/test-native-personal-workspace.mjs
