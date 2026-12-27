@@ -25,6 +25,12 @@ assert.match(android, /github\.event\.workflow_run\.head_branch == 'stable\/nati
 assert.match(android, /github\.event\.workflow_run\.workflow_id == 425136865/,
   'only the canonical Android build workflow may start publishing');
 assert.match(android, /needs\.verify-android-signing\.outputs\.ready == 'true'/);
+assert.match(android, /gh api \"repos\/\$GITHUB_REPOSITORY\/releases\?per_page=100\"/,
+  'the release pipeline must discover prior Android releases through the authenticated REST API');
+assert.match(android, /select\(\.tag_name \| startswith\(\"android-v\"\)\)/,
+  'the signing restore step must select the latest Android release tag');
+assert.doesNotMatch(android, /gh release list/,
+  'release discovery must not silently treat an unavailable CLI listing as a first release');
 assert.match(android, /MessageDigest|sha256sum/);
 assert.match(android, /versionCode/);
 assert.match(identity, /بيانات نسخة الويب تُحفظ/);
