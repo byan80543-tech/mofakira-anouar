@@ -2364,8 +2364,12 @@ class NativeNotebookActivity : FragmentActivity() {
                         if (bodyInput.text.isNullOrBlank()) {
                             closeEditor()
                             lockNotebookAndAuthenticate()
-                        } else if (saveEditor()) {
-                            lockNotebookAndAuthenticate()
+                        } else {
+                            saveEditor { saved ->
+                                if (saved && !isFinishing && !isDestroyed) {
+                                    lockNotebookAndAuthenticate()
+                                }
+                            }
                         }
                     }
                 } else {
@@ -2469,8 +2473,12 @@ class NativeNotebookActivity : FragmentActivity() {
             if (bodyInput.text.isNullOrBlank()) {
                 closeEditor()
                 lockNotebookAndAuthenticate()
-            } else if (saveEditor()) {
-                lockNotebookAndAuthenticate()
+            } else {
+                saveEditor { saved ->
+                    if (saved && !isFinishing && !isDestroyed) {
+                        lockNotebookAndAuthenticate()
+                    }
+                }
             }
         }
         header.addView(shieldAction, LinearLayout.LayoutParams(dp(40), dp(40)))
