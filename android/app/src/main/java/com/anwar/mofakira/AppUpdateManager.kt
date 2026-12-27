@@ -64,6 +64,10 @@ internal class AppUpdateManager(
     private var awaitingInstallPermission = false
     private var destroyed = false
     private var pendingDialogRequest = false
+    private var pendingAutomaticUpdateDialog = false
+    private var pendingPreparedDialog = false
+    private var preparedDialogShowing = false
+    private var availableDialogShowing = false
 
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -88,6 +92,7 @@ internal class AppUpdateManager(
         }
 
         if (downloadId > 0L) inspectDownload(downloadId)
+        pendingPreparedDialog = preparedApkFile() != null
         checkForUpdate(force = true)
     }
 
@@ -113,6 +118,16 @@ internal class AppUpdateManager(
                 ).show()
             } else {
                 installPreparedUpdate()
+            }
+        }
+        if (pendingPreparedDialog && preparedApkFile() != null) {
+            showPreparedUpdateDialog()
+            return
+        }
+        if (pendingAutomaticUpdateDialog) {
+            latestUpdate?.let {
+                pendingAutomaticUpdateDialog = false
+                showAvailableUpdateDialog(it)
             }
         }
         checkForUpdate(force = false)
@@ -156,18 +171,24 @@ internal class AppUpdateManager(
     }
 
     private fun showPreparedUpdateDialog() {
+        if (preparedDialogShowing) return
         val targetName = preferences.getString(KEY_PENDING_VERSION_NAME, "الإصدار الجديد")
             ?: "الإصدار الجديد"
-        AlertDialog.Builder(activity)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle("التحديث جاهز")
             .setMessage("تم تنزيل مفكرة أنوار " + targetName + " والتحقق من سلامة الملف. يمكنك الآن تثبيته عبر Android.")
             .setPositiveButton("تثبيت الآن") { _, _ -> installPreparedUpdate() }
             .setNegativeButton("لاحقاً", null)
-            .show()
+            .create()
+        preparedDialogShowing = true
+        pendingPreparedDialog = false
+        dialog.setOnDismissListener { preparedDialogShowing = false }
+        dialog.show()
     }
 
     private fun showAvailableUpdateDialog(update: UpdateInfo) {
-        AlertDialog.Builder(activity)
+        if (availableDialogShowing) return
+        val dialog = AlertDialog.Builder(activity)
             .setTitle("تحديث جديد لمفكرة أنوار")
             .setMessage(
                 "الإصدار " + update.versionName + " متاح الآن.\n\n" +
@@ -176,7 +197,10 @@ internal class AppUpdateManager(
             )
             .setPositiveButton("تنزيل التحديث") { _, _ -> downloadUpdate(update) }
             .setNegativeButton("لاحقاً", null)
-            .show()
+            .create()
+        availableDialogShowing = true
+        dialog.setOnDismissListener { availableDialogShowing = false }
+        dialog.show()
     }
 
     private fun checkForUpdate(force: Boolean) {
@@ -205,11 +229,7 @@ internal class AppUpdateManager(
                     val notifiedVersion = preferences.getString(KEY_NOTIFIED_VERSION, null)
                     if (notifiedVersion != available.versionName) {
                         preferences.edit().putString(KEY_NOTIFIED_VERSION, available.versionName).apply()
-                        Toast.makeText(
-                            activity,
-                            "يتوفر تحديث جديد لمفكرة أنوار. افتح الخدمات ثم «تحديث مفكرة أنوار».",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        pendingAutomaticUpdateDialog = true
                     }
                 }
                 if (pendingDialogRequest) {
@@ -217,7 +237,10 @@ internal class AppUpdateManager(
                     val prepared = preparedApkFile()
                     when {
                         prepared != null -> showPreparedUpdateDialog()
-                        available != null -> showAvailableUpdateDialog(available)
+                        available != null -> {
+                            pendingAutomaticUpdateDialog = false
+                            showAvailableUpdateDialog(available)
+                        }
                         result.currentVersionName != null -> Toast.makeText(
                             activity,
                             "مفكرتك محدّثة بالفعل — الإصدار " + result.currentVersionName + ".",
@@ -229,6 +252,9 @@ internal class AppUpdateManager(
                             Toast.LENGTH_LONG
                         ).show()
                     }
+                } else if (pendingAutomaticUpdateDialog && activity.hasWindowFocus()) {
+                    pendingAutomaticUpdateDialog = false
+                    showAvailableUpdateDialog(available!!)
                 }
             }
         }
@@ -488,11 +514,8 @@ internal class AppUpdateManager(
                     ).show()
                 } else {
                     preferences.edit().putString(KEY_VERIFIED_APK_PATH, prepared.absolutePath).apply()
-                    Toast.makeText(
-                        activity,
-                        "اكتمل تنزيل التحديث والتحقق من سلامته. افتح الخدمات ثم «تحديث مفكرة أنوار» للتثبيت.",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    pendingPreparedDialog = true
+                    if (activity.hasWindowFocus()) showPreparedUpdateDialog()
                 }
             }
         }
