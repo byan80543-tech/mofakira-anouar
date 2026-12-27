@@ -32,7 +32,7 @@ class NativeWritingViewModelTest {
     }
 
     @Test
-    fun ViewModelRevisionCounterContinuesAcrossActivityRecreation() {
+    fun viewModelRevisionCounterContinuesAcrossActivityRecreation() {
         val viewModel = NativeWritingViewModel(FakeRepository(sampleDraft()))
 
         val firstEdit = viewModel.nextRevision()
