@@ -75,6 +75,16 @@ internal class AndroidNativeWritingRepository(
 }
 
 /** State that remains observable for the lifetime of the editor ViewModel. */
+/**
+ * A saved revision may be acknowledged by a newly recreated Activity whose
+ * local counter restarted at zero. Only a strictly newer local revision means
+ * edits happened after the save began.
+ */
+internal object NativeWritingRevision {
+    fun hasUnsavedChanges(currentRevision: Int, savedRevision: Int): Boolean =
+        currentRevision > savedRevision
+}
+
 internal sealed interface NativeWritingUiState {
     data object Idle : NativeWritingUiState
     data object Loading : NativeWritingUiState
