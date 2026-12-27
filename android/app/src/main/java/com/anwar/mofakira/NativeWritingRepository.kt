@@ -5,12 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -107,8 +107,8 @@ internal class NativeWritingViewModel(
     private val _uiState = MutableStateFlow<NativeWritingUiState>(NativeWritingUiState.Idle)
     val uiState = _uiState.asStateFlow()
 
-    private val _effects = MutableSharedFlow<NativeWritingEffect>(extraBufferCapacity = 8)
-    val effects = _effects.asSharedFlow()
+    private val _effects = Channel<NativeWritingEffect>(capacity = Channel.BUFFERED)
+    val effects = _effects.receiveAsFlow()
 
     fun loadDraft(handoffDraft: NativeWritingDraft? = null) {
         viewModelScope.launch {
@@ -133,12 +133,12 @@ internal class NativeWritingViewModel(
                 try {
                     val savedDraft = repository.saveDraft(draft)
                     _uiState.value = NativeWritingUiState.Ready(savedDraft)
-                    _effects.emit(NativeWritingEffect.SaveCompleted(revision))
+                    _effects.send(NativeWritingEffect.SaveCompleted(revision))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     _uiState.value = NativeWritingUiState.Ready(draft)
-                    _effects.emit(
+                    _effects.send(
                         NativeWritingEffect.SaveFailed(revision, safeMessage(error))
                     )
                 }
@@ -153,12 +153,12 @@ internal class NativeWritingViewModel(
                 try {
                     repository.restoreDraft(draft)
                     _uiState.value = NativeWritingUiState.Ready(draft)
-                    _effects.emit(NativeWritingEffect.RestoreCompleted)
+                    _effects.send(NativeWritingEffect.RestoreCompleted)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     _uiState.value = NativeWritingUiState.Ready(draft)
-                    _effects.emit(NativeWritingEffect.RestoreFailed(safeMessage(error)))
+                    _effects.send(NativeWritingEffect.RestoreFailed(safeMessage(error)))
                 }
             }
         }
