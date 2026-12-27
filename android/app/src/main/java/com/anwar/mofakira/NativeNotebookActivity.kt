@@ -1254,6 +1254,10 @@ class NativeNotebookActivity : FragmentActivity() {
         replaceNotes: Boolean,
         restoreDraft: Boolean
     ) {
+        if (notebookWriteInProgress) {
+            Toast.makeText(this, "انتظر اكتمال الحفظ الحالي قبل استعادة أرشيف آخر.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val previousNotes = notes.toList()
         val previousDraft = try {
             NativeWritingStore.exportSnapshot(this)
@@ -1292,52 +1296,57 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         notes.clear()
         notes.addAll(nextNotes)
-        if (!saveEncryptedState()) {
-            notes.clear()
-            notes.addAll(previousNotes)
-            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-            return
-        }
+        saveEncryptedStateAsync { saved ->
+            if (!saved) {
+                notes.clear()
+                notes.addAll(previousNotes)
+                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                return@saveEncryptedStateAsync
+            }
 
-        var draftChanged = false
-        try {
-            if (restoreDraft) {
-                when {
-                    archive.writingDraftSnapshot != null -> {
-                        NativeWritingStore.restoreSnapshot(this, archive.writingDraftSnapshot)
-                        draftChanged = true
-                    }
-                    replaceNotes && previousDraft != null -> {
-                        NativeWritingStore.removeSnapshot(this, previousDraft)
-                        draftChanged = true
+            var draftChanged = false
+            try {
+                if (restoreDraft) {
+                    when {
+                        archive.writingDraftSnapshot != null -> {
+                            NativeWritingStore.restoreSnapshot(this, archive.writingDraftSnapshot)
+                            draftChanged = true
+                        }
+                        replaceNotes && previousDraft != null -> {
+                            NativeWritingStore.removeSnapshot(this, previousDraft)
+                            draftChanged = true
+                        }
                     }
                 }
+            } catch (error: Exception) {
+                notes.clear()
+                notes.addAll(previousNotes)
+                saveEncryptedStateAsync {
+                    if (draftChanged && previousDraft != null) {
+                        runCatching { NativeWritingStore.restoreSnapshot(this, previousDraft) }
+                    } else if (draftChanged && archive.writingDraftSnapshot != null) {
+                        runCatching { NativeWritingStore.removeSnapshot(this, archive.writingDraftSnapshot) }
+                    }
+                    storageMessage = error.message
+                        ?: "تعذّرت استعادة مسودة المحرر؛ احتفظنا بالأرشيف الأصلي."
+                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    renderNotes()
+                }
+                return@saveEncryptedStateAsync
             }
-        } catch (error: Exception) {
-            notes.clear()
-            notes.addAll(previousNotes)
-            saveEncryptedState()
-            if (draftChanged && previousDraft != null) {
-                runCatching { NativeWritingStore.restoreSnapshot(this, previousDraft) }
-            } else if (draftChanged && archive.writingDraftSnapshot != null) {
-                runCatching { NativeWritingStore.removeSnapshot(this, archive.writingDraftSnapshot) }
-            }
-            Toast.makeText(this, error.message ?: "تعذّرت استعادة مسودة المحرر؛ احتفظنا بالأرشيف الأصلي.", Toast.LENGTH_LONG).show()
-            renderNotes()
-            return
-        }
 
-        renderNotes()
-        val draftMessage = when {
-            !restoreDraft && archive.writingDraftSnapshot != null -> " بقيت المسودة الحالية كما هي، ويمكن استعادة مسودة الأرشيف لاحقاً."
-            restoreDraft && archive.writingDraftSnapshot != null -> " واستُعيدت مسودة المحرر."
-            else -> ""
+            renderNotes()
+            val draftMessage = when {
+                !restoreDraft && archive.writingDraftSnapshot != null -> " بقيت المسودة الحالية كما هي، ويمكن استعادة مسودة الأرشيف لاحقاً."
+                restoreDraft && archive.writingDraftSnapshot != null -> " واستُعيدت مسودة المحرر."
+                else -> ""
+            }
+            Toast.makeText(
+                this,
+                (if (replaceNotes) "استُعيدت الأعمال من أرشيف AnouarX." else "دُمجت أعمال AnouarX مع الأعمال الحالية.") + draftMessage,
+                Toast.LENGTH_LONG
+            ).show()
         }
-        Toast.makeText(
-            this,
-            (if (replaceNotes) "استُعيدت الأعمال من أرشيف AnouarX." else "دُمجت أعمال AnouarX مع الأعمال الحالية.") + draftMessage,
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     private fun showNativeBookExportOptions() {
