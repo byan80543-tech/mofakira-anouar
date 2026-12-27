@@ -1369,7 +1369,10 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun exportNativeBookEpub(selectedNotes: List<Note>) {
         if (selectedNotes.isEmpty()) { Toast.makeText(this, "لا توجد أعمال ضمن هذا الاختيار.", Toast.LENGTH_SHORT).show(); return }
-        val chapters = selectedNotes.map { NativeEpubChapter(it.title, it.text, it.type) }
+        val chapters = selectedNotes.map { note ->
+            val plainText = if (note.richHtml.isNotBlank()) Html.fromHtml(note.richHtml).toString() else note.text
+            NativeEpubChapter(note.title, plainText, note.type)
+        }
         val progress = AlertDialog.Builder(this).setMessage("جارٍ إعداد كتاب EPUB محلياً…").setCancelable(false).create()
         progress.show()
         Thread({
@@ -1446,9 +1449,10 @@ class NativeNotebookActivity : FragmentActivity() {
                 directory.listFiles()?.filter { it.name.startsWith("anwar-device-transfer-") }?.forEach { old ->
                     if (System.currentTimeMillis() - old.lastModified() > 24L * 60L * 60L * 1000L) old.delete()
                 }
-                temporaryFile = File(directory, "anwar-device-transfer-" + System.currentTimeMillis() + ".json")
-                temporaryFile.writeText(envelope.toString(), Charsets.UTF_8)
-                val contentUri = FileProvider.getUriForFile(this, packageName + ".updates", temporaryFile)
+                val transferFile = File(directory, "anwar-device-transfer-" + System.currentTimeMillis() + ".json")
+                temporaryFile = transferFile
+                transferFile.writeText(envelope.toString(), Charsets.UTF_8)
+                val contentUri = FileProvider.getUriForFile(this, packageName + ".updates", transferFile)
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "application/json"
                     putExtra(Intent.EXTRA_STREAM, contentUri)
