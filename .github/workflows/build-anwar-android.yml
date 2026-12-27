@@ -76,6 +76,8 @@ jobs:
         run: node scripts/test-android-permissions-and-icon.mjs
       - name: Validate in-app Android update and signed release flow
         run: node scripts/test-android-updater.mjs
+      - name: Verify functional native workspace, EPUB, encrypted transfer, local reminders and release delivery
+        run: node scripts/test-native-workspace-functional.mjs
       - name: Validate native Media3 audio engine and catalogs
         run: node scripts/test-native-audio.mjs
       - name: Validate compact native Android audio controls
