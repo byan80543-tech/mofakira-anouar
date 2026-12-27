@@ -49,7 +49,7 @@ assert.match(notebook, /NativeEpubExporter\.validate\(readBack\)/);
 assert.match(epub, /ZipEntry\.STORED/);
 assert.match(epub, /META-INF\/container\.xml/);
 assert.match(epub, /page-progression-direction/);
-assert.match(epub, /dir=\\\"rtl\\\"/);
+assert.ok(epub.includes('dir=\\\"rtl\\\"'), "EPUB navigation and chapters must declare RTL");
 assert.match(epub, /private fun xml\(/);
 assert.match(epub, /UUID\.randomUUID\(\)/);
 assert.match(epub, /fun validate\(/);
