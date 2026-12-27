@@ -743,7 +743,7 @@ internal class NativeProsodyDialView(
             canvas.drawText(station.symbol, x, symbolY, stationSymbolPaint)
 
             // Keep the matching vocalized Arabic letter just outside its station.
-            val letterRadius = numberRadius + bubbleRadius + dp(4f)
+            val letterRadius = numberRadius + bubbleRadius + radius * 0.115f
             val letterX = cx + directionX * letterRadius
             val letterY = cy + directionY * letterRadius
             stationLetterPaint.color = if (active) {
