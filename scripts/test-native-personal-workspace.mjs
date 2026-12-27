@@ -86,9 +86,14 @@ assert.match(notebook, /parseStoredTags\(item\.optJSONArray\("tags"\)\)/,
 assert.match(notebook, /parseStoredLinks\(item\.optJSONArray\("links"\)\)/,
   "legacy records without links must remain readable");
 assert.match(notebook, /\.put\("tags", JSONArray\(note\.tags\)\)/);
-assert.match(notebook, /\.put\("links", JSONArray\(note\.links\)\)/);
+assert.match(notebook, /\.put\("links", JSONArray\(note\.links\.map \{ it\.value \}\)\)/, "typed NoteId values are converted to strings only at the JSON persistence boundary");
 assert.match(notebook, /\.put\("tags", JSONArray\(version\.tags\)\)/);
-assert.match(notebook, /\.put\("links", JSONArray\(version\.links\)\)/);
+assert.match(notebook, /\.put\("links", JSONArray\(version\.links\.map \{ it\.value \}\)\)/, "typed history relations preserve the existing string-array archive shape");
+const notebookDomain = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt");
+assert.match(notebook, /val id: NoteId/);
+assert.match(notebook, /val links: List<NoteId>/);
+assert.match(notebookDomain, /@JvmInline[\s\S]*?value class NoteId/);
+assert.match(notebook, /\.put\("id", note\.id\.value\)/);
 assert.match(notebook, /private fun parseStoredTags\(/);
 assert.match(notebook, /private fun parseStoredLinks\(/);
 assert.match(notebook, /private fun showRelatedNotes\(/);
