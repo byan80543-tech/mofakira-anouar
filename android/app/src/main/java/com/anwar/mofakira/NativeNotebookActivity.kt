@@ -45,17 +45,18 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModelProvider
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
-import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
-import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.DateFormat
@@ -66,16 +67,9 @@ import java.util.UUID
 import java.text.SimpleDateFormat
 import java.util.TimeZone
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.security.keystore.KeyPermanentlyInvalidatedException
-import android.security.keystore.UserNotAuthenticatedException
-import android.security.keystore.StrongBoxUnavailableException
 
 /**
  * First native notebook milestone: private plain-text poems, texts and ideas.
@@ -85,46 +79,19 @@ import android.security.keystore.StrongBoxUnavailableException
  * encrypted backup-before-replace write sequence.
  */
 class NativeNotebookActivity : FragmentActivity() {
+    private val notebookCodec by lazy {
+        NativeNotebookCodec(htmlToPlainText = { html -> Html.fromHtml(html).toString() })
+    }
+    private val notebookRepository by lazy {
+        AndroidNativeNotebookRepository(application, notebookCodec)
+    }
+    private val notebookViewModel by lazy {
+        ViewModelProvider(
+            this,
+            NativeNotebookViewModel.Factory(notebookRepository)
+        )[NativeNotebookViewModel::class.java]
+    }
     private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
-    private data class HistoryVersion(
-        val title: String,
-        val type: String,
-        val text: String,
-        val updatedAt: Long,
-        val font: String,
-        val sizeSp: Int,
-        val textColor: Int,
-        val paper: String,
-        val pinned: Boolean,
-        val richHtml: String = "",
-        val tags: List<String> = emptyList(),
-        val links: List<String> = emptyList()
-    )
-
-    private data class Note(
-        val id: String,
-        val title: String,
-        val type: String,
-        val text: String,
-        val pinned: Boolean,
-        val updatedAt: Long,
-        val font: String,
-        val sizeSp: Int,
-        val textColor: Int,
-        val paper: String,
-        val history: List<HistoryVersion> = emptyList(),
-        val richHtml: String = "",
-        val tags: List<String> = emptyList(),
-        val links: List<String> = emptyList()
-    )
-
-    private data class VerifiedNativeArchive(
-        val notes: List<Note>,
-        val notebookSnapshot: String,
-        val writingDraftSnapshot: String?,
-        val totalWorkCount: Int
-    )
-
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val green = AnwarAndroidPalette.Secondary
     private val gold = AnwarAndroidPalette.Tertiary
@@ -153,7 +120,7 @@ class NativeNotebookActivity : FragmentActivity() {
         "rose" to "وردي"
     )
 
-    private val notes = mutableListOf<Note>()
+    private val notes = mutableListOf<NativeNotebookNote>()
     private var storageAvailable = true
     private var storageMessage = ""
     private var renderLimit = PAGE_SIZE
@@ -175,6 +142,9 @@ class NativeNotebookActivity : FragmentActivity() {
     private lateinit var exportButton: TextView
     private var notebookOpened = false
     private var authenticated = false
+    private var notebookAuthenticationSetupInProgress = false
+    private var notebookLoadInProgress = false
+    private var notebookWriteInProgress = false
     private var openWritingAfterAuth = false
     private var createNewNoteAfterAuth = false
     private var openToolCenterAfterAuth = false
@@ -236,17 +206,29 @@ class NativeNotebookActivity : FragmentActivity() {
                 .show()
             return
         }
-
-        try {
-            ensureAuthBoundKeystoreKey()
-        } catch (error: Exception) {
-            val message = error.message
-                ?: "تعذّر تجهيز مفتاح الحماية المرتبط بقفل الجهاز. لم نعرض الملاحظات."
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            finish()
-            return
+        if (notebookAuthenticationSetupInProgress) return
+        notebookAuthenticationSetupInProgress = true
+        lifecycleScope.launch {
+            try {
+                notebookViewModel.ensureAuthBoundKeystoreKey()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val message = error.message
+                    ?: "تعذّر تجهيز مفتاح الحماية المرتبط بقفل الجهاز. لم نعرض الملاحظات."
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(this@NativeNotebookActivity, message, Toast.LENGTH_LONG).show()
+                    finish()
+                }
+                return@launch
+            } finally {
+                notebookAuthenticationSetupInProgress = false
+            }
+            if (!isFinishing && !isDestroyed) showDeviceAuthenticationPrompt(keyguard)
         }
+    }
 
+    private fun showDeviceAuthenticationPrompt(keyguard: android.app.KeyguardManager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val authenticators = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
                 androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -314,13 +296,36 @@ class NativeNotebookActivity : FragmentActivity() {
             finish()
             return
         }
-        try {
-            loadNotes()
-        } catch (error: Exception) {
-            storageAvailable = false
-            storageMessage = "تعذّر التحقق من سجل الكتابة المشفر. أوقفنا التعديل حمايةً لبياناتك، ولم نحذف السجل."
+        if (notebookLoadInProgress) return
+        notebookLoadInProgress = true
+        setContentView(TextView(this).apply {
+            text = "مفكرة أنوار\nجارٍ استعادة سجل الأعمال المشفر…"
+            textSize = 16f
+            setTextColor(navy)
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(AnwarAndroidPalette.Background)
+        })
+        lifecycleScope.launch {
+            try {
+                val loaded = notebookViewModel.load()
+                notes.clear()
+                notes.addAll(loaded.notes)
+                storageAvailable = loaded.writable
+                loaded.message?.let { storageMessage = it }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                storageAvailable = false
+                storageMessage = "تعذّر التحقق من سجل الكتابة المشفر. أوقفنا التعديل حمايةً لبياناتك، ولم نحذف السجل."
+            } finally {
+                notebookLoadInProgress = false
+            }
+            if (!isFinishing && !isDestroyed) renderAuthenticatedNotebook()
         }
+    }
 
+    private fun renderAuthenticatedNotebook() {
         val screen = buildScreen()
         setContentView(screen)
         applySavedAppearance(screen)
@@ -836,12 +841,12 @@ class NativeNotebookActivity : FragmentActivity() {
         password: CharArray,
         notebookSnapshot: String,
         writingDraftSnapshot: String?,
-        noteModels: List<Note>
+        noteModels: List<NativeNotebookNote>
     ): ByteArray {
         val notebookBytes = notebookSnapshot.toByteArray(StandardCharsets.UTF_8)
         val writingBytes = writingDraftSnapshot?.toByteArray(StandardCharsets.UTF_8)
         try {
-            require(notebookBytes.size <= MAX_PLAINTEXT_BYTES) {
+            require(notebookBytes.size <= NativeNotebookLimits.MAX_PLAINTEXT_BYTES) {
                 "حجم سجل المفكرة يتجاوز الحد الآمن للأرشفة."
             }
             if (writingBytes != null) {
@@ -1006,7 +1011,7 @@ class NativeNotebookActivity : FragmentActivity() {
             val notebookSnapshot = archive.getString("notebookSnapshot")
             val notebookBytes = notebookSnapshot.toByteArray(StandardCharsets.UTF_8)
             val parsedNotes = try {
-                require(notebookBytes.size <= MAX_PLAINTEXT_BYTES &&
+                require(notebookBytes.size <= NativeNotebookLimits.MAX_PLAINTEXT_BYTES &&
                     sha256Hex(notebookBytes) == archive.optString("notebookSha256")
                 ) { "لم تتطابق بصمة سجل المفكرة داخل الأرشيف." }
                 parseNotes(notebookBytes)
@@ -1088,76 +1093,58 @@ class NativeNotebookActivity : FragmentActivity() {
             return
         }
 
-        var writingDraftRemoved = false
-        try {
-            NativeWritingStore.removeSnapshot(this, expectedWritingDraftSnapshot)
-            writingDraftRemoved = expectedWritingDraftSnapshot != null
-            clearNotebookLocalRecords()
-        } catch (error: Exception) {
-            if (writingDraftRemoved && expectedWritingDraftSnapshot != null) {
-                runCatching { NativeWritingStore.restoreSnapshot(this, expectedWritingDraftSnapshot) }
+        lifecycleScope.launch {
+            var writingDraftRemoved = false
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    NativeWritingStore.removeSnapshot(this@NativeNotebookActivity, expectedWritingDraftSnapshot)
+                    writingDraftRemoved = expectedWritingDraftSnapshot != null
+                }
+                notebookViewModel.clearLocalRecords()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (writingDraftRemoved && expectedWritingDraftSnapshot != null) {
+                    runCatching {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            NativeWritingStore.restoreSnapshot(this@NativeNotebookActivity, expectedWritingDraftSnapshot)
+                        }
+                    }
+                }
+                clearPendingAnouarXTransfer()
+                Toast.makeText(
+                    this@NativeNotebookActivity,
+                    (error.message ?: "تعذّر إكمال إزالة النسخ المحلية.") +
+                        " بقي أرشيف AnouarX سليماً، وحاولنا الإبقاء على المصدر المحلي.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@launch
             }
+
+            val keysRemoved = runCatching {
+                notebookViewModel.deleteNotebookKeystoreKeys()
+            }.getOrDefault(false)
+            notes.clear()
+            pendingExportJson = null
+            pendingImportJson = null
+            authenticated = false
+            notebookOpened = false
+            storageAvailable = false
+            val message = if (keysRemoved) {
+                "اكتمل الإخلاء الآمن: حُفظ ملف AnouarX المشفر وتحققنا من مطابقته قبل إزالة نسخ المفكرة المحلية ومفاتيحها."
+            } else {
+                "حُفظ ملف AnouarX وتحققنا منه، وأُزيلت السجلات المحلية. تعذّر تأكيد إزالة أحد مفاتيح Keystore اليتيمة."
+            }
+            Toast.makeText(this@NativeNotebookActivity, message, Toast.LENGTH_LONG).show()
             clearPendingAnouarXTransfer()
             Toast.makeText(
-                this,
-                (error.message ?: "تعذّر إكمال إزالة النسخ المحلية.") +
-                    " بقي أرشيف AnouarX سليماً، وحاولنا الإبقاء على المصدر المحلي.",
+                this@NativeNotebookActivity,
+                "الملف المشفر محفوظ في المكان الذي اخترته. افتحه يدويًا في AnouarX من مدير الملفات.",
                 Toast.LENGTH_LONG
             ).show()
-            return
-        }
-
-        val keysRemoved = deleteNotebookKeystoreKeys()
-        notes.clear()
-        pendingExportJson = null
-        pendingImportJson = null
-        authenticated = false
-        notebookOpened = false
-        storageAvailable = false
-        val message = if (keysRemoved) {
-            "اكتمل الإخلاء الآمن: حُفظ ملف AnouarX المشفر وتحققنا من مطابقته قبل إزالة نسخ المفكرة المحلية ومفاتيحها."
-        } else {
-            "حُفظ ملف AnouarX وتحققنا منه، وأُزيلت السجلات المحلية. تعذّر تأكيد إزالة أحد مفاتيح Keystore اليتيمة."
-        }
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-        clearPendingAnouarXTransfer()
-        Toast.makeText(
-            this,
-            "الملف المشفر محفوظ في المكان الذي اخترته. افتحه يدويًا في AnouarX من مدير الملفات.",
-            Toast.LENGTH_LONG
-        ).show()
-        finish()
-    }
-
-    private fun clearNotebookLocalRecords() {
-        val keys = listOf(
-            PRIMARY_KEY,
-            BACKUP_KEY,
-            MIGRATION_OLD_PRIMARY_KEY,
-            MIGRATION_OLD_BACKUP_KEY
-        )
-        val previous = keys.associateWith { preferences.getString(it, null) }
-        val editor = preferences.edit()
-        keys.forEach { editor.remove(it) }
-        val committed = editor.commit()
-        val anythingRemains = keys.any { preferences.contains(it) }
-        if (!committed || anythingRemains) {
-            val rollback = preferences.edit()
-            previous.forEach { (key, value) ->
-                if (value == null) rollback.remove(key) else rollback.putString(key, value)
-            }
-            rollback.commit()
-            throw IllegalStateException("لم يكتمل تنظيف سجل المفكرة المشفر؛ لم نحذف مفاتيحه.")
+            finish()
         }
     }
-
-    private fun deleteNotebookKeystoreKeys(): Boolean = runCatching {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        listOf(KEY_ALIAS, LEGACY_KEY_ALIAS).forEach { alias ->
-            if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
-        }
-        listOf(KEY_ALIAS, LEGACY_KEY_ALIAS).none { keyStore.containsAlias(it) }
-    }.getOrDefault(false)
 
     private fun restoreAnouarXDocument(uri: Uri) {
         Thread {
@@ -1272,6 +1259,10 @@ class NativeNotebookActivity : FragmentActivity() {
         replaceNotes: Boolean,
         restoreDraft: Boolean
     ) {
+        if (notebookWriteInProgress) {
+            Toast.makeText(this, "انتظر اكتمال الحفظ الحالي قبل استعادة أرشيف آخر.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val previousNotes = notes.toList()
         val previousDraft = try {
             NativeWritingStore.exportSnapshot(this)
@@ -1287,7 +1278,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 val nextId = if (ids.add(item.id)) {
                     item.id
                 } else {
-                    UUID.randomUUID().toString().also { ids.add(it) }
+                    NoteId.generate().also { ids.add(it) }
                 }
                 item.copy(id = nextId)
             }
@@ -1310,52 +1301,57 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         notes.clear()
         notes.addAll(nextNotes)
-        if (!saveEncryptedState()) {
-            notes.clear()
-            notes.addAll(previousNotes)
-            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-            return
-        }
+        saveEncryptedStateAsync { saved ->
+            if (!saved) {
+                notes.clear()
+                notes.addAll(previousNotes)
+                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                return@saveEncryptedStateAsync
+            }
 
-        var draftChanged = false
-        try {
-            if (restoreDraft) {
-                when {
-                    archive.writingDraftSnapshot != null -> {
-                        NativeWritingStore.restoreSnapshot(this, archive.writingDraftSnapshot)
-                        draftChanged = true
-                    }
-                    replaceNotes && previousDraft != null -> {
-                        NativeWritingStore.removeSnapshot(this, previousDraft)
-                        draftChanged = true
+            var draftChanged = false
+            try {
+                if (restoreDraft) {
+                    when {
+                        archive.writingDraftSnapshot != null -> {
+                            NativeWritingStore.restoreSnapshot(this, archive.writingDraftSnapshot)
+                            draftChanged = true
+                        }
+                        replaceNotes && previousDraft != null -> {
+                            NativeWritingStore.removeSnapshot(this, previousDraft)
+                            draftChanged = true
+                        }
                     }
                 }
+            } catch (error: Exception) {
+                notes.clear()
+                notes.addAll(previousNotes)
+                saveEncryptedStateAsync {
+                    if (draftChanged && previousDraft != null) {
+                        runCatching { NativeWritingStore.restoreSnapshot(this, previousDraft) }
+                    } else if (draftChanged && archive.writingDraftSnapshot != null) {
+                        runCatching { NativeWritingStore.removeSnapshot(this, archive.writingDraftSnapshot) }
+                    }
+                    storageMessage = error.message
+                        ?: "تعذّرت استعادة مسودة المحرر؛ احتفظنا بالأرشيف الأصلي."
+                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    renderNotes()
+                }
+                return@saveEncryptedStateAsync
             }
-        } catch (error: Exception) {
-            notes.clear()
-            notes.addAll(previousNotes)
-            saveEncryptedState()
-            if (draftChanged && previousDraft != null) {
-                runCatching { NativeWritingStore.restoreSnapshot(this, previousDraft) }
-            } else if (draftChanged && archive.writingDraftSnapshot != null) {
-                runCatching { NativeWritingStore.removeSnapshot(this, archive.writingDraftSnapshot) }
-            }
-            Toast.makeText(this, error.message ?: "تعذّرت استعادة مسودة المحرر؛ احتفظنا بالأرشيف الأصلي.", Toast.LENGTH_LONG).show()
-            renderNotes()
-            return
-        }
 
-        renderNotes()
-        val draftMessage = when {
-            !restoreDraft && archive.writingDraftSnapshot != null -> " بقيت المسودة الحالية كما هي، ويمكن استعادة مسودة الأرشيف لاحقاً."
-            restoreDraft && archive.writingDraftSnapshot != null -> " واستُعيدت مسودة المحرر."
-            else -> ""
+            renderNotes()
+            val draftMessage = when {
+                !restoreDraft && archive.writingDraftSnapshot != null -> " بقيت المسودة الحالية كما هي، ويمكن استعادة مسودة الأرشيف لاحقاً."
+                restoreDraft && archive.writingDraftSnapshot != null -> " واستُعيدت مسودة المحرر."
+                else -> ""
+            }
+            Toast.makeText(
+                this,
+                (if (replaceNotes) "استُعيدت الأعمال من أرشيف AnouarX." else "دُمجت أعمال AnouarX مع الأعمال الحالية.") + draftMessage,
+                Toast.LENGTH_LONG
+            ).show()
         }
-        Toast.makeText(
-            this,
-            (if (replaceNotes) "استُعيدت الأعمال من أرشيف AnouarX." else "دُمجت أعمال AnouarX مع الأعمال الحالية.") + draftMessage,
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     private fun showNativeBookExportOptions() {
@@ -1374,7 +1370,7 @@ class NativeNotebookActivity : FragmentActivity() {
             }.setNegativeButton("إلغاء", null).show()
     }
 
-    private fun exportNativeBookEpub(selectedNotes: List<Note>) {
+    private fun exportNativeBookEpub(selectedNotes: List<NativeNotebookNote>) {
         if (selectedNotes.isEmpty()) { Toast.makeText(this, "لا توجد أعمال ضمن هذا الاختيار.", Toast.LENGTH_SHORT).show(); return }
         val chapters = selectedNotes.map { note ->
             val plainText = if (note.richHtml.isNotBlank()) Html.fromHtml(note.richHtml).toString() else note.text
@@ -1397,7 +1393,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }, "Anwar-Native-Book-EPUB").start()
     }
 
-    private fun exportNativeBookPdf(selectedNotes: List<Note>) {
+    private fun exportNativeBookPdf(selectedNotes: List<NativeNotebookNote>) {
         if (selectedNotes.isEmpty()) {
             Toast.makeText(this, "لا توجد أعمال ضمن هذا الاختيار.", Toast.LENGTH_SHORT).show()
             return
@@ -1490,7 +1486,7 @@ class NativeNotebookActivity : FragmentActivity() {
         } catch (error: Exception) { Toast.makeText(this, error.message ?: "تعذّر حفظ كتاب EPUB.", Toast.LENGTH_LONG).show() }
         finally { bytes.fill(0); pendingBookEpub = null }
     }
-    private fun buildNativeBookPdf(selectedNotes: List<Note>, bookTitle: String): ByteArray {
+    private fun buildNativeBookPdf(selectedNotes: List<NativeNotebookNote>, bookTitle: String): ByteArray {
         require(selectedNotes.isNotEmpty()) { "لا توجد أعمال لإنشاء الكتاب." }
         val totalCharacters = selectedNotes.fold(0L) { total, note ->
             total + (if (note.richHtml.isNotBlank()) note.richHtml.length else note.text.length).toLong()
@@ -1783,7 +1779,7 @@ class NativeNotebookActivity : FragmentActivity() {
         noteContainer.removeAllViews()
         val titleById = notes.associate { it.id to it.title }
         val filtered = notes.sortedWith(
-            compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt }
+            compareByDescending<NativeNotebookNote> { it.pinned }.thenByDescending { it.updatedAt }
         ).filter { note ->
             NativeKnowledgeSearch.matches(
                 query = searchQuery,
@@ -1842,7 +1838,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun noteCard(note: Note): View {
+    private fun noteCard(note: NativeNotebookNote): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -1913,7 +1909,11 @@ class NativeNotebookActivity : FragmentActivity() {
         return card
     }
 
-    private fun showEditor(existing: Note?) {
+    private fun showEditor(existing: NativeNotebookNote?) {
+        if (notebookWriteInProgress) {
+            Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!storageAvailable) {
             Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
             return
@@ -2001,6 +2001,7 @@ class NativeNotebookActivity : FragmentActivity() {
         bodyInput.setOnClickListener { inAppKeyboard.toggleFor(bodyInput) }
 
         var editorTts: TextToSpeech? = null
+        var editorSavePending = false
         var saveOrCloseEditor: (() -> Unit)? = null
 
         fun selectedLineRange(): Pair<Int, Int> {
@@ -2203,29 +2204,38 @@ class NativeNotebookActivity : FragmentActivity() {
             renderNotes()
         }
 
-        fun saveEditor(): Boolean {
+        fun saveEditor(onCompleted: (Boolean) -> Unit = {}) {
+            if (notebookWriteInProgress || editorSavePending) {
+                Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                onCompleted(false)
+                return
+            }
             val title = titleInput.text.toString().trim()
             val body = bodyInput.text.toString().replace("\r\n", "\n").trimEnd()
             if (body.isBlank()) {
                 bodyInput.error = "اكتب المحتوى أولًا"
                 bodyInput.requestFocus()
-                return false
+                onCompleted(false)
+                return
             }
             if (body.length > MAX_CONTENT_LENGTH) {
                 bodyInput.error = "تجاوز المحتوى الحد المسموح"
-                return false
+                onCompleted(false)
+                return
             }
             val tags = try {
                 NativeKnowledgeSearch.parseTags(tagsInput.text?.toString().orEmpty())
             } catch (error: IllegalArgumentException) {
                 tagsInput.error = error.message ?: "راجع الوسوم المدخلة."
                 tagsInput.requestFocus()
-                return false
+                onCompleted(false)
+                return
             }
             val richHtml = richHtmlFromEditor(bodyInput.text)
             if (richHtml.length > MAX_RICH_HTML_LENGTH) {
                 Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
-                return false
+                onCompleted(false)
+                return
             }
 
             val previous = notes.toList()
@@ -2243,8 +2253,8 @@ class NativeNotebookActivity : FragmentActivity() {
             val history = existing?.history.orEmpty().toMutableList().apply {
                 if (changed && existing != null) add(existing.toHistoryVersion())
             }.takeLast(MAX_HISTORY)
-            val updated = Note(
-                id = existing?.id ?: UUID.randomUUID().toString(),
+            val updated = NativeNotebookNote(
+                id = existing?.id ?: NoteId.generate(),
                 title = title,
                 type = selectedType,
                 text = body,
@@ -2265,20 +2275,34 @@ class NativeNotebookActivity : FragmentActivity() {
                 val index = notes.indexOfFirst { it.id == existing.id }
                 if (index < 0) {
                     Toast.makeText(this, "لم نعثر على العمل المطلوب تعديله.", Toast.LENGTH_LONG).show()
-                    return false
+                    onCompleted(false)
+                    return
                 }
                 notes[index] = updated
             }
 
-            if (!saveEncryptedState()) {
-                notes.clear()
-                notes.addAll(previous)
-                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-                return false
+            editorSavePending = true
+            titleInput.isEnabled = false
+            tagsInput.isEnabled = false
+            bodyInput.isEnabled = false
+            inAppKeyboard.hide()
+            saveEncryptedStateAsync { saved ->
+                if (!saved) {
+                    notes.clear()
+                    notes.addAll(previous)
+                    editorSavePending = false
+                    titleInput.isEnabled = true
+                    tagsInput.isEnabled = true
+                    bodyInput.isEnabled = true
+                    bodyInput.requestFocus()
+                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    onCompleted(false)
+                    return@saveEncryptedStateAsync
+                }
+                closeEditor()
+                Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
+                onCompleted(true)
             }
-            closeEditor()
-            Toast.makeText(this, "حُفظ العمل بتنسيقه داخل الخزنة المشفرة.", Toast.LENGTH_SHORT).show()
-            return true
         }
 
         editorProsodyRuntime?.destroy()
@@ -2360,8 +2384,12 @@ class NativeNotebookActivity : FragmentActivity() {
                         if (bodyInput.text.isNullOrBlank()) {
                             closeEditor()
                             lockNotebookAndAuthenticate()
-                        } else if (saveEditor()) {
-                            lockNotebookAndAuthenticate()
+                        } else {
+                            saveEditor { saved ->
+                                if (saved && !isFinishing && !isDestroyed) {
+                                    lockNotebookAndAuthenticate()
+                                }
+                            }
                         }
                     }
                 } else {
@@ -2465,8 +2493,12 @@ class NativeNotebookActivity : FragmentActivity() {
             if (bodyInput.text.isNullOrBlank()) {
                 closeEditor()
                 lockNotebookAndAuthenticate()
-            } else if (saveEditor()) {
-                lockNotebookAndAuthenticate()
+            } else {
+                saveEditor { saved ->
+                    if (saved && !isFinishing && !isDestroyed) {
+                        lockNotebookAndAuthenticate()
+                    }
+                }
             }
         }
         header.addView(shieldAction, LinearLayout.LayoutParams(dp(40), dp(40)))
@@ -2751,7 +2783,7 @@ class NativeNotebookActivity : FragmentActivity() {
         editor.requestFocus()
     }
 
-    private fun Note.toHistoryVersion(): HistoryVersion = HistoryVersion(
+    private fun NativeNotebookNote.toHistoryVersion(): NativeNotebookHistoryVersion = NativeNotebookHistoryVersion(
         title = title,
         type = type,
         text = text,
@@ -2766,7 +2798,7 @@ class NativeNotebookActivity : FragmentActivity() {
         links = links
     )
 
-    private fun showHistory(note: Note) {
+    private fun showHistory(note: NativeNotebookNote) {
         if (note.history.isEmpty()) {
             Toast.makeText(this, "لا توجد إصدارات سابقة لهذا العمل بعد.", Toast.LENGTH_SHORT).show()
             return
@@ -2786,7 +2818,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
-    private fun confirmRestoreHistory(note: Note, historyIndex: Int) {
+    private fun confirmRestoreHistory(note: NativeNotebookNote, historyIndex: Int) {
         val currentIndex = notes.indexOfFirst { it.id == note.id }
         if (currentIndex < 0 || !storageAvailable) return
         val version = notes[currentIndex].history.getOrNull(historyIndex) ?: return
@@ -2794,6 +2826,10 @@ class NativeNotebookActivity : FragmentActivity() {
             .setTitle("استعادة هذا الإصدار؟")
             .setMessage("سيُحفظ الإصدار الحالي أولًا في السجل، ثم تُستعاد النسخة المحددة.")
             .setPositiveButton("استعادة") { _, _ ->
+                if (notebookWriteInProgress) {
+                    Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val previous = notes.toList()
                 val current = notes[currentIndex]
                 val nextHistory = (current.history + current.toHistoryVersion()).takeLast(MAX_HISTORY)
@@ -2814,33 +2850,37 @@ class NativeNotebookActivity : FragmentActivity() {
                         linkedId != current.id && notes.any { it.id == linkedId }
                     }
                 )
-                if (!saveEncryptedState()) {
-                    notes.clear()
-                    notes.addAll(previous)
-                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-                } else {
-                    Toast.makeText(this, "تمت استعادة الإصدار مع حفظ الحالة السابقة.", Toast.LENGTH_SHORT).show()
+                saveEncryptedStateAsync { saved ->
+                    if (!saved) {
+                        notes.clear()
+                        notes.addAll(previous)
+                        Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "تمت استعادة الإصدار مع حفظ الحالة السابقة.", Toast.LENGTH_SHORT).show()
+                    }
+                    renderNotes()
                 }
-                renderNotes()
             }
             .setNegativeButton("إلغاء", null)
             .show()
     }
 
-    private fun togglePin(note: Note) {
-        if (!storageAvailable) return
+    private fun togglePin(note: NativeNotebookNote) {
+        if (!storageAvailable || notebookWriteInProgress) return
         val index = notes.indexOfFirst { it.id == note.id }
         if (index < 0) return
         val previous = notes[index]
         notes[index] = previous.copy(pinned = !previous.pinned, updatedAt = System.currentTimeMillis())
-        if (!saveEncryptedState()) {
-            notes[index] = previous
-            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+        saveEncryptedStateAsync { saved ->
+            if (!saved) {
+                notes[index] = previous
+                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+            }
+            renderNotes()
         }
-        renderNotes()
     }
 
-    private fun showRelatedNotes(note: Note) {
+    private fun showRelatedNotes(note: NativeNotebookNote) {
         if (!storageAvailable) return
         val candidates = notes.filter { it.id != note.id }
             .sortedByDescending { it.updatedAt }
@@ -2870,6 +2910,10 @@ class NativeNotebookActivity : FragmentActivity() {
                 checked[which] = isChecked
             }
             .setPositiveButton("حفظ الروابط") { _, _ ->
+                if (notebookWriteInProgress) {
+                    Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val index = notes.indexOfFirst { it.id == note.id }
                 if (index < 0) return@setPositiveButton
                 val previous = notes[index]
@@ -2880,17 +2924,19 @@ class NativeNotebookActivity : FragmentActivity() {
                     updatedAt = System.currentTimeMillis(),
                     history = (previous.history + previous.toHistoryVersion()).takeLast(MAX_HISTORY)
                 )
-                if (!saveEncryptedState()) {
-                    notes[index] = previous
-                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                saveEncryptedStateAsync { saved ->
+                    if (!saved) {
+                        notes[index] = previous
+                        Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    }
+                    renderNotes()
                 }
-                renderNotes()
             }
             .setNegativeButton("إلغاء", null)
             .show()
     }
 
-    private fun showLinkedNotes(note: Note) {
+    private fun showLinkedNotes(note: NativeNotebookNote) {
         val linked = note.links.mapNotNull { linkedId ->
             notes.firstOrNull { it.id == linkedId }
         }
@@ -2907,12 +2953,16 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
-    private fun confirmDelete(note: Note) {
+    private fun confirmDelete(note: NativeNotebookNote) {
         if (!storageAvailable) return
         AlertDialog.Builder(this)
             .setTitle("حذف العمل")
             .setMessage("سيُحذف هذا العمل من دفتر Android على هذا الجهاز فقط.")
             .setPositiveButton("حذف") { _, _ ->
+                if (notebookWriteInProgress) {
+                    Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val previous = notes.toList()
                 notes.removeAll { it.id == note.id }
                 notes.indices.forEach { index ->
@@ -2925,188 +2975,24 @@ class NativeNotebookActivity : FragmentActivity() {
                         )
                     }
                 }
-                if (!saveEncryptedState()) {
-                    notes.clear()
-                    notes.addAll(previous)
-                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                saveEncryptedStateAsync { saved ->
+                    if (!saved) {
+                        notes.clear()
+                        notes.addAll(previous)
+                        Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                    }
+                    renderNotes()
                 }
-                renderNotes()
             }
             .setNegativeButton("إلغاء", null)
             .show()
     }
 
-    private fun loadNotes() {
-        recoverInterruptedKeyMigration()
-        val primary = preferences.getString(PRIMARY_KEY, null)
-        if (primary != null) {
-            try {
-                val plain = decryptState(primary)
-                try {
-                    val parsed = parseNotes(plain)
-                    if (!isAuthBoundStateEnvelope(primary)) {
-                        migrateLegacyNotebookRecords(primary, plain)
-                    }
-                    notes.clear()
-                    notes.addAll(parsed)
-                    return
-                } finally {
-                    plain.fill(0)
-                }
-            } catch (primaryError: Exception) {
-                // Log only the fixed failure class. Never persist exception text,
-                // note metadata, or decrypted notebook content in the ledger.
-                NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-                val backup = preferences.getString(BACKUP_KEY, null)
-                if (backup != null) {
-                    try {
-                        val parsed = withDecryptedState(backup) { parseNotes(it) }
-                        notes.clear()
-                        notes.addAll(parsed)
-                        storageAvailable = false
-                        storageMessage = "تعذّر التحقق من السجل الرئيسي، فعرضنا النسخة الاحتياطية المشفرة بوضع القراءة فقط. لم نكتب فوق أي سجل."
-                        return
-                    } catch (backupError: Exception) {
-                        NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-                        throw IllegalStateException("تعذّر التحقق من السجلين المشفرين.", backupError)
-                    }
-                }
-                throw IllegalStateException("تعذّر فك السجل الرئيسي المشفر.", primaryError)
-            }
-        }
+    private fun parseNotes(plain: ByteArray): List<NativeNotebookNote> =
+        notebookCodec.decodeNotes(plain)
 
-        val backup = preferences.getString(BACKUP_KEY, null)
-        if (backup != null) {
-            try {
-                val parsed = withDecryptedState(backup) { parseNotes(it) }
-                notes.clear()
-                notes.addAll(parsed)
-                storageAvailable = false
-                storageMessage = "لم نعثر على السجل الرئيسي، لكن توجد نسخة احتياطية مشفرة. عُرضت للقراءة فقط حمايةً للبيانات."
-            } catch (backupError: Exception) {
-                NativeShadowLedger.record(this, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-                throw backupError
-            }
-        }
-    }
-
-    private fun parseNotes(plain: ByteArray): List<Note> {
-        require(plain.size <= MAX_PLAINTEXT_BYTES) { "حجم دفتر الكتابة يتجاوز الحد الآمن." }
-        val root = JSONObject(String(plain, StandardCharsets.UTF_8))
-        require(root.optInt("formatVersion", -1) == FORMAT_VERSION) { "صيغة دفتر الكتابة غير مدعومة." }
-        val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة.")
-        require(array.length() <= MAX_NOTES) { "عدد الأعمال يتجاوز الحد الآمن." }
-        val parsed = ArrayList<Note>(array.length())
-        val ids = HashSet<String>()
-        for (index in 0 until array.length()) {
-            val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد سجل عمل غير صالح.")
-            val id = item.optString("id").trim()
-            val title = item.optString("title", "")
-            val type = item.optString("type", "text")
-            val body = item.optString("text", "")
-            val timestamp = item.optLong("ts", 0L)
-            val rawFont = item.optString("font", "serif")
-            val font = when (rawFont) {
-                "Amiri" -> "serif"
-                "Cairo" -> "sans-serif"
-                else -> rawFont.takeIf { it == "serif" || it == "sans-serif" } ?: "serif"
-            }
-            val sizeSp = item.optInt("size", 20).coerceIn(16, 28)
-            val textColor = item.optInt("textColor", Color.rgb(35, 48, 58))
-            val rawPaper = item.optString("paper", "plain")
-            val paper = rawPaper.takeIf { key -> paperChoices.any { it.first == key } } ?: "plain"
-            require(id.isNotBlank() && id.length <= 80 && ids.add(id)) { "معرّف عمل مكرر أو غير صالح." }
-            require(title.length <= MAX_TITLE_LENGTH) { "عنوان عمل يتجاوز الحد." }
-            require(body.isNotBlank() && body.length <= MAX_CONTENT_LENGTH) { "محتوى عمل غير صالح أو يتجاوز الحد." }
-            require(type in ALLOWED_TYPES) { "نوع عمل غير معروف." }
-            require(timestamp > 0L) { "تاريخ عمل غير صالح." }
-            val history = parseHistory(item.optJSONArray("history"))
-            val richHtml = normalizeRichHtml(item.optString("html", ""))
-            parsed.add(Note(
-                id, title, type, body, item.optBoolean("pin", false), timestamp,
-                font, sizeSp, textColor, paper, history, richHtml,
-                tags = parseStoredTags(item.optJSONArray("tags")),
-                links = parseStoredLinks(item.optJSONArray("links"))
-            ))
-        }
-        val validIds = parsed.mapTo(HashSet()) { it.id }
-        return parsed.map { note ->
-            note.copy(links = note.links.filter { it != note.id && it in validIds })
-        }
-    }
-
-    private fun parseStoredTags(array: JSONArray?): List<String> {
-        if (array == null) return emptyList()
-        require(array.length() <= 12) { "عدد وسوم العمل يتجاوز الحد الآمن." }
-        val unique = LinkedHashMap<String, String>()
-        for (index in 0 until array.length()) {
-            val value = array.opt(index) as? String
-                ?: throw IllegalStateException("وسم عمل غير صالح.")
-            val tag = value.trim()
-            require(tag.isNotBlank() && tag.length <= 48) { "وسم عمل فارغ أو يتجاوز الحد الآمن." }
-            val normalized = NativeKnowledgeSearch.normalize(tag)
-            require(normalized.isNotBlank()) { "وسم عمل غير صالح." }
-            unique.putIfAbsent(normalized, tag)
-        }
-        return unique.values.toList()
-    }
-
-    private fun parseStoredLinks(array: JSONArray?): List<String> {
-        if (array == null) return emptyList()
-        require(array.length() <= 2500) { "عدد روابط الأعمال يتجاوز الحد الآمن." }
-        val unique = LinkedHashSet<String>()
-        for (index in 0 until array.length()) {
-            val id = (array.opt(index) as? String)?.trim()
-                ?: throw IllegalStateException("معرّف رابط عمل غير صالح.")
-            require(id.isNotBlank() && id.length <= 80) { "معرّف رابط عمل غير صالح." }
-            unique.add(id)
-        }
-        return unique.toList()
-    }
-
-    private fun parseHistory(array: JSONArray?): List<HistoryVersion> {
-        if (array == null) return emptyList()
-        val parsed = ArrayList<HistoryVersion>()
-        val start = (array.length() - MAX_HISTORY).coerceAtLeast(0)
-        for (index in start until array.length()) {
-            val item = array.optJSONObject(index) ?: continue
-            runCatching {
-                val textValue = noteTextFromJson(item)
-                require(textValue.isNotBlank() && textValue.length <= MAX_CONTENT_LENGTH)
-                val rawFont = item.optString("font", "serif")
-                val size = item.optInt("size", 20).coerceIn(16, 28)
-                val rawPaper = item.optString("paper", "plain")
-                val stamp = item.optLong("ts", System.currentTimeMillis()).takeIf { it > 0L }
-                    ?: System.currentTimeMillis()
-                parsed.add(HistoryVersion(
-                    title = item.optString("title", "").take(MAX_TITLE_LENGTH),
-                    type = item.optString("type", "text").takeIf { it in ALLOWED_TYPES } ?: "text",
-                    text = textValue,
-                    updatedAt = stamp,
-                    font = nativeFontFromExternal(rawFont),
-                    sizeSp = size,
-                    textColor = item.optInt("textColor", Color.rgb(35, 48, 58)),
-                    paper = nativePaperFromExternal(rawPaper),
-                    pinned = item.optBoolean("pin", false),
-                    richHtml = normalizeRichHtml(item.optString("html", "")),
-                    tags = parseStoredTags(item.optJSONArray("tags")),
-                    links = parseStoredLinks(item.optJSONArray("links"))
-                ))
-            }
-        }
-        return parsed.takeLast(MAX_HISTORY)
-    }
-
-    private fun normalizeRichHtml(value: String): String {
-        if (value.isBlank()) return ""
-        val bounded = value.take(MAX_RICH_HTML_LENGTH)
-        return bounded
-            .replace(Regex("""(?is)<(script|style|iframe|object|embed)\b[^>]*>.*?</\1\s*>"""), "")
-            .replace(Regex("""(?is)<(script|style|iframe|object|embed)\b[^>]*/\s*>"""), "")
-            .replace(Regex("""(?i)\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*')"""), "")
-            .replace(Regex("""(?i)javascript\s*:"""), "")
-            .take(MAX_RICH_HTML_LENGTH)
-    }
+    private fun normalizeRichHtml(value: String): String =
+        notebookCodec.normalizeRichHtml(value)
 
     private fun richHtmlToText(value: String): CharSequence {
         val safe = normalizeRichHtml(value)
@@ -3124,490 +3010,42 @@ class NativeNotebookActivity : FragmentActivity() {
     private fun richHtmlFromEditor(value: Spanned): String =
         normalizeRichHtml(Html.toHtml(value))
 
-    private fun noteTextFromJson(item: JSONObject): String {
-        val raw = if (item.has("text") && !item.isNull("text")) {
-            item.optString("text", "")
-        } else {
-            Html.fromHtml(item.optString("html", "")).toString()
-        }
-        return raw.replace("\u0000", "").replace("\r\n", "\n").trimEnd()
-    }
-
-    private fun nativeFontFromExternal(value: String): String = when (value.trim().lowercase(Locale.ROOT)) {
-        "cairo", "sans-serif", "ibm plex sans arabic", "tajawal", "noto sans arabic" -> "sans-serif"
-        else -> "serif"
-    }
-
-    private fun nativePaperFromExternal(value: String): String = when (value) {
-        "framed" -> "framed"
-        "poetry" -> "poetry"
-        "ruled" -> "ruled"
-        "cream" -> "cream"
-        "parchment" -> "parchment"
-        "mint" -> "mint"
-        "blue" -> "blue"
-        "rose" -> "rose"
-        else -> "plain"
-    }
-
-    private fun saveEncryptedState(): Boolean {
-        if (!storageAvailable) {
-            storageMessage = "الحفظ متوقف حمايةً للسجل المشفر. لم نغيّر البيانات السابقة."
-            return false
-        }
-        var oldPrimary: String? = null
-        var primaryMayHaveChanged = false
-        var plain: ByteArray? = null
-        val decryptedBuffers = mutableListOf<ByteArray>()
-        return try {
-            val plainBytes = encodeNotes()
-            plain = plainBytes
-            require(plainBytes.size <= MAX_PLAINTEXT_BYTES) {
-                "بلغ دفتر الكتابة حد التخزين الآمن. احتفظ بنسخة من أعمالك قبل إضافة المزيد."
-            }
-
-            oldPrimary = preferences.getString(PRIMARY_KEY, null)
-            if (oldPrimary != null) {
-                val oldPlain = decryptState(oldPrimary).also { decryptedBuffers.add(it) }
-                parseNotes(oldPlain)
-                if (!preferences.edit().putString(BACKUP_KEY, oldPrimary).commit()) {
-                    throw IllegalStateException("تعذّر تثبيت النسخة الاحتياطية المشفرة.")
-                }
-                val backupReadBack = preferences.getString(BACKUP_KEY, null)
-                    ?: throw IllegalStateException("لم نعثر على النسخة الاحتياطية بعد حفظها.")
-                val verifiedBackup = decryptState(backupReadBack).also { decryptedBuffers.add(it) }
-                if (!verifiedBackup.contentEquals(oldPlain)) {
-                    throw IllegalStateException("لم تتطابق مراجعة النسخة الاحتياطية.")
-                }
-            }
-
-            val encrypted = encryptState(plainBytes)
-            primaryMayHaveChanged = true
-            if (!preferences.edit().putString(PRIMARY_KEY, encrypted).commit()) {
-                throw IllegalStateException("تعذّر تثبيت سجل الكتابة المشفر.")
-            }
-            val saved = preferences.getString(PRIMARY_KEY, null)
-                ?: throw IllegalStateException("لم نعثر على سجل الكتابة بعد الحفظ.")
-            val verified = decryptState(saved).also { decryptedBuffers.add(it) }
-            if (!verified.contentEquals(plainBytes)) {
-                throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع النص الأصلي.")
-            }
-            true
-        } catch (error: Exception) {
-            if (primaryMayHaveChanged && oldPrimary != null) {
-                runCatching { preferences.edit().putString(PRIMARY_KEY, oldPrimary).commit() }
-            }
-            val authExpired = isUserAuthenticationExpired(error)
-            storageMessage = if (authExpired) {
-                "انتهت مهلة التحقق المؤقتة لمفتاح الخزنة. أعد التحقق ببصمة الجهاز أو PIN/النمط، ثم أعد الحفظ. بقيت النسخة السابقة كما هي."
-            } else {
-                error.message
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { "تعذّر إكمال الحفظ المشفر: " + it + " لم نحذف النسخة السابقة." }
-                    ?: "تعذّر إكمال الحفظ المشفر. لم نحذف النسخة السابقة."
-            }
-            if (authExpired && notebookOpened) {
-                runCatching { authenticateBeforeOpening() }
-            }
-            false
-        } finally {
-            plain?.fill(0)
-            decryptedBuffers.forEach { it.fill(0) }
-        }
-    }
-
-    private fun encodeNotes(): ByteArray {
-        val array = JSONArray()
-        notes.take(MAX_NOTES).forEach { note ->
-            array.put(JSONObject()
-                .put("id", note.id)
-                .put("title", note.title.take(MAX_TITLE_LENGTH))
-                .put("type", note.type)
-                .put("text", note.text)
-                .put("pin", note.pinned)
-                .put("ts", note.updatedAt)
-                .put("font", note.font)
-                .put("size", note.sizeSp)
-                .put("textColor", note.textColor)
-                .put("paper", note.paper)
-                .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
-                .put("tags", JSONArray(note.tags))
-                .put("links", JSONArray(note.links))
-                .put("history", encodeHistory(note.history)))
-        }
-        return JSONObject()
-            .put("formatVersion", FORMAT_VERSION)
-            .put("notes", array)
-            .toString()
-            .toByteArray(StandardCharsets.UTF_8)
-    }
-
-    private fun encodeHistory(history: List<HistoryVersion>): JSONArray {
-        val array = JSONArray()
-        history.takeLast(MAX_HISTORY).forEach { version ->
-            array.put(JSONObject()
-                .put("title", version.title.take(MAX_TITLE_LENGTH))
-                .put("type", version.type)
-                .put("text", version.text)
-                .put("ts", version.updatedAt)
-                .put("font", version.font)
-                .put("size", version.sizeSp)
-                .put("textColor", version.textColor)
-                .put("paper", version.paper)
-                .put("pin", version.pinned)
-                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
-                .put("tags", JSONArray(version.tags))
-                .put("links", JSONArray(version.links)))
-        }
-        return array
-    }
-
-    /**
-     * Creates the v2 notebook key before showing the Android authentication prompt.
-     * The key itself enforces authentication for every use window; the prompt is
-     * intentionally not passed a CryptoObject because Android requires a
-     * time-based key when biometric and device-credential fallback are both allowed.
-     */
-    private fun ensureAuthBoundKeystoreKey() {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        if (keyStore.containsAlias(KEY_ALIAS)) {
-            try {
-                val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-                if (existing == null) {
-                    throw IllegalStateException("مفتاح حماية دفتر الكتابة غير صالح.")
-                }
-            } catch (error: Exception) {
-                if (isKeyPermanentlyInvalidated(error)) {
-                    throw IllegalStateException(
-                        "تغيّر قفل شاشة الجهاز أو أُعيد ضبطه، فأصبح مفتاح الخزنة غير صالح. لا تحذف بيانات التطبيق؛ استعد نسخة الإنقاذ المشفرة على جهاز موثوق.",
-                        error
-                    )
-                }
-                throw error
-            }
+    private fun saveEncryptedStateAsync(onCompleted: (Boolean) -> Unit) {
+        if (notebookWriteInProgress) {
+            storageMessage = "هناك عملية حفظ مشفرة قيد التنفيذ. أعد المحاولة بعد اكتمالها."
+            onCompleted(false)
             return
         }
-
-        val primary = preferences.getString(PRIMARY_KEY, null)
-        val backup = preferences.getString(BACKUP_KEY, null)
-        val hasStoredRecords = primary != null || backup != null
-        val hasV2Records = isAuthBoundStateEnvelope(primary) || isAuthBoundStateEnvelope(backup)
-        if (hasV2Records) {
-            throw IllegalStateException(
-                "سجل دفتر الكتابة يحتاج إلى مفتاح الحماية الأصلي غير المتاح. لم ننشئ مفتاحاً بديلاً ولم نكتب فوق بياناتك؛ استخدم نسخة الإنقاذ المشفرة."
-            )
-        }
-        if (hasStoredRecords && !keyStore.containsAlias(LEGACY_KEY_ALIAS)) {
-            throw IllegalStateException(
-                "لم نعثر على مفتاح السجل القديم اللازم لترحيل أعمالك. لم نغيّر أي بيانات؛ استخدم نسخة الإنقاذ المشفرة."
-            )
-        }
-
-        val generator = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES,
-            "AndroidKeyStore"
-        )
-        val builder = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setKeySize(256)
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setRandomizedEncryptionRequired(true)
-            .setUserAuthenticationRequired(true)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            builder.setUserAuthenticationParameters(
-                KEY_AUTH_VALIDITY_SECONDS,
-                KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            builder.setUserAuthenticationValidityDurationSeconds(KEY_AUTH_VALIDITY_SECONDS)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        notebookWriteInProgress = true
+        val snapshot = notes.toList()
+        val writable = storageAvailable
+        lifecycleScope.launch {
+            var saved = false
             try {
-                builder.setIsStrongBoxBacked(true)
-                generator.init(builder.build())
-                generator.generateKey()
-                return
-            } catch (unavailable: StrongBoxUnavailableException) {
-                runCatching {
-                    if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
+                val result = notebookViewModel.save(
+                    notes = snapshot,
+                    storageWritable = writable,
+                    notebookOpened = notebookOpened
+                )
+                storageMessage = result.message
+                saved = result.saved
+                if (result.requiresReauthentication && !isFinishing && !isDestroyed) {
+                    authenticateBeforeOpening()
                 }
-                builder.setIsStrongBoxBacked(false)
-            }
-        }
-        generator.init(builder.build())
-        generator.generateKey()
-    }
-
-    private fun getAuthBoundKeystoreKey(): SecretKey {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-            ?: throw IllegalStateException("مفتاح حماية دفتر الكتابة غير متاح.")
-    }
-
-    private fun getLegacyKeystoreKey(): SecretKey {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        return keyStore.getKey(LEGACY_KEY_ALIAS, null) as? SecretKey
-            ?: throw IllegalStateException("مفتاح السجل القديم غير متاح؛ لم نحذف أي نسخة احتياطية.")
-    }
-
-    private fun isKeyPermanentlyInvalidated(error: Throwable?): Boolean {
-        var current = error
-        while (current != null) {
-            if (current is KeyPermanentlyInvalidatedException) return true
-            current = current.cause
-        }
-        return false
-    }
-
-    private fun isUserAuthenticationExpired(error: Throwable?): Boolean {
-        var current = error
-        while (current != null) {
-            if (current is UserNotAuthenticatedException) return true
-            current = current.cause
-        }
-        return false
-    }
-
-    private fun isAuthBoundStateEnvelope(encoded: String?): Boolean {
-        if (encoded.isNullOrBlank()) return false
-        return runCatching {
-            val bytes = Base64.decode(encoded, Base64.NO_WRAP)
-            bytes.isNotEmpty() && (bytes[0].toInt() and 0xff) == STATE_ENVELOPE_VERSION
-        }.getOrDefault(false)
-    }
-
-    private fun encryptState(plain: ByteArray): String {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getAuthBoundKeystoreKey())
-        val encrypted = cipher.doFinal(plain)
-        val iv = cipher.iv
-        try {
-            require(iv.size == 12) { "متجه التهيئة الخاص بالتشفير غير صالح." }
-            val envelope = ByteBuffer.allocate(2 + iv.size + encrypted.size)
-                .put(STATE_ENVELOPE_VERSION.toByte())
-                .put(iv.size.toByte())
-                .put(iv)
-                .put(encrypted)
-                .array()
-            try {
-                return Base64.encodeToString(envelope, Base64.NO_WRAP)
-            } finally {
-                envelope.fill(0)
-            }
-        } finally {
-            encrypted.fill(0)
-            iv.fill(0)
-        }
-    }
-
-    private fun decryptState(encoded: String): ByteArray {
-        return if (isAuthBoundStateEnvelope(encoded)) {
-            decryptAuthBoundState(encoded)
-        } else {
-            decryptLegacyState(encoded)
-        }
-    }
-
-    private inline fun <T> withDecryptedState(encoded: String, block: (ByteArray) -> T): T {
-        val plaintext = decryptState(encoded)
-        return try {
-            block(plaintext)
-        } finally {
-            plaintext.fill(0)
-        }
-    }
-
-    private fun decryptAuthBoundState(encoded: String): ByteArray {
-        val envelope = Base64.decode(encoded, Base64.NO_WRAP)
-        var iv: ByteArray? = null
-        var ciphertext: ByteArray? = null
-        try {
-            require(envelope.size > 15 && (envelope[0].toInt() and 0xff) == STATE_ENVELOPE_VERSION) {
-                "صيغة سجل دفتر الكتابة المحمي بقفل الجهاز غير صحيحة."
-            }
-            val ivLength = envelope[1].toInt() and 0xff
-            require(ivLength == 12 && envelope.size > 2 + ivLength + 16) {
-                "بيانات سجل دفتر الكتابة المحمي بقفل الجهاز غير مكتملة."
-            }
-            val ivBytes = envelope.copyOfRange(2, 2 + ivLength)
-            iv = ivBytes
-            val ciphertextBytes = envelope.copyOfRange(2 + ivLength, envelope.size)
-            ciphertext = ciphertextBytes
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                getAuthBoundKeystoreKey(),
-                GCMParameterSpec(128, ivBytes)
-            )
-            return cipher.doFinal(ciphertextBytes)
-        } finally {
-            envelope.fill(0)
-            iv?.fill(0)
-            ciphertext?.fill(0)
-        }
-    }
-
-    private fun decryptLegacyState(encoded: String): ByteArray {
-        val envelope = Base64.decode(encoded, Base64.NO_WRAP)
-        var iv: ByteArray? = null
-        var ciphertext: ByteArray? = null
-        try {
-            require(envelope.size > 14) { "سجل دفتر الكتابة المشفر غير مكتمل." }
-            val ivLength = envelope[0].toInt() and 0xff
-            require(ivLength in 12..32 && envelope.size > 1 + ivLength + 16) {
-                "صيغة سجل دفتر الكتابة المشفر غير صحيحة."
-            }
-            val ivBytes = envelope.copyOfRange(1, 1 + ivLength)
-            iv = ivBytes
-            val ciphertextBytes = envelope.copyOfRange(1 + ivLength, envelope.size)
-            ciphertext = ciphertextBytes
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                getLegacyKeystoreKey(),
-                GCMParameterSpec(128, ivBytes)
-            )
-            return cipher.doFinal(ciphertextBytes)
-        } finally {
-            envelope.fill(0)
-            iv?.fill(0)
-            ciphertext?.fill(0)
-        }
-    }
-
-    private fun recoverInterruptedKeyMigration() {
-        val stagedPrimary = preferences.getString(MIGRATION_OLD_PRIMARY_KEY, null) ?: return
-        val stagedBackup = preferences.getString(MIGRATION_OLD_BACKUP_KEY, null)
-            ?: throw IllegalStateException("توجد عملية ترحيل غير مكتملة؛ احتفظنا بنسختها الأصلية ولم نفتح الدفتر.")
-
-        val decryptedBuffers = mutableListOf<ByteArray>()
-        val migratedPairIsValid = try {
-            runCatching {
-                // Compare the new pair to the exact plaintext represented by the staged
-                // ciphertexts; valid authentication tags alone are not enough.
-                val expectedPrimary = decryptLegacyState(stagedPrimary).also { decryptedBuffers.add(it) }
-                val expectedBackup = if (stagedBackup == MIGRATION_BACKUP_ABSENT) {
-                    expectedPrimary
-                } else {
-                    runCatching { decryptState(stagedBackup).also { decryptedBuffers.add(it) } }
-                        .getOrElse { expectedPrimary }
-                }
-                val currentPrimary = preferences.getString(PRIMARY_KEY, null)
-                    ?: throw IllegalStateException("السجل الرئيسي غير موجود.")
-                val currentBackup = preferences.getString(BACKUP_KEY, null)
-                    ?: throw IllegalStateException("النسخة الاحتياطية غير موجودة.")
-                require(isAuthBoundStateEnvelope(currentPrimary) && isAuthBoundStateEnvelope(currentBackup))
-                val actualPrimary = decryptAuthBoundState(currentPrimary).also { decryptedBuffers.add(it) }
-                val actualBackup = decryptAuthBoundState(currentBackup).also { decryptedBuffers.add(it) }
-                parseNotes(actualPrimary)
-                parseNotes(actualBackup)
-                actualPrimary.contentEquals(expectedPrimary) && actualBackup.contentEquals(expectedBackup)
-            }.getOrDefault(false)
-        } finally {
-            decryptedBuffers.forEach { it.fill(0) }
-        }
-
-        if (!migratedPairIsValid) {
-            val rollback = preferences.edit().putString(PRIMARY_KEY, stagedPrimary)
-            if (stagedBackup == MIGRATION_BACKUP_ABSENT) {
-                rollback.remove(BACKUP_KEY)
-            } else {
-                rollback.putString(BACKUP_KEY, stagedBackup)
-            }
-            if (!rollback.commit()) {
-                throw IllegalStateException("تعذّر إكمال استرداد السجل القديم. بقيت نسخته الأصلية داخل بيانات التطبيق ولم نحذف مفتاحها.")
-            }
-        }
-
-        if (!preferences.edit()
-                .remove(MIGRATION_OLD_PRIMARY_KEY)
-                .remove(MIGRATION_OLD_BACKUP_KEY)
-                .commit()
-        ) {
-            throw IllegalStateException("تعذّر تنظيف سجل الترحيل بعد التحقق. لم نحذف مفتاح التشفير القديم.")
-        }
-        if (migratedPairIsValid) deleteLegacyKeystoreKey()
-    }
-
-    private fun migrateLegacyNotebookRecords(legacyPrimary: String, primaryPlain: ByteArray) {
-        val oldBackup = preferences.getString(BACKUP_KEY, null)
-        var ownedBackupPlain: ByteArray? = null
-        val backupPlain = oldBackup?.let { encoded ->
-            runCatching {
-                decryptState(encoded).also {
-                    ownedBackupPlain = it
-                    parseNotes(it)
-                }
-            }.getOrNull()
-        } ?: primaryPlain
-
-        try {
-            // Produce and verify both v2 envelopes before changing the stored records.
-            val newPrimary = encryptState(primaryPlain)
-            val newBackup = encryptState(backupPlain)
-            val staged = preferences.edit()
-                .putString(MIGRATION_OLD_PRIMARY_KEY, legacyPrimary)
-                .putString(MIGRATION_OLD_BACKUP_KEY, oldBackup ?: MIGRATION_BACKUP_ABSENT)
-            if (!staged.commit()) {
-                throw IllegalStateException("تعذّر تجهيز ترحيل آمن. بقي السجل القديم دون تغيير.")
-            }
-
-            if (!preferences.edit()
-                    .putString(PRIMARY_KEY, newPrimary)
-                    .putString(BACKUP_KEY, newBackup)
-                    .commit()
-            ) {
-                recoverInterruptedKeyMigration()
-                throw IllegalStateException("تعذّر تثبيت السجل الجديد. أعدنا النسخة القديمة دون حذفها.")
-            }
-
-            try {
-                val primaryReadBack = preferences.getString(PRIMARY_KEY, null)
-                    ?: throw IllegalStateException("السجل الجديد غير موجود بعد التثبيت.")
-                val backupReadBack = preferences.getString(BACKUP_KEY, null)
-                    ?: throw IllegalStateException("النسخة الاحتياطية الجديدة غير موجودة بعد التثبيت.")
-                val verifiedPrimary = decryptAuthBoundState(primaryReadBack)
-                try {
-                    val verifiedBackup = decryptAuthBoundState(backupReadBack)
-                    try {
-                        if (!verifiedPrimary.contentEquals(primaryPlain) ||
-                            !verifiedBackup.contentEquals(backupPlain)
-                        ) {
-                            throw IllegalStateException("لم تتطابق مراجعة الترحيل المشفر.")
-                        }
-                    } finally {
-                        verifiedBackup.fill(0)
-                    }
-                } finally {
-                    verifiedPrimary.fill(0)
-                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
-                recoverInterruptedKeyMigration()
-                throw IllegalStateException("فشل التحقق من الترحيل؛ أعدنا السجل القديم أو أبقينا نسخة استرداده.", error)
+                storageMessage = error.message
+                    ?: "تعذّر إكمال الحفظ المشفر؛ بقيت النسخة السابقة دون تغيير."
+            } finally {
+                notebookWriteInProgress = false
             }
-
-            // If cleanup fails, the next open verifies the v2 pair and finishes cleanup.
-            val cleaned = preferences.edit()
-                .remove(MIGRATION_OLD_PRIMARY_KEY)
-                .remove(MIGRATION_OLD_BACKUP_KEY)
-                .commit()
-            if (cleaned) deleteLegacyKeystoreKey()
-        } finally {
-            ownedBackupPlain?.fill(0)
+            if (!isFinishing && !isDestroyed) onCompleted(saved)
         }
     }
 
-    private fun deleteLegacyKeystoreKey() {
-        runCatching {
-            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            if (keyStore.containsAlias(LEGACY_KEY_ALIAS)) keyStore.deleteEntry(LEGACY_KEY_ALIAS)
-        }
-    }
+    private fun encodeNotes(): ByteArray =
+        notebookCodec.encodeNotes(notes.toList())
 
     private fun exportPortableBackup() {
         if (!storageAvailable) return
@@ -3871,120 +3309,17 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun buildPortableSnapshot(): String {
-        val array = JSONArray()
-        notes.forEach { note ->
-            array.put(JSONObject()
-                .put("id", note.id)
-                .put("title", note.title)
-                .put("type", note.type)
-                .put("text", note.text)
-                .put("pin", note.pinned)
-                .put("ts", note.updatedAt)
-                .put("font", if (note.font == "sans-serif") "Cairo" else "Amiri")
-                .put("size", note.sizeSp)
-                .put("textColor", note.textColor)
-                .put("paper", externalPwaPaper(note.paper))
-                .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
-                .put("tags", JSONArray(note.tags))
-                .put("links", JSONArray(note.links))
-                .put("history", historyToPortableJson(note.history)))
-        }
-        return JSONObject()
-            .put("snapshotFormat", PORTABLE_FORMAT)
-            .put("snapshotVersion", PORTABLE_VERSION)
-            .put("createdAt", System.currentTimeMillis())
-            .put("notes", array)
-            .toString()
-    }
+    private fun buildPortableSnapshot(): String =
+        notebookCodec.encodePortableSnapshot(notes.toList())
 
-    private fun historyToPortableJson(history: List<HistoryVersion>): JSONArray {
-        val array = JSONArray()
-        history.takeLast(MAX_HISTORY).forEach { version ->
-            array.put(JSONObject()
-                .put("title", version.title)
-                .put("type", version.type)
-                .put("text", version.text)
-                .put("ts", version.updatedAt)
-                .put("font", if (version.font == "sans-serif") "Cairo" else "Amiri")
-                .put("size", version.sizeSp)
-                .put("textColor", version.textColor)
-                .put("paper", externalPwaPaper(version.paper))
-                .put("pin", version.pinned)
-                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
-                .put("tags", JSONArray(version.tags))
-                .put("links", JSONArray(version.links)))
-        }
-        return array
-    }
+    private fun parsePortableNotes(plaintext: String): List<NativeNotebookNote> =
+        notebookCodec.decodePortableNotes(plaintext)
 
-    private fun plainTextToHtml(value: String): String {
-        val escaped = value.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-        return escaped.split("\n").joinToString("") { line ->
-            if (line.isEmpty()) "<div><br></div>" else "<div>$line</div>"
+    private fun mergeImportedNotes(imported: List<NativeNotebookNote>, replaceExisting: Boolean) {
+        if (!storageAvailable || notebookWriteInProgress) {
+            Toast.makeText(this, "انتظر اكتمال الحفظ الحالي قبل استيراد أعمال أخرى.", Toast.LENGTH_SHORT).show()
+            return
         }
-    }
-
-    private fun externalPwaPaper(value: String): String = when (value) {
-        "cream" -> "framed"
-        "parchment" -> "poetry"
-        "framed" -> "framed"
-        "poetry" -> "poetry"
-        "ruled" -> "ruled"
-        "mint", "blue", "rose" -> "ruled"
-        else -> "plain"
-    }
-
-    private fun parsePortableNotes(plaintext: String): List<Note> {
-        require(plaintext.toByteArray(StandardCharsets.UTF_8).size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
-            "حجم بيانات النسخة الاحتياطية يتجاوز الحد الآمن."
-        }
-        val root = JSONObject(plaintext)
-        val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة في النسخة.")
-        require(array.length() <= MAX_NOTES) { "عدد الأعمال في النسخة يتجاوز الحد الأقصى وهو 2500." }
-        val parsed = ArrayList<Note>(array.length())
-        val ids = HashSet<String>()
-        for (index in 0 until array.length()) {
-            val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد عمل غير صالح في النسخة.")
-            val idFromFile = item.optString("id").trim().take(80)
-            val id = if (idFromFile.isBlank() || !ids.add(idFromFile)) UUID.randomUUID().toString().also { ids.add(it) } else idFromFile
-            val body = noteTextFromJson(item)
-            require(body.isNotBlank() && body.length <= MAX_CONTENT_LENGTH) {
-                "يوجد عمل فارغ أو يتجاوز حد 450 ألف حرف؛ لم نستورد أي عمل."
-            }
-            val rawFont = item.optString("font", "Amiri")
-            val size = item.optInt("size", 20).coerceIn(16, 28)
-            val rawPaper = item.optString("paper", "plain")
-            val stamp = item.optLong("ts", System.currentTimeMillis()).takeIf { it > 0L }
-                ?: System.currentTimeMillis()
-            parsed.add(Note(
-                id = id,
-                title = item.optString("title", "").take(MAX_TITLE_LENGTH),
-                type = item.optString("type", "text").takeIf { it in ALLOWED_TYPES } ?: "text",
-                text = body,
-                pinned = item.optBoolean("pin", false),
-                updatedAt = stamp,
-                font = nativeFontFromExternal(rawFont),
-                sizeSp = size,
-                textColor = item.optInt("textColor", Color.rgb(35, 48, 58)),
-                paper = nativePaperFromExternal(rawPaper),
-                history = parseHistory(item.optJSONArray("history")),
-                richHtml = normalizeRichHtml(item.optString("html", "")),
-                tags = parseStoredTags(item.optJSONArray("tags")),
-                links = parseStoredLinks(item.optJSONArray("links"))
-            ))
-        }
-        val validIds = parsed.mapTo(HashSet()) { it.id }
-        return parsed.map { note ->
-            note.copy(links = note.links.filter { it != note.id && it in validIds })
-        }
-    }
-
-    private fun mergeImportedNotes(imported: List<Note>, replaceExisting: Boolean) {
-        if (!storageAvailable) return
         val previous = notes.toList()
         val next = if (replaceExisting) {
             imported
@@ -3994,7 +3329,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 val nextId = if (ids.add(item.id)) {
                     item.id
                 } else {
-                    UUID.randomUUID().toString().also { ids.add(it) }
+                    NoteId.generate().also { ids.add(it) }
                 }
                 item.copy(id = nextId)
             }
@@ -4017,22 +3352,24 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         notes.clear()
         notes.addAll(next)
-        if (!saveEncryptedState()) {
-            notes.clear()
-            notes.addAll(previous)
-            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-            return
+        saveEncryptedStateAsync { saved ->
+            if (!saved) {
+                notes.clear()
+                notes.addAll(previous)
+                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                return@saveEncryptedStateAsync
+            }
+            renderNotes()
+            Toast.makeText(
+                this,
+                if (replaceExisting) "تم استبدال الأعمال بعد التحقق من النسخة وحفظها محليًا."
+                else "تم دمج الأعمال المستوردة مع الأعمال الحالية.",
+                Toast.LENGTH_LONG
+            ).show()
         }
-        renderNotes()
-        Toast.makeText(
-            this,
-            if (replaceExisting) "تم استبدال الأعمال بعد التحقق من النسخة وحفظها محليًا."
-            else "تم دمج الأعمال المستوردة مع الأعمال الحالية.",
-            Toast.LENGTH_LONG
-        ).show()
     }
 
-    private fun chooseImportMode(imported: List<Note>) {
+    private fun chooseImportMode(imported: List<NativeNotebookNote>) {
         if (imported.isEmpty()) {
             Toast.makeText(this, "النسخة لا تحتوي على أعمال قابلة للاستيراد.", Toast.LENGTH_LONG).show()
             return
@@ -4316,23 +3653,12 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_OPEN_DEVICE_TRANSFER_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_DEVICE_TRANSFER_AFTER_AUTH"
         private const val REQUEST_WRITING_TOOL_CENTER = 7304
         private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
-        private const val PRIMARY_KEY = "notes_primary_v1"
-        private const val BACKUP_KEY = "notes_backup_v1"
-        private const val KEY_ALIAS = "anwar_mofakira_notebook_aes_gcm_v2"
-        private const val LEGACY_KEY_ALIAS = "anwar_mofakira_notebook_aes_gcm_v1"
-        private const val MIGRATION_OLD_PRIMARY_KEY = "notes_key_migration_old_primary_v2"
-        private const val MIGRATION_OLD_BACKUP_KEY = "notes_key_migration_old_backup_v2"
-        private const val MIGRATION_BACKUP_ABSENT = "__ANWAR_MIGRATION_BACKUP_ABSENT__"
-        private const val STATE_ENVELOPE_VERSION = 0xA2
-        private const val KEY_AUTH_VALIDITY_SECONDS = 300
-        private const val FORMAT_VERSION = 1
         private const val PAGE_SIZE = 50
-        private const val MAX_NOTES = 2500
-        private const val MAX_TITLE_LENGTH = 300
-        private const val MAX_CONTENT_LENGTH = 450_000
-        private const val MAX_RICH_HTML_LENGTH = 1_350_000
-        private const val MAX_PLAINTEXT_BYTES = 6 * 1024 * 1024
-        private const val MAX_HISTORY = 15
+        private const val MAX_NOTES = NativeNotebookLimits.MAX_NOTES
+        private const val MAX_TITLE_LENGTH = NativeNotebookLimits.MAX_TITLE_LENGTH
+        private const val MAX_CONTENT_LENGTH = NativeNotebookLimits.MAX_CONTENT_LENGTH
+        private const val MAX_RICH_HTML_LENGTH = NativeNotebookLimits.MAX_RICH_HTML_LENGTH
+        private const val MAX_HISTORY = NativeNotebookLimits.MAX_HISTORY
         // Shared envelope format lets PWA and Android open each other's encrypted backups.
         private const val NATIVE_NOTEBOOK_ARCHIVE_FORMAT = "anwar-native-notebook-archive"
         private const val NATIVE_NOTEBOOK_ARCHIVE_VERSION = 1
@@ -4340,14 +3666,14 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES = 8_500_000
         private const val MAX_ANOUARX_ARCHIVE_FILE_BYTES = 12 * 1024 * 1024
         private const val MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS = 300_000
-        private const val PORTABLE_FORMAT = "anwar-vault"
-        private const val PORTABLE_VERSION = 1
+        private const val PORTABLE_FORMAT = NativeNotebookCodec.PORTABLE_FORMAT
+        private const val PORTABLE_VERSION = NativeNotebookCodec.PORTABLE_VERSION
         private const val PORTABLE_KDF = "PBKDF2-HMAC-SHA-256"
         private const val PORTABLE_CIPHER = "AES-256-GCM"
         private const val PORTABLE_ITERATIONS = 600_000
         private const val MIN_EXPORT_PASSWORD_LENGTH = 12
         private const val MAX_EXPORT_PASSWORD_LENGTH = 2048
-        private const val MAX_PORTABLE_PLAINTEXT_BYTES = 8 * 1024 * 1024
+        private const val MAX_PORTABLE_PLAINTEXT_BYTES = NativeNotebookCodec.MAX_PORTABLE_PLAINTEXT_BYTES
         private const val MAX_PORTABLE_CIPHERTEXT_BYTES = 8 * 1024 * 1024
         private const val MAX_PORTABLE_FILE_BYTES = 12 * 1024 * 1024
         private const val REQUEST_DEVICE_UNLOCK = 7299

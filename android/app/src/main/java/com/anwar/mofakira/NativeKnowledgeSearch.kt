@@ -50,10 +50,10 @@ internal object NativeKnowledgeSearch {
      * preselected in the user's review dialog; nothing is linked without consent.
      */
     fun suggestedRelatedIds(
-        sourceId: String,
+        sourceId: NoteId,
         sourceTags: List<String>,
-        candidates: List<Pair<String, List<String>>>
-    ): Set<String> {
+        candidates: List<Pair<NoteId, List<String>>>
+    ): Set<NoteId> {
         val source = sourceTags.map(::normalize).filter(String::isNotBlank).toSet()
         if (source.isEmpty()) return emptySet()
         return candidates.asSequence()

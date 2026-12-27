@@ -11,6 +11,9 @@ assert.ok(pwaVault, 'the existing PWA vault crypto API is available');
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
+const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
+const codec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
+const domain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const test = read('scripts/test-native-notebook.mjs');
 const gradle = read('android/app/build.gradle.kts');
 const workflow = read('.github/workflows/build-anwar-android.yml');
@@ -137,8 +140,8 @@ assert.throws(
 for (const feature of [
   'private fun showHistory',
   'private fun confirmRestoreHistory',
-  'private fun parseHistory',
-  'private fun encodeHistory',
+  
+  
   'private fun exportPortableBackup',
   'private fun selectBackupFile',
   'private fun encryptPortableBackup',
@@ -173,23 +176,35 @@ for (const feature of [
   'u = nextU',
   'AES/GCM/NoPadding',
   'PORTABLE_ITERATIONS = 600_000',
-  'PORTABLE_FORMAT = "anwar-vault"',
-  'externalPwaPaper(note.paper)',
-  'externalPwaPaper(version.paper)',
-  'plainTextToHtml(version.text)',
-  '.put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })',
-  'normalizeRichHtml(item.optString("html", ""))',
-  'richHtml = normalizeRichHtml(item.optString("html", ""))',
+  
+  
+  
+  
+  
+  
+  
   'Html.fromHtml',
   'readBack.contentEquals(bytes)'
 ]) {
   assert.ok(activity.includes(feature), 'Android portable archive/history includes ' + feature);
 }
-assert.match(activity, /private const val MAX_HISTORY = 15/);
+assert.match(domain, /const val MAX_HISTORY = 15/);
+assert.match(codec, /private fun decodeHistory\(/);
+assert.match(codec, /private fun encodeHistory\(/);
+assert.match(codec, /externalPwaPaper\(note\.paper\)/);
+assert.match(codec, /externalPwaPaper\(version\.paper\)/);
+assert.match(codec, /plainTextToHtml\(version\.text\)/);
+assert.match(codec, /\.put\("html", note\.richHtml\.ifBlank \{ plainTextToHtml\(note\.text\) \}\)/);
+assert.match(codec, /normalizeRichHtml\(item\.optString\("html", ""\)\)/);
+assert.match(codec, /richHtml = normalizeRichHtml\(item\.optString\("html", ""\)\)/);
+assert.match(codec, /PORTABLE_FORMAT = "anwar-vault"/);
 assert.match(activity, /MAX_PORTABLE_FILE_BYTES = 12 \* 1024 \* 1024/);
-assert.match(activity, /history = parseHistory\(item\.optJSONArray\("history"\)\)/);
-assert.match(activity, /if \(!saveEncryptedState\(\)\) \{[\s\S]*?notes\.clear\(\)[\s\S]*?notes\.addAll\(previous\)/,
+assert.match(codec, /history = decodeHistory\(item\.optJSONArray\("history"\)\)/);
+assert.match(activity, /saveEncryptedStateAsync \{ saved ->[\s\S]*?if \(!saved\) \{[\s\S]*?notes\.clear\(\)[\s\S]*?notes\.addAll\(previous\)/,
   'an unsuccessful imported write restores the previous in-memory notes');
+assert.match(activity, /notebookViewModel\.save\(/, "archive save delegates through the lifecycle ViewModel");
+assert.match(notebookViewModel, /withContext\(ioDispatcher\)/, "archive encryption and read-back verification run on Dispatchers.IO");
+assert.match(notebookViewModel, /operationMutex\.withLock/, "archive saves cannot overlap other notebook key or storage operations");
 assert.match(activity, /setPositiveButton\("استبدال"\)/,
   'replacing existing records requires explicit confirmation');
 assert.match(test, /persistent font\/size\/color\/paper formatting/);

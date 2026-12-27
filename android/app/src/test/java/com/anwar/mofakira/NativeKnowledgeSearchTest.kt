@@ -88,15 +88,15 @@ class NativeKnowledgeSearchTest {
     @Test
     fun sharedTagsOfferRelatedNotesWithoutCreatingLinksAutomatically() {
         val suggestions = NativeKnowledgeSearch.suggestedRelatedIds(
-            sourceId = "source",
+            sourceId = NoteId.parse("source"),
             sourceTags = listOf("شِعر", "أدب"),
             candidates = listOf(
-                "source" to listOf("شعر"),
-                "poem" to listOf("شعر"),
-                "project" to listOf("مشروع")
+                NoteId.parse("source") to listOf("شعر"),
+                NoteId.parse("poem") to listOf("شعر"),
+                NoteId.parse("project") to listOf("مشروع")
             )
         )
-        assertEquals(setOf("poem"), suggestions)
+        assertEquals(setOf(NoteId.parse("poem")), suggestions)
     }
 
 }

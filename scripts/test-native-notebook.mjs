@@ -6,6 +6,10 @@ const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
+const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
+const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
+const notebookRepository = read('android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt');
+const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const gradle = read('android/app/build.gradle.kts');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
@@ -71,8 +75,8 @@ assert.match(activity, /if \(openWritingAfterAuth\)/);
 assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
 const privateCard = activity.slice(
-  activity.indexOf('private fun noteCard(note: Note): View'),
-  activity.indexOf('private fun showEditor(existing: Note?)')
+  activity.indexOf('private fun noteCard(note: NativeNotebookNote): View'),
+  activity.indexOf('private fun showEditor(existing: NativeNotebookNote?)')
 );
 assert.doesNotMatch(privateCard, /note\.title|note\.text|note\.richHtml/,
   'saved cards must never render a work title, plaintext excerpt or rich-text source');
@@ -84,9 +88,9 @@ assert.match(privateCard, /بطاقة عمل محفوظ؛ المحتوى مخف�
   'the accessibility description does not expose private text');
 assert.match(privateCard, /showEditor\(note\)/,
   'opening a card remains the path that reveals its text after notebook authentication');
-assert.match(activity, /val encrypted = encryptState\(plainBytes\)/,
+assert.match(notebookRepository, /val encrypted = encryptState\(plainBytes\)/,
   'the notebook record is encrypted before being stored');
-assert.match(activity, /val verified = decryptState\(saved\)/,
+assert.match(notebookRepository, /val verified = decryptState\(saved\)/,
   'encrypted state is verified by read-back after saving');
 
 assert.match(activity, /card\.setOnLongClickListener[\s\S]*?togglePin\(note\)[\s\S]*?showHistory\(note\)[\s\S]*?confirmDelete\(note\)/,
@@ -136,18 +140,16 @@ for (const feature of [
   'private const val PAGE_SIZE = 50',
   'filtered.take(renderLimit)',
   'renderNotes(keepPage = true)',
-  'MAX_NOTES = 2500',
-  'MAX_TITLE_LENGTH = 300',
-  'MAX_CONTENT_LENGTH = 450_000'
+  'private const val PAGE_SIZE = 50'
 ]) {
   assert.ok(activity.includes(feature), 'native notebook includes ' + feature);
 }
 
 assert.match(activity, /TYPE_TEXT_FLAG_MULTI_LINE/);
-assert.match(activity, /richHtml: String = ""/, "notes keep optional formatted HTML alongside the legacy plain-text field");
-assert.match(activity, /put\("html", note\.richHtml\.ifBlank \{ plainTextToHtml\(note\.text\) \}\)/, "encrypted local records preserve editor formatting");
+assert.match(notebookDomain, /richHtml: String = ""/, "domain notes keep optional formatted HTML alongside the legacy plain-text field");
+assert.match(notebookCodec, /\.put\("html", note\.richHtml\.ifBlank \{ plainTextToHtml\(note\.text\) \}\)/, "encrypted local records preserve editor formatting");
 assert.match(activity, /richHtmlFromEditor\(bodyInput\.text\)/, "the editor serializes styled spans before saving");
-assert.match(activity, /normalizeRichHtml\(item\.optString\("html", ""\)\)/, "legacy HTML is sanitized and retained on import");
+assert.match(notebookCodec, /normalizeRichHtml\(item\.optString\("html", ""\)\)/, "legacy HTML is sanitized and retained on import");
 assert.match(activity, /richHtmlToText\(existing\?\.richHtml\.orEmpty\(\)\)/, "editing a saved work restores the formatted source");
 assert.match(activity, /poetryRows = Regex/, "the old web verse-row layout is recognized during migration");
 assert.match(activity, /match\.groupValues\[1\]/, "both halves of a legacy vertical-verse row are retained");
@@ -177,24 +179,24 @@ assert.match(activity, /AnwarAndroidPalette\.Background/, "the native notebook u
 assert.match(activity, /AnwarAndroidPalette\.PrimaryDark/, "the native notebook chrome uses the shared Android primary");
 assert.doesNotMatch(activity, /preferences\.getInt\("palette_color"/, "website-like per-screen palette overrides are removed");
 
-assert.match(activity, /put\("text", note\.text\)/,
+assert.match(notebookCodec, /\.put\("text", note\.text\)/,
   'native records store plain text using the legacy-compatible text field');
-assert.match(activity, /put\("type", note\.type\)/);
-assert.match(activity, /put\("pin", note\.pinned\)/);
-assert.match(activity, /put\("ts", note\.updatedAt\)/);
-assert.match(activity, /put\("font", note\.font\)/);
-assert.match(activity, /put\("size", note\.sizeSp\)/);
-assert.match(activity, /put\("textColor", note\.textColor\)/);
-assert.match(activity, /put\("paper", note\.paper\)/);
-assert.match(activity, /put\("history", encodeHistory\(note\.history\)\)/);
-assert.match(activity, /private const val MAX_HISTORY = 15/);
-assert.match(activity, /takeLast\(MAX_HISTORY\)/);
-assert.match(activity, /parseHistory\(item\.optJSONArray\("history"\)\)/);
+assert.match(notebookCodec, /\.put\("type", note\.type\)/);
+assert.match(notebookCodec, /\.put\("pin", note\.pinned\)/);
+assert.match(notebookCodec, /\.put\("ts", note\.updatedAt\)/);
+assert.match(notebookCodec, /\.put\("font", note\.font\)/);
+assert.match(notebookCodec, /\.put\("size", note\.sizeSp\)/);
+assert.match(notebookCodec, /\.put\("textColor", note\.textColor\)/);
+assert.match(notebookCodec, /\.put\("paper", note\.paper\)/);
+assert.match(notebookCodec, /put\("history", encodeHistory\(note\.history\)\)/);
+assert.match(notebookDomain, /const val MAX_HISTORY = 15/);
+assert.match(notebookCodec, /takeLast\(NativeNotebookLimits\.MAX_HISTORY\)/);
+assert.match(notebookCodec, /decodeHistory\(item\.optJSONArray\("history"\)\)/);
 assert.match(activity, /current\.toHistoryVersion\(\)/);
-assert.match(activity, /val font: String/);
-assert.match(activity, /val sizeSp: Int/);
-assert.match(activity, /val textColor: Int/);
-assert.match(activity, /val paper: String/);
+assert.match(notebookDomain, /val font: String/, "font choice is part of the immutable notebook domain model");
+assert.match(notebookDomain, /val sizeSp: Int/, "the sizeSp field belongs to the notebook domain model");
+assert.match(notebookDomain, /val textColor: Int/, "the textColor field belongs to the notebook domain model");
+assert.match(notebookDomain, /val paper: String/, "the paper field belongs to the notebook domain model");
 assert.match(activity, /private fun showOptionPicker/);
 assert.match(activity, /private fun fontTypeface/);
 assert.match(activity, /private fun paperBackground/);
@@ -208,7 +210,7 @@ assert.match(editorScreen, /editorBackCallback = object : androidx\.activity\.On
   'Android system back returns from the full-screen editor');
 assert.match(editorScreen, /toolbarIconButton\("shield-lock", "حفظ العمل وإغلاق الخزنة المشفرة"\)/,
   'the page header replaces the save button with the encrypted lock shield');
-assert.match(editorScreen, /else if \(saveEditor\(\)\) \{\s*lockNotebookAndAuthenticate\(\)/,
+assert.match(editorScreen, /saveEditor\s*\{\s*saved\s*->\s*if \(saved && !isFinishing && !isDestroyed\) \{\s*lockNotebookAndAuthenticate\(\)/,
   'the shield locks only after the encrypted card save succeeds');
 assert.match(editorScreen, /saveOrCloseEditor = \{/,
   'leaving a non-empty writing page saves it as its own notebook card');
@@ -238,11 +240,26 @@ assert.match(activity, /private fun selectBackupFile/);
 assert.match(activity, /private fun encryptPortableBackup/);
 assert.match(activity, /private fun decryptPortableBackup/);
 assert.match(activity, /private fun parsePortableNotes/);
+assert.match(activity, /notebookCodec\.decodePortableNotes\(plaintext\)/, "portable imports pass through the pure notebook codec");
+assert.match(activity, /notebookCodec\.encodePortableSnapshot\(notes\.toList\(\)\)/, "portable snapshots are encoded outside the UI Activity");
+assert.match(notebookCodec, /\.put\("formatVersion", FORMAT_VERSION\)/, "the local encrypted JSON version remains stable");
+assert.match(notebookCodec, /\.put\("snapshotFormat", PORTABLE_FORMAT\)/, "the portable backup envelope retains its wire-format identifier");
+assert.doesNotMatch(notebookCodec, /import android\./, "the notebook codec stays free of Android framework dependencies");
+assert.match(notebookCodec, /NativeNotebookLimits\.MAX_NOTES/, "local and portable decoding share the domain limits");
+assert.match(notebookCodec, /private fun decodeHistory\(/, "history parsing is outside the Activity");
+assert.match(notebookCodec, /private fun encodeHistory\(/, "history encoding is outside the Activity");
+assert.match(notebookCodec, /private fun noteTextFromJson\(/, "HTML/text conversion is isolated behind the codec");
+assert.match(activity, /NativeNotebookCodec\(htmlToPlainText = \{ html -> Html\.fromHtml\(html\)\.toString\(\) \}\)/, "legacy Android HTML conversion is injected rather than coupled into the codec");
+assert.doesNotMatch(activity, /private fun noteTextFromJson\(/, "Activity no longer parses note JSON");
+assert.match(activity, /notebookCodec\.decodeNotes\(plain\)/, "local encrypted records are decoded through the pure codec");
+assert.match(activity, /notebookCodec\.encodeNotes\(notes\.toList\(\)\)/, "local records are encoded through the pure codec");
+assert.match(notebookCodec, /private fun decodeHistory\(/, "history serialization belongs to the codec");
+assert.match(notebookCodec, /private fun decodeLinks\(/, "typed note links are validated at the codec boundary");
 assert.match(activity, /private fun mergeImportedNotes/);
 assert.match(activity, /private fun persistExportFile/);
 assert.match(activity, /ACTION_CREATE_DOCUMENT/);
 assert.match(activity, /ACTION_OPEN_DOCUMENT/);
-assert.match(activity, /AES\/GCM\/NoPadding/);
+assert.match(notebookRepository, /AES\/GCM\/NoPadding/);
 assert.match(activity, /Mac\.getInstance\("HmacSHA256"\)/);
 assert.match(activity, /encoder\.encode\(CharBuffer\.wrap\(password\)\)/);
 assert.match(activity, /derivePortableKey\(password: CharArray/);
@@ -252,12 +269,13 @@ assert.doesNotMatch(activity, /passwordInput\.text\.toString\(\)/);
 assert.doesNotMatch(activity, /confirmInput\.text\.toString\(\)/);
 assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
 assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
-assert.match(activity, /PORTABLE_FORMAT = "anwar-vault"/);
-assert.match(activity, /externalPwaPaper/);
-assert.match(activity, /plainTextToHtml\(version\.text\)/);
+assert.match(activity, /PORTABLE_FORMAT = NativeNotebookCodec\.PORTABLE_FORMAT/);
+assert.match(notebookCodec, /const val PORTABLE_FORMAT = "anwar-vault"/);
+assert.match(notebookCodec, /externalPwaPaper/);
+assert.match(notebookCodec, /plainTextToHtml\(version\.text\)/);
 assert.match(activity, /Html\.fromHtml/);
 assert.match(activity, /readBack\.contentEquals\(bytes\)/);
-assert.match(activity, /"Amiri" -> "serif"/,
+assert.match(notebookCodec, /"Amiri" -> "serif"/,
   'legacy Amiri records remain readable through the system serif family');
 assert.match(activity, /textColorChoices/);
 assert.match(activity, /paperChoices/);
@@ -265,31 +283,46 @@ assert.match(activity, /selectedTextSize/);
 assert.match(activity, /bodyInput\.textSize = selectedTextSize\.toFloat\(\)/);
 assert.match(activity, /bodyInput\.typeface = fontTypeface\(value\)/);
 assert.match(activity, /bodyInput\.background = if \(selectedPaper == "plain"\) null\s+else paperBackground\(selectedPaper, 12\)/);
-assert.match(activity, /root\.optInt\("formatVersion", -1\)/);
-assert.match(activity, /body\.isBlank\(\)/,
+assert.match(notebookCodec, /root\.optInt\("formatVersion", -1\)/);
+assert.match(notebookCodec, /body\.isNotBlank\(\)/,
   'empty work cannot be silently saved');
 
-assert.match(activity, /AndroidKeyStore/);
+assert.match(notebookRepository, /AndroidKeyStore/);
 assert.match(activity, /AES\/GCM\/NoPadding/);
-assert.match(activity, /KeyGenParameterSpec/);
-assert.match(activity, /setRandomizedEncryptionRequired\(true\)/);
-assert.match(activity, /private fun encryptState/);
-assert.match(activity, /private fun decryptState/);
-assert.match(activity, /putString\(BACKUP_KEY, oldPrimary\)/,
+assert.match(notebookRepository, /KeyGenParameterSpec/);
+assert.match(notebookRepository, /setRandomizedEncryptionRequired\(true\)/);
+assert.match(notebookRepository, /private fun encryptState/);
+assert.match(notebookRepository, /private fun decryptState/);
+assert.match(notebookRepository, /putString\(BACKUP_KEY, oldPrimary\)/,
   'the previous encrypted record is backed up before replacing the primary record');
-assert.match(activity, /backupReadBack/);
-assert.match(activity, /val verifiedBackup = decryptState\(backupReadBack\)/);
-assert.match(activity, /verifiedBackup\.contentEquals\(oldPlain\)/);
-assert.match(activity, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
-assert.match(activity, /val verified = decryptState\(saved\)/);
-assert.match(activity, /verified\.contentEquals\(plainBytes\)/,
+assert.match(notebookRepository, /backupReadBack/);
+assert.match(notebookRepository, /val verifiedBackup = decryptState\(backupReadBack\)/);
+assert.match(notebookRepository, /verifiedBackup\.contentEquals\(oldPlain\)/);
+assert.match(notebookRepository, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
+assert.match(notebookRepository, /val verified = decryptState\(saved\)/);
+assert.match(notebookRepository, /verified\.contentEquals\(plainBytes\)/,
   'the newly committed encrypted state is decrypted and compared');
-assert.match(activity, /primaryMayHaveChanged/);
-assert.match(activity, /storageAvailable = false/);
-assert.match(activity, /بوضع القراءة فقط|للقراءة فقط/,
+assert.match(notebookRepository, /primaryMayHaveChanged/);
+assert.match(notebookRepository, /writable = false/);
+assert.match(notebookRepository, /بوضع القراءة فقط|للقراءة فقط/,
   'backup recovery is read-only and does not overwrite an unverified primary record');
-assert.match(activity, /notes_primary_v1/);
-assert.match(activity, /notes_backup_v1/);
+assert.match(notebookRepository, /notes_primary_v1/);
+assert.match(notebookRepository, /notes_backup_v1/);
+assert.match(activity, /lifecycleScope\.launch[\s\S]*?notebookViewModel\.load\(\)/,
+  'the encrypted notebook is loaded without blocking the Android main thread');
+assert.match(activity, /private fun saveEncryptedStateAsync\(/,
+  'all UI write paths await an asynchronous persistence result');
+assert.match(activity, /notebookViewModel\.save\(/,
+  'the Activity delegates persistence to its lifecycle ViewModel');
+assert.doesNotMatch(activity, /notebookRepository\.(?:load|save|ensureAuthBoundKeystoreKey)\(/,
+  'the Activity never calls the synchronous repository directly');
+assert.match(notebookViewModel, /CoroutineDispatcher = Dispatchers\.IO/,
+  'notebook cryptography and disk commits default to Dispatchers.IO');
+assert.match(notebookViewModel, /withContext\(ioDispatcher\)/,
+  'notebook key, read, write and cleanup operations run off the main thread');
+assert.match(notebookViewModel, /operationMutex\.withLock/,
+  'notebook IO operations are serialized');
+
 assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
