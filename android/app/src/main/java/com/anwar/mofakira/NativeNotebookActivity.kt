@@ -93,7 +93,9 @@ class NativeNotebookActivity : FragmentActivity() {
         val textColor: Int,
         val paper: String,
         val pinned: Boolean,
-        val richHtml: String = ""
+        val richHtml: String = "",
+        val tags: List<String> = emptyList(),
+        val links: List<String> = emptyList()
     )
 
     private data class Note(
@@ -2643,7 +2645,9 @@ class NativeNotebookActivity : FragmentActivity() {
         textColor = textColor,
         paper = paper,
         pinned = pinned,
-        richHtml = richHtml
+        richHtml = richHtml,
+        tags = tags,
+        links = links
     )
 
     private fun showHistory(note: Note) {
@@ -2688,7 +2692,11 @@ class NativeNotebookActivity : FragmentActivity() {
                     paper = version.paper,
                     pinned = version.pinned,
                     history = nextHistory,
-                    richHtml = version.richHtml
+                    richHtml = version.richHtml,
+                    tags = version.tags,
+                    links = version.links.filter { linkedId ->
+                        linkedId != current.id && notes.any { it.id == linkedId }
+                    }
                 )
                 if (!saveEncryptedState()) {
                     notes.clear()
@@ -2948,7 +2956,9 @@ class NativeNotebookActivity : FragmentActivity() {
                     textColor = item.optInt("textColor", Color.rgb(35, 48, 58)),
                     paper = nativePaperFromExternal(rawPaper),
                     pinned = item.optBoolean("pin", false),
-                    richHtml = normalizeRichHtml(item.optString("html", ""))
+                    richHtml = normalizeRichHtml(item.optString("html", "")),
+                    tags = parseStoredTags(item.optJSONArray("tags")),
+                    links = parseStoredLinks(item.optJSONArray("links"))
                 ))
             }
         }
@@ -3113,7 +3123,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("textColor", version.textColor)
                 .put("paper", version.paper)
                 .put("pin", version.pinned)
-                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) }))
+                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
+                .put("tags", JSONArray(version.tags))
+                .put("links", JSONArray(version.links)))
         }
         return array
     }
@@ -3740,6 +3752,8 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("textColor", note.textColor)
                 .put("paper", externalPwaPaper(note.paper))
                 .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
+                .put("tags", JSONArray(note.tags))
+                .put("links", JSONArray(note.links))
                 .put("history", historyToPortableJson(note.history)))
         }
         return JSONObject()
@@ -3764,7 +3778,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("textColor", version.textColor)
                 .put("paper", externalPwaPaper(version.paper))
                 .put("pin", version.pinned)
-                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) }))
+                .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
+                .put("tags", JSONArray(version.tags))
+                .put("links", JSONArray(version.links)))
         }
         return array
     }
@@ -3823,10 +3839,15 @@ class NativeNotebookActivity : FragmentActivity() {
                 textColor = item.optInt("textColor", Color.rgb(35, 48, 58)),
                 paper = nativePaperFromExternal(rawPaper),
                 history = parseHistory(item.optJSONArray("history")),
-                richHtml = normalizeRichHtml(item.optString("html", ""))
+                richHtml = normalizeRichHtml(item.optString("html", "")),
+                tags = parseStoredTags(item.optJSONArray("tags")),
+                links = parseStoredLinks(item.optJSONArray("links"))
             ))
         }
-        return parsed
+        val validIds = parsed.mapTo(HashSet()) { it.id }
+        return parsed.map { note ->
+            note.copy(links = note.links.filter { it != note.id && it in validIds })
+        }
     }
 
     private fun mergeImportedNotes(imported: List<Note>, replaceExisting: Boolean) {
