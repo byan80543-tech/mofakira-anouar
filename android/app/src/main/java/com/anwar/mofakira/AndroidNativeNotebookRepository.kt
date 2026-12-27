@@ -39,18 +39,18 @@ internal data class NativeNotebookSaveResult(
 internal class AndroidNativeNotebookRepository(
     context: Context,
     private val codec: NativeNotebookCodec
-) {
+) : NativeNotebookDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(
         AnwarUiPreferences.PREFERENCES_NAME,
         Context.MODE_PRIVATE
     )
 
-    fun ensureAuthBoundKeystoreKey() {
+    override fun ensureAuthBoundKeystoreKey() {
         ensureAuthBoundKeystoreKeyInternal()
     }
 
-    fun load(): NativeNotebookLoadResult {
+    override fun load(): NativeNotebookLoadResult {
         recoverInterruptedKeyMigration()
         val primary = preferences.getString(PRIMARY_KEY, null)
         if (primary != null) {
@@ -102,7 +102,7 @@ internal class AndroidNativeNotebookRepository(
         return NativeNotebookLoadResult(emptyList(), writable = true)
     }
 
-    fun save(
+    override fun save(
         notes: List<NativeNotebookNote>,
         storageWritable: Boolean,
         notebookOpened: Boolean
@@ -175,7 +175,7 @@ internal class AndroidNativeNotebookRepository(
         }
     }
 
-    fun clearLocalRecords() {
+    override fun clearLocalRecords() {
         val keys = listOf(
             PRIMARY_KEY,
             BACKUP_KEY,
@@ -197,7 +197,7 @@ internal class AndroidNativeNotebookRepository(
         }
     }
 
-    fun deleteNotebookKeystoreKeys(): Boolean = runCatching {
+    override fun deleteNotebookKeystoreKeys(): Boolean = runCatching {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         listOf(KEY_ALIAS, LEGACY_KEY_ALIAS).forEach { alias ->
             if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
