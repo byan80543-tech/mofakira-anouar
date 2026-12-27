@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -31,18 +32,20 @@ class NativeWritingViewModelTest {
     }
 
     @Test
-    fun olderActivityRevisionDoesNotMarkSavedDraftDirtyAfterRecreation() {
-        assertEquals(false, NativeWritingRevision.hasUnsavedChanges(0, 8))
-    }
+    fun ViewModelRevisionCounterContinuesAcrossActivityRecreation() {
+        val viewModel = NativeWritingViewModel(FakeRepository(sampleDraft()))
 
-    @Test
-    fun matchingRevisionMeansAllCapturedEditsWereSaved() {
-        assertEquals(false, NativeWritingRevision.hasUnsavedChanges(8, 8))
-    }
+        val firstEdit = viewModel.nextRevision()
+        val savedRevision = viewModel.nextRevision()
+        // A recreated Activity gets its next number from the same ViewModel;
+        // it cannot restart at zero while an older save is still completing.
+        val editAfterRecreation = viewModel.nextRevision()
 
-    @Test
-    fun newerRevisionMeansEditsArrivedDuringSave() {
-        assertEquals(true, NativeWritingRevision.hasUnsavedChanges(9, 8))
+        assertTrue(firstEdit < savedRevision)
+        assertTrue(savedRevision < editAfterRecreation)
+        assertFalse(viewModel.hasUnsavedChangesSince(editAfterRecreation))
+        assertFalse(viewModel.hasUnsavedChangesSince(savedRevision - 1))
+        assertTrue(viewModel.hasUnsavedChangesSince(savedRevision))
     }
 
     @Test
@@ -67,12 +70,12 @@ class NativeWritingViewModelTest {
             viewModel.effects.first()
         }
 
-        viewModel.saveDraft(draft.copy(text = "تعديل غير مكتمل"), revision = 7)
+        viewModel.saveDraft(draft.copy(text = "تعديل غير مكتمل"), revision = 7L)
         advanceUntilIdle()
 
         assertEquals(NativeWritingUiState.Ready(draft), viewModel.uiState.value)
         assertEquals(
-            NativeWritingEffect.SaveFailed(7, "تعذّر الحفظ."),
+            NativeWritingEffect.SaveFailed(7L, "تعذّر الحفظ."),
             effect.await()
         )
     }
@@ -89,11 +92,11 @@ class NativeWritingViewModelTest {
             viewModel.effects.first()
         }
 
-        viewModel.saveDraft(draft, revision = 11)
+        viewModel.saveDraft(draft, revision = 11L)
         advanceUntilIdle()
 
         assertEquals(NativeWritingUiState.Ready(saved), viewModel.uiState.value)
-        assertEquals(NativeWritingEffect.SaveCompleted(11), effect.await())
+        assertEquals(NativeWritingEffect.SaveCompleted(11L), effect.await())
     }
 
     @Test
