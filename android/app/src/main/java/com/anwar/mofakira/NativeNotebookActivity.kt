@@ -299,7 +299,7 @@ class NativeNotebookActivity : FragmentActivity() {
         if (notebookLoadInProgress) return
         notebookLoadInProgress = true
         setContentView(TextView(this).apply {
-            text = "مفكرة أنوار\\nجارٍ استعادة سجل الأعمال المشفر…"
+            text = "مفكرة أنوار\nجارٍ استعادة سجل الأعمال المشفر…"
             textSize = 16f
             setTextColor(navy)
             gravity = Gravity.CENTER
@@ -1910,6 +1910,10 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun showEditor(existing: NativeNotebookNote?) {
+        if (notebookWriteInProgress) {
+            Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!storageAvailable) {
             Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
             return
