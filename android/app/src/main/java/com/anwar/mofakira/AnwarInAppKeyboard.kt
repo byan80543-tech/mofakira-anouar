@@ -18,6 +18,25 @@ import java.util.WeakHashMap
  * longer draws a keyboard, intercepts text, maintains an undo log, or handles
  * clipboard operations. Android owns composition, selection, paste and input.
  */
+internal object AnwarKeyboardLayout {
+    val arabicDiacritics = listOf("َ", "ً", "ُ", "ٌ", "ِ", "ٍ", "ْ", "ّ", "ٰ", "ٓ")
+    val arabicRows = listOf(
+        "ض ص ث ق ف غ ع ه خ ح ج د".split(" "),
+        "ش س ي ب ل ا ت ن م ك ط".split(" "),
+        "ئ ء ؤ ر لا ى ة و ز ظ".split(" ")
+    )
+    val arabicHamzaLetters = listOf("أ", "إ", "آ")
+    val englishRows = listOf(
+        "q w e r t y u i o p".split(" "),
+        "a s d f g h j k l".split(" "),
+        "z x c v b n m".split(" ")
+    )
+    val arabicNumberRow = "١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ٠".split(" ")
+    val latinNumberRow = "1 2 3 4 5 6 7 8 9 0".split(" ")
+    val punctuationRow = "، ؛ ؟ ! . : - ( )".split(" ")
+}
+
+
 internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var activeField: EditText? = null
     private val attached = Collections.newSetFromMap(WeakHashMap<EditText, Boolean>())
