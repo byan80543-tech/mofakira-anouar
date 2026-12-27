@@ -186,7 +186,8 @@ class NativeNotebookActivity : FragmentActivity() {
     private lateinit var searchField: EditText
     private var searchQuery: String = ""
     private var openSearchAfterAuth = false
-    private var openArchiveMenuAfterAuth = false
+    private var openEncryptedBackupMenuAfterAuth = false
+    private var openBookExportOptionsAfterAuth = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -197,7 +198,8 @@ class NativeNotebookActivity : FragmentActivity() {
         unlockToHome = intent.getBooleanExtra(EXTRA_UNLOCK_TO_HOME, false)
         startSafeEvacuationAfterAuth = intent.getBooleanExtra(EXTRA_START_SAFE_EVACUATION, false)
         openSearchAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_SEARCH_AFTER_AUTH, false)
-        openArchiveMenuAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_ARCHIVE_MENU, false)
+        openEncryptedBackupMenuAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_ENCRYPTED_BACKUP_MENU, false)
+        openBookExportOptionsAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_BOOK_EXPORT_OPTIONS, false)
         window.statusBarColor = navy
         window.navigationBarColor = navy
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -323,9 +325,13 @@ class NativeNotebookActivity : FragmentActivity() {
             searchField.requestFocus()
             searchField.post { searchField.setSelection(searchField.text?.length ?: 0) }
         }
-        if (openArchiveMenuAfterAuth) {
-            openArchiveMenuAfterAuth = false
-            rootContent.post { showArchiveMenu() }
+        if (openEncryptedBackupMenuAfterAuth) {
+            openEncryptedBackupMenuAfterAuth = false
+            rootContent.post { showEncryptedBackupMenu() }
+        }
+        if (openBookExportOptionsAfterAuth) {
+            openBookExportOptionsAfterAuth = false
+            rootContent.post { showNativeBookExportOptions() }
         }
         if (createNewNoteAfterAuth) {
             createNewNoteAfterAuth = false
@@ -540,6 +546,20 @@ class NativeNotebookActivity : FragmentActivity() {
         editorProsodyRuntime = null
         inAppKeyboard.dispose()
         super.onDestroy()
+    }
+
+    private fun showEncryptedBackupMenu() {
+        val choices = arrayOf("تصدير نسخة مشفرة", "استيراد نسخة مشفرة")
+        AlertDialog.Builder(this)
+            .setTitle("النسخ المشفر والاستعادة")
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0 -> exportPortableBackup()
+                    1 -> selectBackupFile()
+                }
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
     }
 
     private fun showArchiveMenu() {
@@ -4203,7 +4223,8 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_CREATE_NEW_NOTE_AFTER_AUTH = "com.anwar.mofakira.extra.CREATE_NEW_NOTE_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
         const val EXTRA_OPEN_SEARCH_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_SEARCH_AFTER_AUTH"
-        const val EXTRA_OPEN_ARCHIVE_MENU = "com.anwar.mofakira.extra.OPEN_ARCHIVE_MENU"
+        const val EXTRA_OPEN_ENCRYPTED_BACKUP_MENU = "com.anwar.mofakira.extra.OPEN_ENCRYPTED_BACKUP_MENU"
+        const val EXTRA_OPEN_BOOK_EXPORT_OPTIONS = "com.anwar.mofakira.extra.OPEN_BOOK_EXPORT_OPTIONS"
         private const val REQUEST_WRITING_TOOL_CENTER = 7304
         private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
         private const val PRIMARY_KEY = "notes_primary_v1"
