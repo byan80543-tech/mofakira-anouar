@@ -102,7 +102,6 @@ internal object NativeEpubExporter {
         chapters.indices.forEach { i -> manifest.append("<item id=\"chapter").append(i + 1).append("\" href=\"text/").append(chapterPath(i).substringAfter("text/")).append("\" media-type=\"application/xhtml+xml\"/>") }
         val spine = chapters.indices.joinToString("") { "<itemref idref=\"chapter" + (it + 1) + "\"/>" }
         val identifier = UUID.randomUUID().toString()
-        val identifier = UUID.randomUUID().toString()
         val modified = formatModifiedTimestamp(modifiedAtMillis)
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"book-id\" xml:lang=\"ar\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"book-id\">urn:uuid:" + identifier + "</dc:identifier><dc:title>" + xml(title) + "</dc:title><dc:creator>" + xml(author) + "</dc:creator><dc:language>ar</dc:language><meta property=\"dcterms:modified\">" + modified + "</meta></metadata><manifest>" + manifest + "</manifest><spine page-progression-direction=\"rtl\">" + spine + "</spine></package>"
     }
