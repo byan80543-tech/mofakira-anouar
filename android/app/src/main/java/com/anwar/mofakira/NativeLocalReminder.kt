@@ -116,7 +116,7 @@ internal class NativeLocalReminderWorker(context: Context, params: WorkerParamet
             val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (allowed) {
                 if (NativeReminderNotification.areEnabled(applicationContext)) {
-                    val openApp = PendingIntent.getActivity(applicationContext, NOTIFICATION_ID, Intent(applicationContext, NativeAppGateActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    val openApp = PendingIntent.getActivity(applicationContext, NativeReminderNotification.NOTIFICATION_ID, Intent(applicationContext, NativeAppGateActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                     val notification = NotificationCompat.Builder(applicationContext, NativeReminderNotification.CHANNEL_ID).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("مفكرة أنوار").setContentText("حان وقت مراجعة مفكرتك.").setContentIntent(openApp).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_DEFAULT).build()
                     NotificationManagerCompat.from(applicationContext).notify(NativeReminderNotification.NOTIFICATION_ID, notification)
                 }
