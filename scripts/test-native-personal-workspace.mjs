@@ -90,9 +90,12 @@ assert.match(notebook, /\.put\("links", JSONArray\(note\.links\.map \{ it\.value
 assert.match(notebook, /\.put\("tags", JSONArray\(version\.tags\)\)/);
 assert.match(notebook, /\.put\("links", JSONArray\(version\.links\.map \{ it\.value \}\)\)/, "typed history relations preserve the existing string-array archive shape");
 const notebookDomain = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt");
-assert.match(notebook, /val id: NoteId/);
-assert.match(notebook, /val links: List<NoteId>/);
 assert.match(notebookDomain, /@JvmInline[\s\S]*?value class NoteId/);
+assert.match(notebookDomain, /data class NativeNotebookNote[\s\S]*?val id: NoteId/);
+assert.match(notebookDomain, /data class NativeNotebookHistoryVersion/);
+assert.match(notebookDomain, /val links: List<NoteId>/);
+assert.doesNotMatch(notebook, /private data class (?:Note|HistoryVersion)\(/,
+  "the Activity must not own the notebook domain models");
 assert.match(notebook, /\.put\("id", note\.id\.value\)/);
 assert.match(notebook, /private fun parseStoredTags\(/);
 assert.match(notebook, /private fun parseStoredLinks\(/);
