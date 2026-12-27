@@ -227,8 +227,8 @@ assert.match(writer, /inAppKeyboard\.attachCompact\(rows, columns\)/,
   "short numeric utility fields must use the compact keyboard");
 assert.match(notebook, /titleInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(titleInput\) \}/);
 assert.match(notebook, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
-assert.match(writer, /inAppKeyboard\.attach\(find, replace\)/);
-assert.match(writer, /inAppKeyboard\.attach\(rows, columns\)/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(find, replace\)/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(rows, columns\)/);
 assert.match(writer, /inAppKeyboard\.attach\(cell\) \{ hasFocus ->/);
 assert.match(writer, /inAppKeyboard\.attachCompact\(password\)/);
 assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
