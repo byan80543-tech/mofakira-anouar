@@ -1,6 +1,7 @@
 package com.anwar.mofakira
 
 import android.app.AlertDialog
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.speech.tts.TextToSpeech
@@ -42,6 +43,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import android.util.Base64
 import org.json.JSONArray
@@ -50,6 +52,7 @@ import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
@@ -157,6 +160,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var pendingExportJson: String? = null
     private var pendingImportJson: String? = null
     private var pendingBookPdf: ByteArray? = null
+    private var pendingBookEpub: ByteArray? = null
     private var pendingAnouarXArchiveBytes: ByteArray? = null
     private var pendingEvacuationNotebookSnapshot: String? = null
     private var pendingEvacuationWritingSnapshot: String? = null
@@ -188,6 +192,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var openSearchAfterAuth = false
     private var openEncryptedBackupMenuAfterAuth = false
     private var openBookExportOptionsAfterAuth = false
+    private var openDeviceTransferAfterAuth = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -200,6 +205,7 @@ class NativeNotebookActivity : FragmentActivity() {
         openSearchAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_SEARCH_AFTER_AUTH, false)
         openEncryptedBackupMenuAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_ENCRYPTED_BACKUP_MENU, false)
         openBookExportOptionsAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_BOOK_EXPORT_OPTIONS, false)
+        openDeviceTransferAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_DEVICE_TRANSFER_AFTER_AUTH, false)
         window.statusBarColor = navy
         window.navigationBarColor = navy
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -332,6 +338,10 @@ class NativeNotebookActivity : FragmentActivity() {
         if (openBookExportOptionsAfterAuth) {
             openBookExportOptionsAfterAuth = false
             rootContent.post { showNativeBookExportOptions() }
+        }
+        if (openDeviceTransferAfterAuth) {
+            openDeviceTransferAfterAuth = false
+            rootContent.post { shareEncryptedBackupToDevice() }
         }
         if (createNewNoteAfterAuth) {
             createNewNoteAfterAuth = false
@@ -1342,29 +1352,39 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun showNativeBookExportOptions() {
-        if (!storageAvailable) {
-            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-            return
-        }
-        if (notes.isEmpty()) {
-            Toast.makeText(this, "لا توجد أعمال محفوظة لإنشاء كتاب.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val labels = arrayOf("كل الأعمال المحفوظة", "القصائد فقط", "النصوص والأفكار")
+        if (!storageAvailable) { Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show(); return }
+        if (notes.isEmpty()) { Toast.makeText(this, "لا توجد أعمال محفوظة لإنشاء كتاب.", Toast.LENGTH_SHORT).show(); return }
         AlertDialog.Builder(this)
-            .setTitle("إنشاء كتاب PDF")
-            .setMessage("اختر الأعمال التي تريد جمعها في كتاب واحد على جهازك.")
-            .setSingleChoiceItems(labels, 0) { dialog, which ->
-                dialog.dismiss()
-                val selected = when (which) {
-                    1 -> notes.filter { it.type == "poem" }
-                    2 -> notes.filter { it.type == "text" || it.type == "idea" }
-                    else -> notes.toList()
-                }.sortedBy { it.updatedAt }
-                exportNativeBookPdf(selected)
+            .setTitle("صيغة الكتاب")
+            .setItems(arrayOf("كتاب PDF للطباعة", "كتاب EPUB للقراءة الإلكترونية")) { _, format ->
+                val labels = arrayOf("كل الأعمال المحفوظة", "القصائد فقط", "النصوص والأفكار")
+                AlertDialog.Builder(this).setTitle("اختر الأعمال التي تريد جمعها")
+                    .setSingleChoiceItems(labels, 0) { dialog, which ->
+                        dialog.dismiss()
+                        val selected = when (which) { 1 -> notes.filter { it.type == "poem" }; 2 -> notes.filter { it.type == "text" || it.type == "idea" }; else -> notes.toList() }.sortedBy { it.updatedAt }
+                        if (format == 0) exportNativeBookPdf(selected) else exportNativeBookEpub(selected)
+                    }.setNegativeButton("إلغاء", null).show()
+            }.setNegativeButton("إلغاء", null).show()
+    }
+
+    private fun exportNativeBookEpub(selectedNotes: List<Note>) {
+        if (selectedNotes.isEmpty()) { Toast.makeText(this, "لا توجد أعمال ضمن هذا الاختيار.", Toast.LENGTH_SHORT).show(); return }
+        val chapters = selectedNotes.map { NativeEpubChapter(it.title, it.text, it.type) }
+        val progress = AlertDialog.Builder(this).setMessage("جارٍ إعداد كتاب EPUB محلياً…").setCancelable(false).create()
+        progress.show()
+        Thread({
+            val result = runCatching { NativeEpubExporter.build("مختارات من مفكرة أنوار", "أنوار أومليلي", chapters) }
+            runOnUiThread {
+                if (progress.isShowing) progress.dismiss()
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                result.onSuccess { bytes ->
+                    pendingBookEpub?.fill(0); pendingBookEpub = bytes
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "application/epub+zip"; putExtra(Intent.EXTRA_TITLE, "مختارات-من-مفكرة-أنوار.epub") }
+                    runCatching { externalActivityPending = true; startActivityForResult(intent, REQUEST_BOOK_EPUB_EXPORT) }
+                        .onFailure { error -> externalActivityPending = false; pendingBookEpub?.fill(0); pendingBookEpub = null; Toast.makeText(this, error.message ?: "تعذّر فتح مكان حفظ EPUB.", Toast.LENGTH_LONG).show() }
+                }.onFailure { error -> Toast.makeText(this, error.message ?: "تعذّر إنشاء كتاب EPUB.", Toast.LENGTH_LONG).show() }
             }
-            .setNegativeButton("إلغاء", null)
-            .show()
+        }, "Anwar-Native-Book-EPUB").start()
     }
 
     private fun exportNativeBookPdf(selectedNotes: List<Note>) {
@@ -1415,6 +1435,49 @@ class NativeNotebookActivity : FragmentActivity() {
         }, "Anwar-Native-Book-PDF").start()
     }
 
+    private fun shareEncryptedBackupToDevice() {
+        if (!authenticated || !notebookOpened || !storageAvailable) { Toast.makeText(this, "افتح الخزنة وتحقق من سلامة سجلها أولاً.", Toast.LENGTH_LONG).show(); return }
+        askPassphrase("حماية النسخة المنقولة", confirm = true) { password ->
+            var temporaryFile: File? = null
+            try {
+                val envelope = encryptPortableBackup(password)
+                val directory = File(cacheDir, "updates")
+                check(directory.exists() || directory.mkdirs()) { "تعذّر تجهيز مساحة النقل المحلية." }
+                directory.listFiles()?.filter { it.name.startsWith("anwar-device-transfer-") }?.forEach { old ->
+                    if (System.currentTimeMillis() - old.lastModified() > 24L * 60L * 60L * 1000L) old.delete()
+                }
+                temporaryFile = File(directory, "anwar-device-transfer-" + System.currentTimeMillis() + ".json")
+                temporaryFile.writeText(envelope.toString(), Charsets.UTF_8)
+                val contentUri = FileProvider.getUriForFile(this, packageName + ".updates", temporaryFile)
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_STREAM, contentUri)
+                    clipData = ClipData.newUri(contentResolver, "نسخة مفكرة أنوار المشفرة", contentUri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                externalActivityPending = true
+                startActivityForResult(Intent.createChooser(send, "إرسال نسخة مشفرة إلى الجهاز الآخر"), REQUEST_DEVICE_TRANSFER)
+            } catch (error: Exception) {
+                externalActivityPending = false
+                temporaryFile?.delete()
+                Toast.makeText(this, error.message ?: "تعذّر تجهيز المشاركة المشفرة.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun persistNativeBookEpub(uri: Uri) {
+        val bytes = pendingBookEpub ?: return
+        try {
+            contentResolver.openOutputStream(uri, "w")?.use { output -> output.write(bytes); output.flush() }
+                ?: throw IllegalStateException("تعذّر فتح ملف EPUB للكتابة.")
+            val readBack = contentResolver.openInputStream(uri)?.use { input -> readLimited(input, MAX_BOOK_EPUB_BYTES) }
+                ?: throw IllegalStateException("تعذّرت مراجعة EPUB بعد الحفظ.")
+            try { NativeEpubExporter.validate(readBack); require(readBack.contentEquals(bytes)) { "لم تتطابق مراجعة ملف EPUB مع النسخة المنشأة." } }
+            finally { readBack.fill(0) }
+            Toast.makeText(this, "تم حفظ كتاب EPUB والتحقق من بنيته ومطابقة محتواه.", Toast.LENGTH_LONG).show()
+        } catch (error: Exception) { Toast.makeText(this, error.message ?: "تعذّر حفظ كتاب EPUB.", Toast.LENGTH_LONG).show() }
+        finally { bytes.fill(0); pendingBookEpub = null }
+    }
     private fun buildNativeBookPdf(selectedNotes: List<Note>, bookTitle: String): ByteArray {
         require(selectedNotes.isNotEmpty()) { "لا توجد أعمال لإنشاء الكتاب." }
         val totalCharacters = selectedNotes.fold(0L) { total, note ->
@@ -4053,8 +4116,12 @@ class NativeNotebookActivity : FragmentActivity() {
             }
             return
         }
+        if (requestCode == REQUEST_DEVICE_TRANSFER) {
+            externalActivityPending = false
+            return
+        }
         if (requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT || requestCode == REQUEST_BOOK_PDF_EXPORT ||
-            requestCode == REQUEST_ANOUARX_EXPORT || requestCode == REQUEST_ANOUARX_IMPORT
+            requestCode == REQUEST_BOOK_EPUB_EXPORT || requestCode == REQUEST_ANOUARX_EXPORT || requestCode == REQUEST_ANOUARX_IMPORT
         ) {
             externalActivityPending = false
         }
@@ -4062,6 +4129,7 @@ class NativeNotebookActivity : FragmentActivity() {
             if (requestCode == REQUEST_EXPORT) pendingExportJson = null
             if (requestCode == REQUEST_IMPORT) pendingImportJson = null
             if (requestCode == REQUEST_BOOK_PDF_EXPORT) pendingBookPdf = null
+            if (requestCode == REQUEST_BOOK_EPUB_EXPORT) { pendingBookEpub?.fill(0); pendingBookEpub = null }
             if (requestCode == REQUEST_ANOUARX_EXPORT) clearPendingAnouarXTransfer()
             return
         }
@@ -4070,6 +4138,7 @@ class NativeNotebookActivity : FragmentActivity() {
             if (requestCode == REQUEST_EXPORT) pendingExportJson = null
             if (requestCode == REQUEST_IMPORT) pendingImportJson = null
             if (requestCode == REQUEST_BOOK_PDF_EXPORT) pendingBookPdf = null
+            if (requestCode == REQUEST_BOOK_EPUB_EXPORT) { pendingBookEpub?.fill(0); pendingBookEpub = null }
             if (requestCode == REQUEST_ANOUARX_EXPORT) clearPendingAnouarXTransfer()
             return
         }
@@ -4077,6 +4146,7 @@ class NativeNotebookActivity : FragmentActivity() {
             REQUEST_EXPORT -> persistExportFile(uri)
             REQUEST_IMPORT -> handleImportFile(uri)
             REQUEST_BOOK_PDF_EXPORT -> persistNativeBookPdf(uri)
+            REQUEST_BOOK_EPUB_EXPORT -> persistNativeBookEpub(uri)
             REQUEST_ANOUARX_EXPORT -> persistAnouarXArchive(uri)
             REQUEST_ANOUARX_IMPORT -> restoreAnouarXDocument(uri)
         }
@@ -4225,6 +4295,7 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_OPEN_SEARCH_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_SEARCH_AFTER_AUTH"
         const val EXTRA_OPEN_ENCRYPTED_BACKUP_MENU = "com.anwar.mofakira.extra.OPEN_ENCRYPTED_BACKUP_MENU"
         const val EXTRA_OPEN_BOOK_EXPORT_OPTIONS = "com.anwar.mofakira.extra.OPEN_BOOK_EXPORT_OPTIONS"
+        const val EXTRA_OPEN_DEVICE_TRANSFER_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_DEVICE_TRANSFER_AFTER_AUTH"
         private const val REQUEST_WRITING_TOOL_CENTER = 7304
         private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
         private const val PRIMARY_KEY = "notes_primary_v1"
@@ -4265,11 +4336,14 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val REQUEST_EXPORT = 7301
         private const val REQUEST_IMPORT = 7302
         private const val REQUEST_BOOK_PDF_EXPORT = 7303
+        private const val REQUEST_DEVICE_TRANSFER = 7306
+        private const val REQUEST_BOOK_EPUB_EXPORT = 7307
         private const val REQUEST_ANOUARX_EXPORT = 7304
         private const val REQUEST_ANOUARX_IMPORT = 7305
         private const val MAX_BOOK_PDF_CHARACTERS = 600_000L
         private const val MAX_BOOK_PDF_PAGES = 400
         private const val MAX_BOOK_PDF_BYTES = 24 * 1024 * 1024
+        private const val MAX_BOOK_EPUB_BYTES = 32 * 1024 * 1024
         private const val BOOK_PDF_PAGE_WIDTH = 595
         private const val BOOK_PDF_PAGE_HEIGHT = 842
         private const val BOOK_PDF_MARGIN = 46
