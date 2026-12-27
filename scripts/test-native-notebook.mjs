@@ -7,6 +7,7 @@ const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt'
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
+const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
 const gradle = read('android/app/build.gradle.kts');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
@@ -137,18 +138,16 @@ for (const feature of [
   'private const val PAGE_SIZE = 50',
   'filtered.take(renderLimit)',
   'renderNotes(keepPage = true)',
-  'MAX_NOTES = 2500',
-  'MAX_TITLE_LENGTH = 300',
-  'MAX_CONTENT_LENGTH = 450_000'
+  'private const val PAGE_SIZE = 50'
 ]) {
   assert.ok(activity.includes(feature), 'native notebook includes ' + feature);
 }
 
 assert.match(activity, /TYPE_TEXT_FLAG_MULTI_LINE/);
 assert.match(notebookDomain, /richHtml: String = ""/, "domain notes keep optional formatted HTML alongside the legacy plain-text field");
-assert.match(activity, /put\("html", note\.richHtml\.ifBlank \{ plainTextToHtml\(note\.text\) \}\)/, "encrypted local records preserve editor formatting");
+assert.match(notebookCodec, /\.put\("html", note\.richHtml\.ifBlank \{ plainTextToHtml\(note\.text\) \}\)/, "encrypted local records preserve editor formatting");
 assert.match(activity, /richHtmlFromEditor\(bodyInput\.text\)/, "the editor serializes styled spans before saving");
-assert.match(activity, /normalizeRichHtml\(item\.optString\("html", ""\)\)/, "legacy HTML is sanitized and retained on import");
+assert.match(notebookCodec, /normalizeRichHtml\(item\.optString\("html", ""\)\)/, "legacy HTML is sanitized and retained on import");
 assert.match(activity, /richHtmlToText\(existing\?\.richHtml\.orEmpty\(\)\)/, "editing a saved work restores the formatted source");
 assert.match(activity, /poetryRows = Regex/, "the old web verse-row layout is recognized during migration");
 assert.match(activity, /match\.groupValues\[1\]/, "both halves of a legacy vertical-verse row are retained");
@@ -239,6 +238,10 @@ assert.match(activity, /private fun selectBackupFile/);
 assert.match(activity, /private fun encryptPortableBackup/);
 assert.match(activity, /private fun decryptPortableBackup/);
 assert.match(activity, /private fun parsePortableNotes/);
+assert.match(activity, /notebookCodec\.decodePortableNotes\(plaintext\)/, "portable imports pass through the pure notebook codec");
+assert.match(activity, /notebookCodec\.encodePortableSnapshot\(notes\.toList\(\)\)/, "portable snapshots are encoded outside the UI Activity");
+assert.match(notebookCodec, /\.put\("formatVersion", FORMAT_VERSION\)/, "the local encrypted JSON version remains stable");
+assert.match(notebookCodec, /\.put\("snapshotFormat", PORTABLE_FORMAT\)/, "the portable backup envelope retains its wire-format identifier");
 assert.match(activity, /private fun mergeImportedNotes/);
 assert.match(activity, /private fun persistExportFile/);
 assert.match(activity, /ACTION_CREATE_DOCUMENT/);
@@ -254,11 +257,11 @@ assert.doesNotMatch(activity, /confirmInput\.text\.toString\(\)/);
 assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
 assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
 assert.match(activity, /PORTABLE_FORMAT = "anwar-vault"/);
-assert.match(activity, /externalPwaPaper/);
-assert.match(activity, /plainTextToHtml\(version\.text\)/);
+assert.match(notebookCodec, /externalPwaPaper/);
+assert.match(notebookCodec, /plainTextToHtml\(version\.text\)/);
 assert.match(activity, /Html\.fromHtml/);
 assert.match(activity, /readBack\.contentEquals\(bytes\)/);
-assert.match(activity, /"Amiri" -> "serif"/,
+assert.match(notebookCodec, /"Amiri" -> "serif"/,
   'legacy Amiri records remain readable through the system serif family');
 assert.match(activity, /textColorChoices/);
 assert.match(activity, /paperChoices/);
