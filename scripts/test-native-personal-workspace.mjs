@@ -9,6 +9,7 @@ const main = read("android/app/src/main/java/com/anwar/mofakira/MainActivity.kt"
 const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt");
 const page = read("android/app/src/main/java/com/anwar/mofakira/NativePersonalWorkspaceActivity.kt");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const notebookCodec = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt");
 const search = read("android/app/src/main/java/com/anwar/mofakira/NativeKnowledgeSearch.kt");
 const keyboard = read("android/app/src/main/java/com/anwar/mofakira/AnwarInAppKeyboard.kt");
 const workflow = read(".github/workflows/android-validation.yml");
@@ -81,14 +82,14 @@ assert.match(notebook, /NativeKnowledgeSearch\.matches\(/,
   "the notebook must use the local knowledge search implementation");
 assert.match(notebook, /searchQuery = ""[\s\S]{0,180}searchField\.text\?\.clear\(\)/,
   "search query and visible input must be cleared at the lock boundary");
-assert.match(notebook, /parseStoredTags\(item\.optJSONArray\("tags"\)\)/,
+assert.match(notebookCodec, /private fun decodeTags\(array: JSONArray\?\): List<String> \{[\s\S]*?if \(array == null\) return emptyList\(\)/,
   "legacy records without tags must remain readable");
-assert.match(notebook, /parseStoredLinks\(item\.optJSONArray\("links"\)\)/,
+assert.match(notebookCodec, /private fun decodeLinks\(array: JSONArray\?\): List<NoteId> \{[\s\S]*?if \(array == null\) return emptyList\(\)/,
   "legacy records without links must remain readable");
-assert.match(notebook, /\.put\("tags", JSONArray\(note\.tags\)\)/);
-assert.match(notebook, /\.put\("links", JSONArray\(note\.links\.map \{ it\.value \}\)\)/, "typed NoteId values are converted to strings only at the JSON persistence boundary");
-assert.match(notebook, /\.put\("tags", JSONArray\(version\.tags\)\)/);
-assert.match(notebook, /\.put\("links", JSONArray\(version\.links\.map \{ it\.value \}\)\)/, "typed history relations preserve the existing string-array archive shape");
+assert.match(notebookCodec, /\.put\("tags", JSONArray\(note\.tags\)\)/);
+assert.match(notebookCodec, /\.put\("links", JSONArray\(note\.links\.map \{ it\.value \}\)\)/, "typed NoteId values are converted to strings only at the JSON persistence boundary");
+assert.match(notebookCodec, /\.put\("tags", JSONArray\(version\.tags\)\)/);
+assert.match(notebookCodec, /\.put\("links", JSONArray\(version\.links\.map \{ it\.value \}\)\)/, "typed history relations preserve the existing string-array archive shape");
 const notebookDomain = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt");
 assert.match(notebookDomain, /@JvmInline[\s\S]*?value class NoteId/);
 assert.match(notebookDomain, /data class NativeNotebookNote[\s\S]*?val id: NoteId/);
@@ -96,9 +97,9 @@ assert.match(notebookDomain, /data class NativeNotebookHistoryVersion/);
 assert.match(notebookDomain, /val links: List<NoteId>/);
 assert.doesNotMatch(notebook, /private data class (?:Note|HistoryVersion)\(/,
   "the Activity must not own the notebook domain models");
-assert.match(notebook, /\.put\("id", note\.id\.value\)/);
-assert.match(notebook, /private fun parseStoredTags\(/);
-assert.match(notebook, /private fun parseStoredLinks\(/);
+assert.match(notebookCodec, /\.put\("id", note\.id\.value\)/);
+assert.match(notebookCodec, /private fun decodeTags\(/);
+assert.match(notebookCodec, /private fun decodeLinks\(/);
 assert.match(notebook, /private fun showRelatedNotes\(/);
 assert.match(notebook, /private fun showLinkedNotes\(/);
 assert.match(notebook, /suggestedRelatedIds\(/);
