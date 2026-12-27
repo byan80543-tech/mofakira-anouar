@@ -75,6 +75,10 @@ assert.match(writingRepository, /Channel<NativeWritingEffect>/, "one-time result
 assert.match(writingRepository, /NativeWritingStore\.restore\(appContext, draft\)/, "the repository delegates restoration to the verified encrypted store");
 assert.match(writingRepository, /operationMutex\.withLock/, "draft reads, writes and restores are serialized");
 assert.match(activity, /repeatOnLifecycle\(Lifecycle\.State\.STARTED\)/, "the editor collects state only while its Activity is started");
+assert.match(activity, /writingViewModel\.nextRevision\(\)/, "editor revisions come from the lifecycle-retained ViewModel");
+assert.match(activity, /writingViewModel\.hasUnsavedChangesSince\(savedRevision\)/, "save acknowledgements compare against the ViewModel monotonic revision");
+assert.match(writingRepository, /private var revisionCounter = 0L/, "the revision counter survives Activity recreation within the ViewModel");
+assert.match(writingRepository, /fun hasUnsavedChangesSince\(savedRevision: Long\)/, "revision order is checked centrally, not against an Activity-local counter");
 assert.match(activity, /items\.chunked\(3\)/, "tool tiles render as real three-column grids");
 assert.match(activity, /شبكات أدوات أنوار/);
 assert.doesNotMatch(activity, /Spinner\(this\)|ArrayAdapter\(/);
