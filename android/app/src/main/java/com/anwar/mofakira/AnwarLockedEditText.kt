@@ -68,6 +68,8 @@ internal class AnwarSystemEditText(context: Context) : EditText(context) {
         isCursorVisible = true
     }
 
+    override fun onCheckIsTextEditor(): Boolean = true
+
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
         val connection = super.onCreateInputConnection(outAttrs)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
