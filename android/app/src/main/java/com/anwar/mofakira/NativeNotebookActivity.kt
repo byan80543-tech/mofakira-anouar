@@ -436,7 +436,7 @@ class NativeNotebookActivity : FragmentActivity() {
         storageNotice.visibility = View.GONE
         rootContent.addView(storageNotice, marginBottom(9))
 
-        searchField = AnwarLockedEditText(this).apply {
+        searchField = AnwarSystemEditText(this).apply {
             hint = "ابحث في العناوين والمحتوى والوسوم والروابط…"
             textSize = 14f
             setTextColor(AnwarAndroidPalette.OnSurface)
@@ -1930,7 +1930,7 @@ class NativeNotebookActivity : FragmentActivity() {
         var selectedPaper = existing?.paper ?: "plain"
 
         // The title is part of the page itself, not a separate boxed form field.
-        val titleInput = AnwarLockedEditText(this).apply {
+        val titleInput = AnwarSystemEditText(this).apply {
             setText(existing?.title.orEmpty())
             hint = "عنوان العمل (اختياري)"
             textSize = 27f
@@ -1949,7 +1949,7 @@ class NativeNotebookActivity : FragmentActivity() {
             contentDescription = "عنوان العمل داخل صفحة الكتابة"
         }
 
-        val tagsInput = AnwarLockedEditText(this).apply {
+        val tagsInput = AnwarSystemEditText(this).apply {
             setText(existing?.tags.orEmpty().joinToString("، "))
             hint = "وسوم العمل (اختيارية، افصل بينها بفواصل)"
             textSize = 13f
@@ -1971,7 +1971,7 @@ class NativeNotebookActivity : FragmentActivity() {
         } else {
             richHtmlToText(existing?.richHtml.orEmpty())
         }
-        val bodyInput = AnwarLockedEditText(this).apply {
+        val bodyInput = AnwarSystemEditText(this).apply {
             setText(initialContent)
             hint = "ابدأ الكتابة هنا…"
             textSize = selectedTextSize.toFloat()
@@ -3091,7 +3091,7 @@ class NativeNotebookActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(8), dp(18), dp(4))
         }
-        val passwordInput = AnwarLockedEditText(this).apply {
+        val passwordInput = AnwarSystemEditText(this).apply {
             hint = if (confirm) "عبارة مرور من 12 محرفًا على الأقل" else "عبارة مرور النسخة الاحتياطية"
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -3102,7 +3102,7 @@ class NativeNotebookActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         fields.addView(passwordInput)
-        val confirmInput = if (confirm) AnwarLockedEditText(this).apply {
+        val confirmInput = if (confirm) AnwarSystemEditText(this).apply {
             hint = "أعد كتابة عبارة المرور"
             textSize = 14f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
