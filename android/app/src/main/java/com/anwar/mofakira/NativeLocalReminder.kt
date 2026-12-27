@@ -22,6 +22,7 @@ import androidx.work.WorkerParameters
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
@@ -45,7 +46,7 @@ internal object NativeLocalReminderStore {
     private const val KEY_ALIAS = "anwar_local_reminder_keystore_aes_gcm_v1"
     fun save(context: Context, rule: NativeDailyReminderRule) {
         require(rule.hour in 0..23 && rule.minute in 0..59)
-        val plain = ("%02d:%02d".format(rule.hour, rule.minute)).toByteArray(StandardCharsets.UTF_8)
+        val plain = ("%02d:%02d".format(Locale.ROOT, rule.hour, rule.minute)).toByteArray(StandardCharsets.UTF_8)
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding"); cipher.init(Cipher.ENCRYPT_MODE, key()); val encrypted = cipher.doFinal(plain); val stored = cipher.iv + encrypted
             val encoded = android.util.Base64.encodeToString(stored, android.util.Base64.NO_WRAP)
