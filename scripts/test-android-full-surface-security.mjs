@@ -112,7 +112,8 @@ assert.match(receiver, /goAsync\(\)/);
 assert.match(receiver, /pending\.finish\(\)/);
 assert.match(receiver, /AnwarPrayerAlarmReceiver/);
 assert.match(playback, /AnwarAdhanEventMarker/);
-assert.match(playback, /prepared\.start\(\)[\s\S]*?Thread\(/);
+assert.match(playback, /active\.start\(\)[\s\S]*?if \(!playbackStartedOnce\)[\s\S]*?Thread\(/,
+  "the completion marker must be committed once, after focus-gated playback actually starts");
 assert.doesNotMatch(scheduler, /AlarmClock scheduled: \$\{eventId\} at \$\{selectedTime\}/);
 assert.doesNotMatch(playback, /Preparing local adhan audio for \$prayerName/);
 assert.match(receiver, /PRAYER_SETTINGS_REJECTED/);
@@ -121,7 +122,7 @@ assert.match(deliveryPolicy, /eventDate == today && eventDate == scheduledDay/);
 assert.match(deliveryPolicy, /lastFired == eventId/);
 assert.match(deliveryPolicy, /EARLY_TOLERANCE_MS/);
 assert.match(playback, /VoiceCache\.cachedFile\(this, config\.voiceKey\)/);
-assert.match(playback, /prepared\.start\(\)/);
+assert.match(playback, /active\.start\(\)/);
 assert.match(playback, /PrayerSettings\.setLastFired\(appContext, eventId\)/);
 assert.doesNotMatch(playback, /https?:\/\/|HttpURLConnection|URL\(/);
 assert.match(boot, /PrayerSettings\.read\(context\)/);
