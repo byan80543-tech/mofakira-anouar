@@ -213,7 +213,7 @@ assert.match(notebook, /val compactDock = LinearLayout\(this\)/);
 assert.match(notebook, /HorizontalScrollView\(this\)/);
 assert.match(notebook, /WindowInsetsCompat\.Type\.ime\(\)/);
 assert.match(notebook, /ViewCompat\.setOnApplyWindowInsetsListener\(editorRoot\)/);
-assert.match(notebook, /insets\.getInsets\(imeType\)\.bottom > 0/);
+assert.match(notebook, /imeInsets\.bottom > 0/);
 assert.match(notebook, /addOnGlobalLayoutListener/);
 assert.match(notebook, /getWindowVisibleDisplayFrame\(visibleFrame\)/);
 assert.match(notebook, /obscuredHeight > fallbackThreshold/);
