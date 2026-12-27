@@ -7,6 +7,7 @@ const gate = read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateAct
 const home = read("android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
 const notebook = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const notebookRepository = read("android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt");
 const encryptedStore = read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt");
 const writing = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 
@@ -66,9 +67,10 @@ assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE")
 assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));
 
 assert.match(notebook, /ensureAuthBoundKeystoreKey\(\)/);
+assert.match(notebookRepository, /private fun ensureAuthBoundKeystoreKeyInternal\(\)/);
 assert.match(notebook, /BiometricManager\.Authenticators\.DEVICE_CREDENTIAL/);
-assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
-assert.match(notebook, /setUserAuthenticationParameters\(/);
+assert.match(notebookRepository, /setUserAuthenticationRequired\(true\)/);
+assert.match(notebookRepository, /setUserAuthenticationParameters\(/);
 assert.match(notebook, /openAfterDeviceAuthentication\(\)/);
 assert.match(notebook, /REQUEST_DEVICE_UNLOCK/);
 assert.match(notebook, /notes\.clear\(\)/,
