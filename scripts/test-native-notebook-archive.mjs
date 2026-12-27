@@ -11,6 +11,7 @@ assert.ok(pwaVault, 'the existing PWA vault crypto API is available');
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
+const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const codec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
 const domain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const test = read('scripts/test-native-notebook.mjs');
@@ -199,8 +200,11 @@ assert.match(codec, /richHtml = normalizeRichHtml\(item\.optString\("html", ""\)
 assert.match(codec, /PORTABLE_FORMAT = "anwar-vault"/);
 assert.match(activity, /MAX_PORTABLE_FILE_BYTES = 12 \* 1024 \* 1024/);
 assert.match(codec, /history = decodeHistory\(item\.optJSONArray\("history"\)\)/);
-assert.match(activity, /if \(!saveEncryptedState\(\)\) \{[\s\S]*?notes\.clear\(\)[\s\S]*?notes\.addAll\(previous\)/,
+assert.match(activity, /saveEncryptedStateAsync \{ saved ->[\s\S]*?if \(!saved\) \{[\s\S]*?notes\.clear\(\)[\s\S]*?notes\.addAll\(previous\)/,
   'an unsuccessful imported write restores the previous in-memory notes');
+assert.match(activity, /notebookViewModel\.save\(/, "archive save delegates through the lifecycle ViewModel");
+assert.match(notebookViewModel, /withContext\(ioDispatcher\)/, "archive encryption and read-back verification run on Dispatchers.IO");
+assert.match(notebookViewModel, /operationMutex\.withLock/, "archive saves cannot overlap other notebook key or storage operations");
 assert.match(activity, /setPositiveButton\("استبدال"\)/,
   'replacing existing records requires explicit confirmation');
 assert.match(test, /persistent font\/size\/color\/paper formatting/);
