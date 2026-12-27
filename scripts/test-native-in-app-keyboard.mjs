@@ -43,61 +43,61 @@ const [clipboardGuard, clipboardGuardTest, backupRules, extractionRules, private
 
 // The memo editor delegates composition, paste, selection and cursor behavior to Android.
 assert.match(keyboard, /class AnwarInAppKeyboard/);
-assert.match(keyboard, /InputMethodManager\\.SHOW_IMPLICIT/);
-assert.match(keyboard, /field\\.showSoftInputOnFocus = true/);
-assert.match(keyboard, /fun attach\\(vararg fields: EditText\\)/);
-assert.match(keyboard, /fun attachManually\\(vararg fields: EditText\\)/);
-assert.match(keyboard, /fun attachCompact\\(/);
-assert.match(keyboard, /fun attachCompactManually\\(/);
-assert.match(keyboard, /fun showFor\\(field: EditText\\)/);
-assert.match(keyboard, /fun toggleFor\\(field: EditText\\)/);
+assert.match(keyboard, /InputMethodManager\.SHOW_IMPLICIT/);
+assert.match(keyboard, /field\.showSoftInputOnFocus = true/);
+assert.match(keyboard, /fun attach\(vararg fields: EditText\)/);
+assert.match(keyboard, /fun attachManually\(vararg fields: EditText\)/);
+assert.match(keyboard, /fun attachCompact\(/);
+assert.match(keyboard, /fun attachCompactManually\(/);
+assert.match(keyboard, /fun showFor\(field: EditText\)/);
+assert.match(keyboard, /fun toggleFor\(field: EditText\)/);
 assert.doesNotMatch(keyboard, /PopupWindow|AnwarKeyboardKeyView|panelSeal|TextWatcher|editHistories|ClipboardManager/);
-assert.match(field, /override fun onCheckIsTextEditor\\(\\): Boolean = true/);
-assert.match(field, /super\\.onCreateInputConnection\\(outAttrs\\)/);
+assert.match(field, /override fun onCheckIsTextEditor\(\): Boolean = true/);
+assert.match(field, /super\.onCreateInputConnection\(outAttrs\)/);
 assert.match(field, /IME_FLAG_NO_PERSONALIZED_LEARNING/);
 assert.match(field, /SOFT_INPUT_ADJUST_RESIZE/);
 assert.doesNotMatch(field, /showSoftInputOnFocus = false|SOFT_INPUT_STATE_ALWAYS_HIDDEN|hideSoftInputFromWindow/);
 assert.match(defense, /EXPECTED_LAYOUT_SHA256/);
 assert.match(defense, /EXPECTED_RELEASE_CERTIFICATE_SHA256/);
-assert.match(defense, /PackageManager\\.GET_SIGNING_CERTIFICATES/);
+assert.match(defense, /PackageManager\.GET_SIGNING_CERTIFICATES/);
 assert.match(defense, /apkContentsSigners/);
-assert.match(defense, /BuildConfig\\.DEBUG/);
-assert.match(defense, /MessageDigest\\.getInstance\\("SHA-256"\\)/);
-assert.match(defense, /isLayoutIntact\\(\\)/);
-assert.match(defense, /isTrustedField\\(/);
+assert.match(defense, /BuildConfig\.DEBUG/);
+assert.match(defense, /MessageDigest\.getInstance\("SHA-256"\)/);
+assert.match(defense, /isLayoutIntact\(\)/);
+assert.match(defense, /isTrustedField\(/);
 assert.match(defense, /FLAG_SECURE/);
 assert.match(defense, /filterTouchesWhenObscured/);
-assert.match(defense, /NativeObscuredTouchPolicy\\.isObscured/);
-assert.match(defense, /verifyKeyAction\\(/);
-assert.match(defense, /verifyPanelIntegrity\\(/);
-assert.match(defense, /verifyPanelStructure\\(/);
-assert.match(defense, /hasDefensiveKeyProperties\\(/);
-assert.match(defense, /describeTree\\(/);
-assert.match(defense, /AccessibilityNodeInfo\\.ACTION_SET_TEXT/);
-assert.match(defense, /AccessibilityNodeInfo\\.ACTION_PASTE/);
-assert.doesNotMatch(defense, /InputMethodService|WebView|https?:\\/\\/|OkHttp|Retrofit|HttpURLConnection|INTERNET|Log\\.d\\(/);
+assert.match(defense, /NativeObscuredTouchPolicy\.isObscured/);
+assert.match(defense, /verifyKeyAction\(/);
+assert.match(defense, /verifyPanelIntegrity\(/);
+assert.match(defense, /verifyPanelStructure\(/);
+assert.match(defense, /hasDefensiveKeyProperties\(/);
+assert.match(defense, /describeTree\(/);
+assert.match(defense, /AccessibilityNodeInfo\.ACTION_SET_TEXT/);
+assert.match(defense, /AccessibilityNodeInfo\.ACTION_PASTE/);
+assert.doesNotMatch(defense, /InputMethodService|WebView|https?:\/\/|OkHttp|Retrofit|HttpURLConnection|INTERNET|Log\.d\(/);
 assert.match(defenseUnitTest, /shippedKeyboardLayoutMatchesItsPinnedIntegrityFingerprint/);
 assert.match(defenseInstrumentedTest, /trustedNativeEditorAcceptsSystemImeAndRequestsNoPersonalizedLearning/);
 assert.match(smartToolsInstrumentedTest, /systemImeReceivesRealArabicEditorConnection/);
 assert.match(caretInstrumentedTest, /systemImeConnectionSupportsArabicCompositionAndNoPersonalizedLearningFlag/);
 assert.match(keyboard, /AnwarKeyboardLayout/);
-assert.match(keyboard, /arabicHamzaLetters = listOf\\("أ", "إ", "آ"\\)/);
+assert.match(keyboard, /arabicHamzaLetters = listOf\("أ", "إ", "آ"\)/);
 assert.match(keyboard, /arabicNumberRow/);
 assert.match(keyboard, /latinNumberRow/);
 assert.match(keyboard, /punctuationRow/);
-assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\\/\\/|OkHttp|Retrofit|HttpURLConnection|INTERNET/);
+assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\/\/|OkHttp|Retrofit|HttpURLConnection|INTERNET/);
 
 // Native fields expose the standard Android editor contract and IME connection.
-assert.match(lockedField, /class AnwarLockedEditText\\(context: Context\\) : EditText\\(context\\)/);
+assert.match(lockedField, /class AnwarLockedEditText\(context: Context\) : EditText\(context\)/);
 assert.match(lockedField, /showSoftInputOnFocus = true/);
-assert.match(lockedField, /onCheckIsTextEditor\\(\\): Boolean = true/);
-assert.match(lockedField, /super\\.onCreateInputConnection\\(outAttrs\\)/);
+assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = true/);
+assert.match(lockedField, /super\.onCreateInputConnection\(outAttrs\)/);
 assert.match(lockedField, /IME_FLAG_NO_PERSONALIZED_LEARNING/);
 assert.match(lockedField, /SOFT_INPUT_ADJUST_RESIZE/);
-assert.doesNotMatch(lockedField, /onCreateInputConnection\\(outAttrs: EditorInfo\\): InputConnection\\? = null/);
+assert.doesNotMatch(lockedField, /onCreateInputConnection\(outAttrs: EditorInfo\): InputConnection\? = null/);
 assert.doesNotMatch(lockedField, /dispatchKeyEvent|onTextContextMenuItem|onDragEvent|performAccessibilityAction/);
-assert.match(securityApp, /AnwarKeyboardInputShield\\.install\\(activity\\)/);
-assert.match(standaloneSecurityApp, /AnwarKeyboardInputShield\\.install\\(activity\\)/);
+assert.match(securityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
+assert.match(standaloneSecurityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
 
 // Every EditText created by these native screens must use the locked subclass.
 const nativeScreens = [writer, notebook, adhkar, tasbih, anouarx];
@@ -140,10 +140,10 @@ assert.match(anouarx, /inAppKeyboard\.attach\(password\)/);
 assert.match(anouarx, /inAppKeyboard\.attach\(input\)/);
 
 // The launcher search also uses the Android system keyboard.
-assert.match(home, /BasicTextField\\(/);
+assert.match(home, /BasicTextField\(/);
 assert.doesNotMatch(home, /readOnly = true|HomeKeyboardKey|keyboardVisible/);
-assert.match(home, /ImeAction\\.Search/);
-assert.doesNotMatch(home, /LocalClipboardManager\\.current/);
+assert.match(home, /ImeAction\.Search/);
+assert.doesNotMatch(home, /LocalClipboardManager\.current/);
 
 assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
@@ -156,4 +156,4 @@ const versionName = gradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
 assert.match(versionName, /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/,
   "the Golden Android versionName must remain a readable semantic version");
 
-console.log("PASS: Golden Android rejects external IME and hardware keyboard text across native screens while retaining the local Anwar keyboard.");
+console.log("PASS: Golden Android delegates memo text entry to Android's system IME and retains encrypted local storage, clipboard safeguards and standalone AnouarX isolation.");
