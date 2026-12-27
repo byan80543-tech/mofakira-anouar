@@ -3296,7 +3296,10 @@ class NativeNotebookActivity : FragmentActivity() {
         notebookCodec.decodePortableNotes(plaintext)
 
     private fun mergeImportedNotes(imported: List<NativeNotebookNote>, replaceExisting: Boolean) {
-        if (!storageAvailable) return
+        if (!storageAvailable || notebookWriteInProgress) {
+            Toast.makeText(this, "انتظر اكتمال الحفظ الحالي قبل استيراد أعمال أخرى.", Toast.LENGTH_SHORT).show()
+            return
+        }
         val previous = notes.toList()
         val next = if (replaceExisting) {
             imported
@@ -3329,19 +3332,21 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         notes.clear()
         notes.addAll(next)
-        if (!saveEncryptedState()) {
-            notes.clear()
-            notes.addAll(previous)
-            Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
-            return
+        saveEncryptedStateAsync { saved ->
+            if (!saved) {
+                notes.clear()
+                notes.addAll(previous)
+                Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                return@saveEncryptedStateAsync
+            }
+            renderNotes()
+            Toast.makeText(
+                this,
+                if (replaceExisting) "تم استبدال الأعمال بعد التحقق من النسخة وحفظها محليًا."
+                else "تم دمج الأعمال المستوردة مع الأعمال الحالية.",
+                Toast.LENGTH_LONG
+            ).show()
         }
-        renderNotes()
-        Toast.makeText(
-            this,
-            if (replaceExisting) "تم استبدال الأعمال بعد التحقق من النسخة وحفظها محليًا."
-            else "تم دمج الأعمال المستوردة مع الأعمال الحالية.",
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     private fun chooseImportMode(imported: List<NativeNotebookNote>) {
