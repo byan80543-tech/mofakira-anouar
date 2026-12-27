@@ -1,0 +1,458 @@
+package com.anwar.mofakira
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+class NativePersonalWorkspaceActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val page = intent.getStringExtra(EXTRA_PAGE) ?: PAGE_KNOWLEDGE
+        window.statusBarColor = AnwarAndroidPalette.PrimaryDark
+        window.navigationBarColor = AnwarAndroidPalette.Background
+        window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
+        setContent {
+            AnwarNativeTheme {
+                NativePersonalWorkspaceScreen(
+                    page = page,
+                    onBack = { finish() },
+                    onPrimaryAction = { openNotebookFor(page) }
+                )
+            }
+        }
+    }
+
+    private fun openNotebookFor(page: String) {
+        val destination = Intent(this, NativeNotebookActivity::class.java)
+        when (page) {
+            PAGE_KNOWLEDGE -> destination.putExtra(
+                NativeNotebookActivity.EXTRA_OPEN_SEARCH_AFTER_AUTH, true
+            )
+            PAGE_BACKUP, PAGE_PUBLISHING -> destination.putExtra(
+                NativeNotebookActivity.EXTRA_OPEN_ARCHIVE_MENU, true
+            )
+            else -> return
+        }
+        startActivity(destination)
+        finish()
+    }
+
+    companion object {
+        const val EXTRA_PAGE = "com.anwar.mofakira.extra.PERSONAL_WORKSPACE_PAGE"
+        const val PAGE_KNOWLEDGE = "knowledge"
+        const val PAGE_BACKUP = "backup"
+        const val PAGE_SYNC = "sync"
+        const val PAGE_AUTOMATION = "automation"
+        const val PAGE_PUBLISHING = "publishing"
+    }
+}
+
+private data class PersonalWorkspaceSection(
+    val title: String,
+    val detail: String
+)
+
+private data class PersonalWorkspaceCopy(
+    val title: String,
+    val subtitle: String,
+    val status: String,
+    val actionLabel: String?,
+    val sections: List<PersonalWorkspaceSection>,
+    val implementationNote: String
+)
+
+private fun workspaceCopy(page: String): PersonalWorkspaceCopy = when (page) {
+    NativePersonalWorkspaceActivity.PAGE_BACKUP -> PersonalWorkspaceCopy(
+        title = "الحماية والنسخ المشفر",
+        subtitle = "إدارة النسخ الاحتياطية واستعادة الأعمال مع الحفاظ على الأصل.",
+        status = "متاح الآن",
+        actionLabel = "إدارة النسخ المشفرة",
+        sections = listOf(
+            PersonalWorkspaceSection(
+                "نسخة إنقاذ مشفرة",
+                "تُنشأ على الجهاز بعبارة مرور مستقلة، ثم تُفك وتُراجع بصماتها قبل استيراد أي عمل."
+            ),
+            PersonalWorkspaceSection(
+                "حماية قبل الاستبدال",
+                "يحفظ التطبيق النسخة المشفرة السابقة ويتحقق منها قبل تثبيت التغيير الجديد."
+            ),
+            PersonalWorkspaceSection(
+                "استعادة آمنة",
+                "يمكن دمج الأعمال أو استبدالها بعد التحقق، مع إبقاء النسخة الأصلية عند إلغاء العملية."
+            )
+        ),
+        implementationNote = "هذه الصفحة تفتح مسار النسخ والاستعادة الموجود داخل الخزنة الأصلية بعد تحقق قفل Android."
+    )
+    NativePersonalWorkspaceActivity.PAGE_SYNC -> PersonalWorkspaceCopy(
+        title = "المزامنة المباشرة بين الأجهزة",
+        subtitle = "نقل مشفر اختياري بين أجهزتك دون حساب أو خادم وسيط.",
+        status = "مرحلة هندسية — غير مفعّل",
+        actionLabel = null,
+        sections = listOf(
+            PersonalWorkspaceSection(
+                "اتصال محلي بموافقتك",
+                "يبدأ الاقتران يدوياً فقط عبر شبكة محلية أو Bluetooth، ولا يعمل في الخلفية ولا يفتح منفذاً تلقائياً."
+            ),
+            PersonalWorkspaceSection(
+                "تشفير طرفي قبل النقل",
+                "تُشفّر الحزمة قبل إرسالها، مع مصادقة متبادلة ومفاتيح جلسة مؤقتة ومقاومة لإعادة الإرسال."
+            ),
+            PersonalWorkspaceSection(
+                "مراجعة التعارضات",
+                "لا يُستبدل عمل موجود بصمت؛ تُعرض الفروق ويختار المستخدم الدمج أو الاحتفاظ بكل نسخة."
+            ),
+            PersonalWorkspaceSection(
+                "استقلال تام",
+                "لا تسجيل دخول، ولا سحابة، ولا خادم ترحيل، ولا إرسال تلقائي للبيانات."
+            )
+        ),
+        implementationNote = "لا توجد مزامنة أو اتصالات جهاز-إلى-جهاز فعّالة في هذا الإصدار. لن يبدأ أي اتصال قبل اكتمال بروتوكول الاقتران والتشفير واختبارات الاستعادة."
+    )
+    NativePersonalWorkspaceActivity.PAGE_AUTOMATION -> PersonalWorkspaceCopy(
+        title = "الأتمتة والمهام المحلية",
+        subtitle = "قواعد واضحة وحتمية تنفّذها المنظومة على الجهاز دون ذكاء اصطناعي.",
+        status = "مرحلة هندسية — غير مفعّل",
+        actionLabel = null,
+        sections = listOf(
+            PersonalWorkspaceSection(
+                "متى؟",
+                "مواعيد وتكرارات يحددها المستخدم مع احترام المنطقة الزمنية وتغيّر الساعة."
+            ),
+            PersonalWorkspaceSection(
+                "ما الشرط؟",
+                "قواعد صريحة مثل وجود وسم محدد أو حلول موعد أو بقاء مهمة دون إنجاز."
+            ),
+            PersonalWorkspaceSection(
+                "ما الإجراء؟",
+                "تذكير محلي أو إنشاء قائمة مراجعة أو فتح نموذج جاهز؛ لا تنفيذ خفي ولا أوامر نظام عامة."
+            ),
+            PersonalWorkspaceSection(
+                "حماية الحالة",
+                "تُخزّن القواعد محلياً بصورة مشفرة، وتُختبر حالات الإلغاء وإعادة التشغيل وتكرار التنبيه."
+            )
+        ),
+        implementationNote = "لم تُنشأ بعد مهام أو تنبيهات تلقائية. لن تظهر كميزة جاهزة قبل إضافة التخزين المشفر واختبار جدولة Android وإذن الإشعارات."
+    )
+    NativePersonalWorkspaceActivity.PAGE_PUBLISHING -> PersonalWorkspaceCopy(
+        title = "التصدير والنشر",
+        subtitle = "حوّل الأعمال إلى مخرجات قابلة للطباعة أو النقل مع فصلها عن نسخة الإنقاذ المشفرة.",
+        status = "متاح جزئياً",
+        actionLabel = "فتح أدوات الكتب والتصدير",
+        sections = listOf(
+            PersonalWorkspaceSection(
+                "كتاب PDF",
+                "إنشاء كتاب من الأعمال المحفوظة مع إعدادات الصفحات والهوامش والطباعة."
+            ),
+            PersonalWorkspaceSection(
+                "نسخة مشفرة محمولة",
+                "تصدير واستيراد الأرشيف المحمي للتحويل بين الأجهزة مع التحقق من سلامته."
+            ),
+            PersonalWorkspaceSection(
+                "EPUB وصيغ إضافية",
+                "ضمن خطة الإكمال: كتاب إلكتروني منظم بفهرس وبيانات وصفية ودعم صحيح للعربية واتجاه RTL."
+            ),
+            PersonalWorkspaceSection(
+                "مشاركة واعية",
+                "تظل ملفات النشر المقروءة منفصلة عن الأرشيف المشفر، ويظهر تنبيه واضح قبل إخراج محتوى خاص."
+            )
+        ),
+        implementationNote = "المتاح الآن هو مسار PDF والأرشيف المشفر من قائمة الأرشيف. تصدير EPUB والصيغ الإضافية لم يُفعّل بعد."
+    )
+    else -> PersonalWorkspaceCopy(
+        title = "العقل الثاني",
+        subtitle = "ابحث في أعمالك واربط الأفكار والوسوم داخل الخزنة المحلية.",
+        status = "متاح الآن",
+        actionLabel = "فتح العقل الثاني والبحث",
+        sections = listOf(
+            PersonalWorkspaceSection(
+                "بحث محلي شامل",
+                "يبحث في العنوان والنص والوسوم وعناوين الأعمال المرتبطة، ويدعم تطبيع أشكال الألف والتشكيل العربي."
+            ),
+            PersonalWorkspaceSection(
+                "وسوم لكل عمل",
+                "أضف حتى 12 وسمًا؛ تُحفظ مع العمل داخل السجل المشفر وتُستخدم مباشرة في البحث."
+            ),
+            PersonalWorkspaceSection(
+                "روابط بين الأعمال",
+                "اربط عملاً بأعمال أخرى وافتح الروابط المتبادلة يدوياً، مع إزالة الروابط اليتيمة عند حذف العمل."
+            ),
+            PersonalWorkspaceSection(
+                "لا فهرس مكشوف",
+                "لا يُنشأ ملف بحث نصي منفصل؛ البحث يجري على الأعمال بعد فتح الخزنة ويُمسح الاستعلام عند القفل."
+            )
+        ),
+        implementationNote = "يفتح هذا القسم سجل الكتابة المحمي. البحث والوسوم والروابط تعمل على البيانات المحلية بعد تحقق Android."
+    )
+}
+
+@Composable
+private fun NativePersonalWorkspaceScreen(
+    page: String,
+    onBack: () -> Unit,
+    onPrimaryAction: () -> Unit
+) {
+    val copy = workspaceCopy(page)
+    val primary = Color(AnwarAndroidPalette.Primary)
+    val surface = Color(AnwarAndroidPalette.Surface)
+    val background = Color(AnwarAndroidPalette.Background)
+    val text = Color(AnwarAndroidPalette.OnSurface)
+    val muted = Color(AnwarAndroidPalette.Muted)
+    val outline = Color(AnwarAndroidPalette.Outline)
+    var detailsOpen by rememberSaveable { mutableStateOf(false) }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 17.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onBack),
+                    color = primary
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("رجوع", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("مساحة أنوار الشخصية", color = text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = surface,
+                shape = RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, outline)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        WorkspaceIcon(page, primary, Modifier.size(42.dp))
+                        Spacer(Modifier.size(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(copy.title, color = text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text(copy.subtitle, color = muted, fontSize = 13.sp, lineHeight = 19.sp)
+                        }
+                    }
+                    StatusLabel(copy.status, primary, text)
+                }
+            }
+
+            copy.sections.forEachIndexed { index, section ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = surface,
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, outline)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(15.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(AnwarAndroidPalette.PrimaryContainer)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text((index + 1).toString(), color = primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(section.title, color = text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(section.detail, color = muted, fontSize = 13.sp, lineHeight = 19.sp)
+                        }
+                    }
+                }
+            }
+
+            Text(
+                copy.implementationNote,
+                color = muted,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+
+            if (copy.actionLabel != null) {
+                Button(
+                    onClick = onPrimaryAction,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = primary)
+                ) {
+                    Text(copy.actionLabel, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                Button(
+                    onClick = { detailsOpen = true },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = primary)
+                ) {
+                    Text("عرض ضوابط التنفيذ والاختبار", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (detailsOpen) {
+        AlertDialog(
+            onDismissRequest = { detailsOpen = false },
+            title = { Text(copy.title, fontWeight = FontWeight.Bold) },
+            text = { Text(copy.implementationNote, textAlign = TextAlign.Start, lineHeight = 21.sp) },
+            confirmButton = {
+                TextButton(onClick = { detailsOpen = false }) { Text("إغلاق") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun StatusLabel(status: String, primary: Color, text: Color) {
+    Surface(
+        color = Color(AnwarAndroidPalette.PrimaryContainer),
+        shape = RoundedCornerShape(50)
+    ) {
+        Text(
+            status,
+            color = primary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun WorkspaceIcon(page: String, tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val stroke = Stroke(width = 1.8f)
+        val w = size.width
+        val h = size.height
+        when (page) {
+            NativePersonalWorkspaceActivity.PAGE_BACKUP -> {
+                val shield = Path().apply {
+                    moveTo(w * .5f, h * .08f)
+                    lineTo(w * .86f, h * .22f)
+                    lineTo(w * .82f, h * .58f)
+                    cubicTo(w * .78f, h * .78f, w * .63f, h * .9f, w * .5f, h * .95f)
+                    cubicTo(w * .37f, h * .9f, w * .22f, h * .78f, w * .18f, h * .58f)
+                    lineTo(w * .14f, h * .22f)
+                    close()
+                }
+                drawPath(shield, tint, style = stroke)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .32f, h * .52f), androidx.compose.ui.geometry.Offset(w * .45f, h * .65f), 2f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .45f, h * .65f), androidx.compose.ui.geometry.Offset(w * .7f, h * .37f), 2f)
+            }
+            NativePersonalWorkspaceActivity.PAGE_SYNC -> {
+                drawArc(tint, 35f, 285f, false, androidx.compose.ui.geometry.Offset(w * .12f, h * .12f), androidx.compose.ui.geometry.Size(w * .76f, h * .76f), style = stroke)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .74f, h * .15f), androidx.compose.ui.geometry.Offset(w * .89f, h * .17f), 2f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .89f, h * .17f), androidx.compose.ui.geometry.Offset(w * .85f, h * .32f), 2f)
+                drawArc(tint, 215f, 285f, false, androidx.compose.ui.geometry.Offset(w * .12f, h * .12f), androidx.compose.ui.geometry.Size(w * .76f, h * .76f), style = stroke)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .26f, h * .85f), androidx.compose.ui.geometry.Offset(w * .11f, h * .83f), 2f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .11f, h * .83f), androidx.compose.ui.geometry.Offset(w * .15f, h * .68f), 2f)
+            }
+            NativePersonalWorkspaceActivity.PAGE_AUTOMATION -> {
+                drawCircle(tint, w * .38f, style = stroke)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .5f, h * .22f), androidx.compose.ui.geometry.Offset(w * .5f, h * .5f), 2f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .5f, h * .5f), androidx.compose.ui.geometry.Offset(w * .68f, h * .62f), 2f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .5f, h * .03f), androidx.compose.ui.geometry.Offset(w * .5f, h * .13f), 2f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .5f, h * .87f), androidx.compose.ui.geometry.Offset(w * .5f, h * .97f), 2f)
+            }
+            NativePersonalWorkspaceActivity.PAGE_PUBLISHING -> {
+                val doc = Path().apply {
+                    moveTo(w * .23f, h * .1f)
+                    lineTo(w * .64f, h * .1f)
+                    lineTo(w * .82f, h * .29f)
+                    lineTo(w * .82f, h * .9f)
+                    lineTo(w * .23f, h * .9f)
+                    close()
+                    moveTo(w * .64f, h * .1f)
+                    lineTo(w * .64f, h * .29f)
+                    lineTo(w * .82f, h * .29f)
+                }
+                drawPath(doc, tint, style = stroke)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .34f, h * .48f), androidx.compose.ui.geometry.Offset(w * .7f, h * .48f), 1.8f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .34f, h * .63f), androidx.compose.ui.geometry.Offset(w * .7f, h * .63f), 1.8f)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .34f, h * .77f), androidx.compose.ui.geometry.Offset(w * .59f, h * .77f), 1.8f)
+            }
+            else -> {
+                val page = Path().apply {
+                    moveTo(w * .16f, h * .16f)
+                    lineTo(w * .43f, h * .16f)
+                    cubicTo(w * .57f, h * .16f, w * .66f, h * .22f, w * .68f, h * .28f)
+                    lineTo(w * .68f, h * .86f)
+                    cubicTo(w * .5f, h * .76f, w * .33f, h * .76f, w * .16f, h * .86f)
+                    close()
+                    moveTo(w * .68f, h * .28f)
+                    cubicTo(w * .72f, h * .18f, w * .84f, h * .15f, w * .91f, h * .17f)
+                    lineTo(w * .91f, h * .86f)
+                    cubicTo(w * .82f, h * .79f, w * .74f, h * .78f, w * .68f, h * .86f)
+                }
+                drawPath(page, tint, style = stroke)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * .42f, h * .43f), androidx.compose.ui.geometry.Offset(w * .56f, h * .43f), 1.6f)
+            }
+        }
+    }
+}
