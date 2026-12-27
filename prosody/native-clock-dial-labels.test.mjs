@@ -18,6 +18,7 @@ test("كل محطة في قرص الساعة الذهبية تعرض الرمز 
   assert.match(stationRenderer, /canvas\.drawText\(station\.letter, letterX, letterBaseline, stationLetterPaint\)/u);
   assert.match(stationRenderer, /station\.symbol === "\/"/u);
   assert.match(stationRenderer, /station\.letter/u);
+  assert.match(stationRenderer, /val letterRadius = numberRadius \+ bubbleRadius \+ radius \* 0\.115f/u);
   assert.doesNotMatch(stationRenderer, /arabicNumber\(stationIndex \+ 1\)/u);
 });
 
