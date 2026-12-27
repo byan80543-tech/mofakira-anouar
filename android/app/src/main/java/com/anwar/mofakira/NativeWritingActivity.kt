@@ -577,7 +577,7 @@ class NativeWritingActivity : ComponentActivity() {
         }
         storageAvailable = true
         lastSaveError = null
-        if (revision == savedRevision) {
+        if (!NativeWritingRevision.hasUnsavedChanges(revision, savedRevision)) {
             dirty = false
             setStatus("حُفظ العمل وتحققنا من قراءته.")
             if (lockWritingAfterSave) {
