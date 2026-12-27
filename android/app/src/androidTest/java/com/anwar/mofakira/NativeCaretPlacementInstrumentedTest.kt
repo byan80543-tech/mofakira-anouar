@@ -79,7 +79,7 @@ class NativeCaretPlacementInstrumentedTest {
 
                 val longPoem = List(100) {
                     "قَدْ أَشْرَقَ الصُّبْحُ فِي قَلْبِي وَأَزْهَرَتِ الْكَلِمَاتُ"
-                }.joinToString("\\n")
+                }.joinToString("\n")
                 val clipboard = activity.getSystemService(ClipboardManager::class.java)
                 clipboard.setPrimaryClip(ClipData.newPlainText("قصيدة", longPoem))
                 field.setText("")
