@@ -98,11 +98,11 @@ class NativeNotebookActivity : FragmentActivity() {
         val pinned: Boolean,
         val richHtml: String = "",
         val tags: List<String> = emptyList(),
-        val links: List<String> = emptyList()
+        val links: List<NoteId> = emptyList()
     )
 
     private data class Note(
-        val id: String,
+        val id: NoteId,
         val title: String,
         val type: String,
         val text: String,
@@ -115,7 +115,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val history: List<HistoryVersion> = emptyList(),
         val richHtml: String = "",
         val tags: List<String> = emptyList(),
-        val links: List<String> = emptyList()
+        val links: List<NoteId> = emptyList()
     )
 
     private data class VerifiedNativeArchive(
@@ -1287,7 +1287,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 val nextId = if (ids.add(item.id)) {
                     item.id
                 } else {
-                    UUID.randomUUID().toString().also { ids.add(it) }
+                    NoteId.generate().also { ids.add(it) }
                 }
                 item.copy(id = nextId)
             }
@@ -2244,7 +2244,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 if (changed && existing != null) add(existing.toHistoryVersion())
             }.takeLast(MAX_HISTORY)
             val updated = Note(
-                id = existing?.id ?: UUID.randomUUID().toString(),
+                id = existing?.id ?: NoteId.generate(),
                 title = title,
                 type = selectedType,
                 text = body,
@@ -2997,10 +2997,10 @@ class NativeNotebookActivity : FragmentActivity() {
         val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة.")
         require(array.length() <= MAX_NOTES) { "عدد الأعمال يتجاوز الحد الآمن." }
         val parsed = ArrayList<Note>(array.length())
-        val ids = HashSet<String>()
+        val ids = HashSet<NoteId>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد سجل عمل غير صالح.")
-            val id = item.optString("id").trim()
+            val id = NoteId.parse(item.optString("id"))
             val title = item.optString("title", "")
             val type = item.optString("type", "text")
             val body = item.optString("text", "")
@@ -3015,7 +3015,7 @@ class NativeNotebookActivity : FragmentActivity() {
             val textColor = item.optInt("textColor", Color.rgb(35, 48, 58))
             val rawPaper = item.optString("paper", "plain")
             val paper = rawPaper.takeIf { key -> paperChoices.any { it.first == key } } ?: "plain"
-            require(id.isNotBlank() && id.length <= 80 && ids.add(id)) { "معرّف عمل مكرر أو غير صالح." }
+            require(ids.add(id)) { "معرّف عمل مكرر أو غير صالح." }
             require(title.length <= MAX_TITLE_LENGTH) { "عنوان عمل يتجاوز الحد." }
             require(body.isNotBlank() && body.length <= MAX_CONTENT_LENGTH) { "محتوى عمل غير صالح أو يتجاوز الحد." }
             require(type in ALLOWED_TYPES) { "نوع عمل غير معروف." }
@@ -3051,15 +3051,14 @@ class NativeNotebookActivity : FragmentActivity() {
         return unique.values.toList()
     }
 
-    private fun parseStoredLinks(array: JSONArray?): List<String> {
+    private fun parseStoredLinks(array: JSONArray?): List<NoteId> {
         if (array == null) return emptyList()
         require(array.length() <= 2500) { "عدد روابط الأعمال يتجاوز الحد الآمن." }
-        val unique = LinkedHashSet<String>()
+        val unique = LinkedHashSet<NoteId>()
         for (index in 0 until array.length()) {
-            val id = (array.opt(index) as? String)?.trim()
+            val rawId = array.opt(index) as? String
                 ?: throw IllegalStateException("معرّف رابط عمل غير صالح.")
-            require(id.isNotBlank() && id.length <= 80) { "معرّف رابط عمل غير صالح." }
-            unique.add(id)
+            unique.add(NoteId.parse(rawId))
         }
         return unique.toList()
     }
@@ -3220,7 +3219,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val array = JSONArray()
         notes.take(MAX_NOTES).forEach { note ->
             array.put(JSONObject()
-                .put("id", note.id)
+                .put("id", note.id.value)
                 .put("title", note.title.take(MAX_TITLE_LENGTH))
                 .put("type", note.type)
                 .put("text", note.text)
@@ -3232,7 +3231,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("paper", note.paper)
                 .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
                 .put("tags", JSONArray(note.tags))
-                .put("links", JSONArray(note.links))
+                .put("links", JSONArray(note.links.map { it.value }))
                 .put("history", encodeHistory(note.history)))
         }
         return JSONObject()
@@ -3257,7 +3256,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("pin", version.pinned)
                 .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
                 .put("tags", JSONArray(version.tags))
-                .put("links", JSONArray(version.links)))
+                .put("links", JSONArray(version.links.map { it.value })))
         }
         return array
     }
@@ -3875,7 +3874,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val array = JSONArray()
         notes.forEach { note ->
             array.put(JSONObject()
-                .put("id", note.id)
+                .put("id", note.id.value)
                 .put("title", note.title)
                 .put("type", note.type)
                 .put("text", note.text)
@@ -3887,7 +3886,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("paper", externalPwaPaper(note.paper))
                 .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
                 .put("tags", JSONArray(note.tags))
-                .put("links", JSONArray(note.links))
+                .put("links", JSONArray(note.links.map { it.value }))
                 .put("history", historyToPortableJson(note.history)))
         }
         return JSONObject()
@@ -3913,7 +3912,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("pin", version.pinned)
                 .put("html", version.richHtml.ifBlank { plainTextToHtml(version.text) })
                 .put("tags", JSONArray(version.tags))
-                .put("links", JSONArray(version.links)))
+                .put("links", JSONArray(version.links.map { it.value })))
         }
         return array
     }
@@ -3946,11 +3945,16 @@ class NativeNotebookActivity : FragmentActivity() {
         val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة في النسخة.")
         require(array.length() <= MAX_NOTES) { "عدد الأعمال في النسخة يتجاوز الحد الأقصى وهو 2500." }
         val parsed = ArrayList<Note>(array.length())
-        val ids = HashSet<String>()
+        val ids = HashSet<NoteId>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد عمل غير صالح في النسخة.")
             val idFromFile = item.optString("id").trim().take(80)
-            val id = if (idFromFile.isBlank() || !ids.add(idFromFile)) UUID.randomUUID().toString().also { ids.add(it) } else idFromFile
+            val parsedId = runCatching { NoteId.parse(idFromFile) }.getOrNull()
+            val id = if (parsedId == null || !ids.add(parsedId)) {
+                NoteId.generate().also { ids.add(it) }
+            } else {
+                parsedId
+            }
             val body = noteTextFromJson(item)
             require(body.isNotBlank() && body.length <= MAX_CONTENT_LENGTH) {
                 "يوجد عمل فارغ أو يتجاوز حد 450 ألف حرف؛ لم نستورد أي عمل."
@@ -3994,7 +3998,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 val nextId = if (ids.add(item.id)) {
                     item.id
                 } else {
-                    UUID.randomUUID().toString().also { ids.add(it) }
+                    NoteId.generate().also { ids.add(it) }
                 }
                 item.copy(id = nextId)
             }
