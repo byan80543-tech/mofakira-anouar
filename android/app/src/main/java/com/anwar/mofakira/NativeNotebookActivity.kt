@@ -108,7 +108,9 @@ class NativeNotebookActivity : FragmentActivity() {
         val textColor: Int,
         val paper: String,
         val history: List<HistoryVersion> = emptyList(),
-        val richHtml: String = ""
+        val richHtml: String = "",
+        val tags: List<String> = emptyList(),
+        val links: List<String> = emptyList()
     )
 
     private data class VerifiedNativeArchive(
@@ -179,6 +181,11 @@ class NativeNotebookActivity : FragmentActivity() {
     private var authenticationRequiredOnResume = false
     private var editorProsodyRuntime: NativeProsodyRuntime? = null
     private var pendingNotebookToolReturn: ((Int, Intent?) -> Unit)? = null
+    private lateinit var searchField: EditText
+    private var searchQuery: String = ""
+    private var openSearchAfterAuth = false
+    private var openArchiveMenuAfterAuth = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
@@ -187,6 +194,8 @@ class NativeNotebookActivity : FragmentActivity() {
         archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
         unlockToHome = intent.getBooleanExtra(EXTRA_UNLOCK_TO_HOME, false)
         startSafeEvacuationAfterAuth = intent.getBooleanExtra(EXTRA_START_SAFE_EVACUATION, false)
+        openSearchAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_SEARCH_AFTER_AUTH, false)
+        openArchiveMenuAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_ARCHIVE_MENU, false)
         window.statusBarColor = navy
         window.navigationBarColor = navy
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -307,6 +316,15 @@ class NativeNotebookActivity : FragmentActivity() {
         applySavedAppearance(screen)
         renderNotes()
         startSensitiveLock()
+        if (openSearchAfterAuth) {
+            openSearchAfterAuth = false
+            searchField.requestFocus()
+            searchField.post { searchField.setSelection(searchField.text?.length ?: 0) }
+        }
+        if (openArchiveMenuAfterAuth) {
+            openArchiveMenuAfterAuth = false
+            rootContent.post { showArchiveMenu() }
+        }
         if (createNewNoteAfterAuth) {
             createNewNoteAfterAuth = false
             rootContent.post { showEditor(null) }
@@ -324,6 +342,8 @@ class NativeNotebookActivity : FragmentActivity() {
             notebookOpened = false
             authenticationRequiredOnResume = true
             notes.clear()
+            searchQuery = ""
+            if (::searchField.isInitialized) searchField.text?.clear()
             pendingExportJson = null
             pendingImportJson = null
             setContentView(TextView(this).apply {
@@ -349,6 +369,8 @@ class NativeNotebookActivity : FragmentActivity() {
         authenticationRequiredOnResume = false
         externalActivityPending = false
         notes.clear()
+        searchQuery = ""
+        if (::searchField.isInitialized) searchField.text?.clear()
         pendingExportJson = null
         pendingImportJson = null
         setContentView(TextView(this).apply {
@@ -387,6 +409,33 @@ class NativeNotebookActivity : FragmentActivity() {
         storageNotice.background = rounded(intArrayOf(AnwarAndroidPalette.ErrorContainer, AnwarAndroidPalette.ErrorContainer), 11, AnwarAndroidPalette.Error)
         storageNotice.visibility = View.GONE
         rootContent.addView(storageNotice, marginBottom(9))
+
+        searchField = EditText(this).apply {
+            hint = "ابحث في العناوين والمحتوى والوسوم والروابط…"
+            textSize = 14f
+            setTextColor(AnwarAndroidPalette.OnSurface)
+            setHintTextColor(AnwarAndroidPalette.Muted)
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
+            singleLine = true
+            setPadding(dp(13), dp(8), dp(13), dp(8))
+            background = rounded(
+                intArrayOf(Color.WHITE, Color.WHITE),
+                12,
+                AnwarAndroidPalette.Outline
+            )
+            contentDescription = "بحث محلي داخل الأعمال المشفرة"
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    searchQuery = s?.toString().orEmpty()
+                    renderNotes()
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        rootContent.addView(searchField, marginBottom(9))
 
         // These actions are opened from «أرشيف أنوار», not shown as extra buttons
         // in the compact writing screen.
@@ -1614,9 +1663,18 @@ class NativeNotebookActivity : FragmentActivity() {
         if (!::noteContainer.isInitialized) return
         if (!keepPage) renderLimit = PAGE_SIZE
         noteContainer.removeAllViews()
+        val titleById = notes.associate { it.id to it.title }
         val filtered = notes.sortedWith(
             compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt }
-        )
+        ).filter { note ->
+            NativeKnowledgeSearch.matches(
+                query = searchQuery,
+                title = note.title,
+                body = note.text,
+                tags = note.tags,
+                linkedTitles = note.links.mapNotNull(titleById::get)
+            )
+        }
 
         if (!storageAvailable) {
             storageNotice.text = storageMessage
@@ -1700,6 +1758,12 @@ class NativeNotebookActivity : FragmentActivity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             contentDescription = "محتوى العمل مخفي"
         })
+        if (note.tags.isNotEmpty()) {
+            card.addView(text(note.tags.joinToString("  ") { "#$it" }, 11f, muted, top = 7))
+        }
+        if (note.links.isNotEmpty()) {
+            card.addView(text("مرتبط بـ ${note.links.size} أعمال", 10f, green, top = 5))
+        }
         card.addView(text(formatDate(note.updatedAt), 10f, muted, top = 8))
 
         card.setOnLongClickListener {
@@ -1711,6 +1775,14 @@ class NativeNotebookActivity : FragmentActivity() {
             }
             menu.menu.add("سجل الإصدارات · " + note.history.size).setOnMenuItemClickListener {
                 showHistory(note)
+                true
+            }
+            menu.menu.add("ربط بعمل آخر").setOnMenuItemClickListener {
+                showRelatedNotes(note)
+                true
+            }
+            menu.menu.add("فتح الروابط · " + note.links.size).setOnMenuItemClickListener {
+                showLinkedNotes(note)
                 true
             }
             menu.menu.add("حذف").setOnMenuItemClickListener {
@@ -1759,6 +1831,23 @@ class NativeNotebookActivity : FragmentActivity() {
             contentDescription = "عنوان العمل داخل صفحة الكتابة"
         }
 
+        val tagsInput = AnwarLockedEditText(this).apply {
+            setText(existing?.tags.orEmpty().joinToString("، "))
+            hint = "وسوم العمل (اختيارية، افصل بينها بفواصل)"
+            textSize = 13f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_RTL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(InputFilter.LengthFilter(600))
+            maxLines = 2
+            setPadding(0, dp(4), 0, dp(4))
+            background = null
+            contentDescription = "وسوم العمل للبحث والربط"
+        }
+
         val initialContent: CharSequence = if (existing?.richHtml.isNullOrBlank()) {
             existing?.text.orEmpty()
         } else {
@@ -1788,7 +1877,9 @@ class NativeNotebookActivity : FragmentActivity() {
             contentDescription = "مساحة الكتابة الحرة"
         }
         inAppKeyboard.attachManually(titleInput, bodyInput)
+        inAppKeyboard.attach(tagsInput)
         titleInput.setOnClickListener { inAppKeyboard.toggleFor(titleInput) }
+        tagsInput.setOnClickListener { inAppKeyboard.toggleFor(tagsInput) }
         bodyInput.setOnClickListener { inAppKeyboard.toggleFor(bodyInput) }
 
         var editorTts: TextToSpeech? = null
@@ -2006,6 +2097,13 @@ class NativeNotebookActivity : FragmentActivity() {
                 bodyInput.error = "تجاوز المحتوى الحد المسموح"
                 return false
             }
+            val tags = try {
+                NativeKnowledgeSearch.parseTags(tagsInput.text?.toString().orEmpty())
+            } catch (error: IllegalArgumentException) {
+                tagsInput.error = error.message ?: "راجع الوسوم المدخلة."
+                tagsInput.requestFocus()
+                return false
+            }
             val richHtml = richHtmlFromEditor(bodyInput.text)
             if (richHtml.length > MAX_RICH_HTML_LENGTH) {
                 Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
@@ -2021,7 +2119,8 @@ class NativeNotebookActivity : FragmentActivity() {
                 existing.font != selectedFont ||
                 existing.sizeSp != selectedTextSize ||
                 existing.textColor != selectedTextColor ||
-                existing.paper != selectedPaper
+                existing.paper != selectedPaper ||
+                existing.tags != tags
             )
             val history = existing?.history.orEmpty().toMutableList().apply {
                 if (changed && existing != null) add(existing.toHistoryVersion())
@@ -2038,7 +2137,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 textColor = selectedTextColor,
                 paper = selectedPaper,
                 history = history,
-                richHtml = richHtml
+                richHtml = richHtml,
+                tags = tags,
+                links = existing?.links.orEmpty()
             )
             if (existing == null) {
                 notes.add(0, updated)
@@ -2326,6 +2427,9 @@ class NativeNotebookActivity : FragmentActivity() {
             addView(titleInput, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
+            addView(tagsInput, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)
+            ).apply { topMargin = dp(4) })
             addView(bodyInput, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             ).apply { topMargin = dp(5) })
@@ -2612,6 +2716,58 @@ class NativeNotebookActivity : FragmentActivity() {
         renderNotes()
     }
 
+    private fun showRelatedNotes(note: Note) {
+        if (!storageAvailable) return
+        val candidates = notes.filter { it.id != note.id }
+            .sortedByDescending { it.updatedAt }
+        if (candidates.isEmpty()) {
+            Toast.makeText(this, "أنشئ عملاً آخر أولاً حتى تتمكن من ربطه.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val checked = BooleanArray(candidates.size) { candidates[it].id in note.links }
+        val labels = candidates.map { candidate ->
+            candidate.title.ifBlank { "عمل بلا عنوان" } + "  ·  " + formatDate(candidate.updatedAt)
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("ربط العمل بأعمال أخرى")
+            .setMessage("اختر الأعمال التي تريد ربطها بهذا العمل. تحفظ الروابط داخل الخزنة المشفرة.")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton("حفظ الروابط") { _, _ ->
+                val index = notes.indexOfFirst { it.id == note.id }
+                if (index < 0) return@setPositiveButton
+                val previous = notes[index]
+                val nextLinks = candidates.filterIndexed { candidateIndex, _ -> checked[candidateIndex] }
+                    .map { it.id }
+                notes[index] = previous.copy(links = nextLinks, updatedAt = System.currentTimeMillis())
+                if (!saveEncryptedState()) {
+                    notes[index] = previous
+                    Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
+                }
+                renderNotes()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun showLinkedNotes(note: Note) {
+        val linked = note.links.mapNotNull { linkedId ->
+            notes.firstOrNull { it.id == linkedId }
+        }
+        if (linked.isEmpty()) {
+            Toast.makeText(this, "لا توجد أعمال مرتبطة بهذا العمل.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("الأعمال المرتبطة")
+            .setItems(linked.map { it.title.ifBlank { "عمل بلا عنوان" } }.toTypedArray()) { _, which ->
+                linked.getOrNull(which)?.let(::showEditor)
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
     private fun confirmDelete(note: Note) {
         if (!storageAvailable) return
         AlertDialog.Builder(this)
@@ -2620,6 +2776,15 @@ class NativeNotebookActivity : FragmentActivity() {
             .setPositiveButton("حذف") { _, _ ->
                 val previous = notes.toList()
                 notes.removeAll { it.id == note.id }
+                notes.indices.forEach { index ->
+                    val current = notes[index]
+                    if (note.id in current.links) {
+                        notes[index] = current.copy(
+                            links = current.links.filterNot { it == note.id },
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    }
+                }
                 if (!saveEncryptedState()) {
                     notes.clear()
                     notes.addAll(previous)
@@ -2719,10 +2884,44 @@ class NativeNotebookActivity : FragmentActivity() {
             val richHtml = normalizeRichHtml(item.optString("html", ""))
             parsed.add(Note(
                 id, title, type, body, item.optBoolean("pin", false), timestamp,
-                font, sizeSp, textColor, paper, history, richHtml
+                font, sizeSp, textColor, paper, history, richHtml,
+                tags = parseStoredTags(item.optJSONArray("tags")),
+                links = parseStoredLinks(item.optJSONArray("links"))
             ))
         }
-        return parsed
+        val validIds = parsed.mapTo(HashSet()) { it.id }
+        return parsed.map { note ->
+            note.copy(links = note.links.filter { it != note.id && it in validIds })
+        }
+    }
+
+    private fun parseStoredTags(array: JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        require(array.length() <= 12) { "عدد وسوم العمل يتجاوز الحد الآمن." }
+        val unique = LinkedHashMap<String, String>()
+        for (index in 0 until array.length()) {
+            val value = array.opt(index) as? String
+                ?: throw IllegalStateException("وسم عمل غير صالح.")
+            val tag = value.trim()
+            require(tag.isNotBlank() && tag.length <= 48) { "وسم عمل فارغ أو يتجاوز الحد الآمن." }
+            val normalized = NativeKnowledgeSearch.normalize(tag)
+            require(normalized.isNotBlank()) { "وسم عمل غير صالح." }
+            unique.putIfAbsent(normalized, tag)
+        }
+        return unique.values.toList()
+    }
+
+    private fun parseStoredLinks(array: JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        require(array.length() <= 2500) { "عدد روابط الأعمال يتجاوز الحد الآمن." }
+        val unique = LinkedHashSet<String>()
+        for (index in 0 until array.length()) {
+            val id = (array.opt(index) as? String)?.trim()
+                ?: throw IllegalStateException("معرّف رابط عمل غير صالح.")
+            require(id.isNotBlank() && id.length <= 80) { "معرّف رابط عمل غير صالح." }
+            unique.add(id)
+        }
+        return unique.toList()
     }
 
     private fun parseHistory(array: JSONArray?): List<HistoryVersion> {
@@ -2890,6 +3089,8 @@ class NativeNotebookActivity : FragmentActivity() {
                 .put("textColor", note.textColor)
                 .put("paper", note.paper)
                 .put("html", note.richHtml.ifBlank { plainTextToHtml(note.text) })
+                .put("tags", JSONArray(note.tags))
+                .put("links", JSONArray(note.links))
                 .put("history", encodeHistory(note.history)))
         }
         return JSONObject()
@@ -3932,6 +4133,8 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         const val EXTRA_CREATE_NEW_NOTE_AFTER_AUTH = "com.anwar.mofakira.extra.CREATE_NEW_NOTE_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
+        const val EXTRA_OPEN_SEARCH_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_SEARCH_AFTER_AUTH"
+        const val EXTRA_OPEN_ARCHIVE_MENU = "com.anwar.mofakira.extra.OPEN_ARCHIVE_MENU"
         private const val REQUEST_WRITING_TOOL_CENTER = 7304
         private const val PREFERENCES_NAME = AnwarUiPreferences.PREFERENCES_NAME
         private const val PRIMARY_KEY = "notes_primary_v1"
