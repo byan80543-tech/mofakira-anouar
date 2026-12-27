@@ -76,3 +76,16 @@ internal data class VerifiedNativeArchive(
     val writingDraftSnapshot: String?,
     val totalWorkCount: Int
 )
+
+/**
+ * Shared validation limits for the native notebook domain and its codec.
+ * Keeping one source prevents UI, archive and storage boundaries drifting apart.
+ */
+internal object NativeNotebookLimits {
+    const val MAX_NOTES = 2500
+    const val MAX_TITLE_LENGTH = 300
+    const val MAX_CONTENT_LENGTH = 450_000
+    const val MAX_RICH_HTML_LENGTH = 1_350_000
+    const val MAX_PLAINTEXT_BYTES = 6 * 1024 * 1024
+    const val MAX_HISTORY = 15
+}
