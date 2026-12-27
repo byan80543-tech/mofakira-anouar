@@ -77,29 +77,33 @@ assert.match(defense, /AccessibilityNodeInfo\.ACTION_SET_TEXT/);
 assert.match(defense, /AccessibilityNodeInfo\.ACTION_PASTE/);
 assert.doesNotMatch(defense, /InputMethodService|WebView|https?:\/\/|OkHttp|Retrofit|HttpURLConnection|INTERNET|Log\.d\(/);
 assert.match(defenseUnitTest, /shippedKeyboardLayoutMatchesItsPinnedIntegrityFingerprint/);
-assert.match(defenseInstrumentedTest, /trustedNativeEditorAcceptsSystemImeAndRequestsNoPersonalizedLearning/);
+assert.match(defenseInstrumentedTest, /systemImeFieldUsesNativeConnectionWithoutEnteringProtectedFieldPath/);
 assert.match(smartToolsInstrumentedTest, /systemImeReceivesRealArabicEditorConnection/);
 assert.match(caretInstrumentedTest, /systemImeConnectionSupportsArabicCompositionAndNoPersonalizedLearningFlag/);
 assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\/\/|OkHttp|Retrofit|HttpURLConnection|INTERNET/);
 
-// Native fields expose the standard Android editor contract and IME connection.
+// Protected fields reject external text injection; ordinary writing fields use Android's system IME.
 assert.match(lockedField, /class AnwarLockedEditText\(context: Context\) : EditText\(context\)/);
+assert.match(lockedField, /showSoftInputOnFocus = false/);
+assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = false/);
+assert.match(lockedField, /onCreateInputConnection\(outAttrs: EditorInfo\): InputConnection\? = null/);
+assert.match(lockedField, /dispatchKeyEvent|onTextContextMenuItem|performAccessibilityAction/);
+assert.match(lockedField, /class AnwarSystemEditText\(context: Context\) : EditText\(context\)/);
 assert.match(lockedField, /showSoftInputOnFocus = true/);
 assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = true/);
 assert.match(lockedField, /super\.onCreateInputConnection\(outAttrs\)/);
 assert.match(lockedField, /IME_FLAG_NO_PERSONALIZED_LEARNING/);
 assert.match(lockedField, /SOFT_INPUT_ADJUST_RESIZE/);
-assert.doesNotMatch(lockedField, /onCreateInputConnection\(outAttrs: EditorInfo\): InputConnection\? = null/);
-assert.doesNotMatch(lockedField, /dispatchKeyEvent|onTextContextMenuItem|onDragEvent|performAccessibilityAction/);
 assert.match(securityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
 assert.match(standaloneSecurityApp, /AnwarKeyboardInputShield\.install\(activity\)/);
 
-// Every EditText created by these native screens must use the locked subclass.
-const nativeScreens = [writer, notebook, adhkar, tasbih, anouarx];
-for (const [index, source] of nativeScreens.entries()) {
-  assert.match(source, /AnwarLockedEditText\(this\)/, "screen " + index + " has no locked input field");
-  const withoutLocked = source.replaceAll("AnwarLockedEditText(this)", "");
-  assert.doesNotMatch(withoutLocked, /EditText\(this\)/, "screen " + index + " contains an unprotected EditText");
+// Golden memo writing/search screens use the native system IME subclass.
+const systemImeScreens = [writer, notebook, adhkar, tasbih];
+for (const [index, source] of systemImeScreens.entries()) {
+  assert.match(source, /AnwarSystemEditText\(this\)/, "screen " + index + " has no Android system-IME field");
+  assert.doesNotMatch(source, /AnwarLockedEditText\(this\)/, "screen " + index + " routes ordinary text through a protected field");
+  const withoutSystemIme = source.replaceAll("AnwarSystemEditText(this)", "");
+  assert.doesNotMatch(withoutSystemIme, /EditText\(this\)/, "screen " + index + " contains a raw EditText");
 }
 
 // Every memo text surface retains the Android-native field and delegates to the system IME.
