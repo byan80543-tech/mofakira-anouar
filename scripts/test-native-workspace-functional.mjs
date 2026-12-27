@@ -18,8 +18,8 @@ const releaseWorkflow = read(".github/workflows/android-release.yml");
 const buildWorkflow = read(".github/workflows/build-anwar-android.yml");
 
 assert.match(gradle, /applicationId\s*=\s*"com\.anwar\.mofakira"/, "production application identity must stay fixed");
-assert.match(gradle, /versionCode\s*=\s*64/);
-assert.match(gradle, /versionName\s*=\s*"0\.10\.45"/);
+assert.match(gradle, /versionCode\s*=\s*65/);
+assert.match(gradle, /versionName\s*=\s*"0\.10\.46"/);
 assert.match(manifest, /NativeLocalAutomationActivity[\s\S]*?android:exported="false"/);
 assert.match(manifest, /NativeLocalReminderRescheduleReceiver[\s\S]*?android:exported="false"/);
 assert.match(manifest, /android\.intent\.action\.BOOT_COMPLETED/);
