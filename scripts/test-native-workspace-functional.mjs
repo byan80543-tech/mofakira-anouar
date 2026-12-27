@@ -65,7 +65,7 @@ assert.match(automation, /NativeLocalReminderScheduler\.saveAndSchedule/);
 assert.match(automation, /إيقاف التذكير/);
 assert.doesNotMatch(reminders, /HttpURLConnection|OkHttpClient|Socket\(/, "local reminders must not add network behavior");
 
-assert.match(main, /AppUpdateManager\\(this\\)\\.also\\s*\\{\\s*it\\.start\\(\\)\\s*\\}/);
+assert.match(main, /AppUpdateManager\(this\)\.also\s*\{\s*it\.start\(\)\s*\}/);
 assert.match(updater, /PRODUCTION_PACKAGE/);
 assert.match(updater, /LATEST_RELEASE_URL/);
 assert.match(updater, /sha256/);
