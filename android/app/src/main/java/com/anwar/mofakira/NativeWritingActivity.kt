@@ -407,7 +407,7 @@ class NativeWritingActivity : ComponentActivity() {
         add(dockGlyphButton("keyboard", "إظهار لوحة مفاتيح Android") {
             if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
         })
-        scroll.addView(actions, HorizontalScrollView.LayoutParams(
+        scroll.addView(actions, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
         dock.addView(scroll, LinearLayout.LayoutParams(
