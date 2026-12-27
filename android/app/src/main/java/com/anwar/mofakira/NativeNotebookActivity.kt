@@ -420,7 +420,7 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
-            singleLine = true
+            setSingleLine(true)
             setPadding(dp(13), dp(8), dp(13), dp(8))
             background = rounded(
                 intArrayOf(Color.WHITE, Color.WHITE),
