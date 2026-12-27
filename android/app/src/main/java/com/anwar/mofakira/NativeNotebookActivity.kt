@@ -2766,11 +2766,39 @@ class NativeNotebookActivity : FragmentActivity() {
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         setContentView(editorRoot)
-        ViewCompat.setOnApplyWindowInsetsListener(editorRoot) { _, insets ->
-            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+        val imeType = WindowInsetsCompat.Type.ime()
+        fun updateEditorDock(imeVisible: Boolean) {
             dock.visibility = if (imeVisible) View.GONE else View.VISIBLE
             compactDock.visibility = if (imeVisible) View.VISIBLE else View.GONE
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(editorRoot) { _, insets ->
+            // Some Android/OEM builds report IME visibility late while already
+            // supplying its bottom inset. Accept either signal.
+            val imeInsets = insets.getInsets(imeType)
+            updateEditorDock(insets.isVisible(imeType) || imeInsets.bottom > 0)
             insets
+        }
+
+        // Keep a device-frame fallback for IMEs that resize the window but do
+        // not reliably update WindowInsetsCompat.isVisible(Type.ime()).
+        val decorView = window.decorView
+        val visibleFrame = android.graphics.Rect()
+        val realDisplaySize = android.graphics.Point()
+        @Suppress("DEPRECATION")
+        windowManager.defaultDisplay.getRealSize(realDisplaySize)
+        decorView.viewTreeObserver.addOnGlobalLayoutListener {
+            if (isFinishing || isDestroyed || !editorRoot.isAttachedToWindow) {
+                return@addOnGlobalLayoutListener
+            }
+            decorView.getWindowVisibleDisplayFrame(visibleFrame)
+            val displayHeight = maxOf(realDisplaySize.y, decorView.rootView.height)
+            val obscuredHeight = (displayHeight - visibleFrame.height()).coerceAtLeast(0)
+            val fallbackThreshold = maxOf(dp(120), displayHeight / 5)
+            val rootInsets = ViewCompat.getRootWindowInsets(editorRoot)
+            val imeVisibleFromInsets = rootInsets?.let { root ->
+                root.isVisible(imeType) || root.getInsets(imeType).bottom > 0
+            } ?: false
+            updateEditorDock(imeVisibleFromInsets || obscuredHeight > fallbackThreshold)
         }
         ViewCompat.requestApplyInsets(editorRoot)
         bodyInput.post {
