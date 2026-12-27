@@ -52,11 +52,11 @@ assert.match(keyboard, /fun attachCompactManually\(/);
 assert.match(keyboard, /fun showFor\(field: EditText\)/);
 assert.match(keyboard, /fun toggleFor\(field: EditText\)/);
 assert.doesNotMatch(keyboard, /PopupWindow|AnwarKeyboardKeyView|panelSeal|TextWatcher|editHistories|ClipboardManager/);
-assert.match(field, /override fun onCheckIsTextEditor\(\): Boolean = true/);
+assert.match(lockedField, /override fun onCheckIsTextEditor\(\): Boolean = true/);
 assert.match(field, /super\.onCreateInputConnection\(outAttrs\)/);
-assert.match(field, /IME_FLAG_NO_PERSONALIZED_LEARNING/);
-assert.match(field, /SOFT_INPUT_ADJUST_RESIZE/);
-assert.doesNotMatch(field, /showSoftInputOnFocus = false|SOFT_INPUT_STATE_ALWAYS_HIDDEN|hideSoftInputFromWindow/);
+assert.match(lockedField, /IME_FLAG_NO_PERSONALIZED_LEARNING/);
+assert.match(lockedField, /SOFT_INPUT_ADJUST_RESIZE/);
+assert.doesNotMatch(lockedField, /showSoftInputOnFocus = false|SOFT_INPUT_STATE_ALWAYS_HIDDEN|hideSoftInputFromWindow/);
 assert.match(defense, /EXPECTED_LAYOUT_SHA256/);
 assert.match(defense, /EXPECTED_RELEASE_CERTIFICATE_SHA256/);
 assert.match(defense, /PackageManager\.GET_SIGNING_CERTIFICATES/);
@@ -108,24 +108,24 @@ for (const [index, source] of nativeScreens.entries()) {
 }
 
 // Every memo text surface retains the Android-native field and delegates to the system IME.
-assert.match(writer, /inAppKeyboard\\.attachManually\\(titleInput, bodyInput\\)/);
-assert.match(writer, /inAppKeyboard\\.attachCompact\\(search\\)/);
-assert.match(writer, /inAppKeyboard\\.attachCompact\\(find, replace\\)/);
-assert.match(writer, /inAppKeyboard\\.attachCompact\\(rows, columns\\)/);
-assert.match(writer, /inAppKeyboard\\.attachCompact\\(password\\)/);
-assert.match(notebook, /inAppKeyboard\\.attachManually\\(titleInput, bodyInput\\)/);
-assert.match(notebook, /inAppKeyboard\\.attachCompactManually\\(searchField\\)/);
-assert.match(notebook, /inAppKeyboard\\.showFor\\(searchField\\)/);
-assert.match(notebook, /inAppKeyboard\\.attachCompactManually\\(tagsInput\\)/);
-assert.match(notebook, /inAppKeyboard\\.attachCompact\\(passwordInput\\)/);
-assert.match(notebook, /confirmInput\\?\\.let \\{ inAppKeyboard\\.attachCompact\\(it\\) \\}/);
-assert.match(adhkar, /inAppKeyboard\\.attachManually\\(editor\\)/);
-assert.match(adhkar, /inAppKeyboard\\.showFor\\(editor\\)/);
-assert.match(tasbih, /inAppKeyboard\\.attach\\(customInput\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(search\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(titleInput\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(password\\)/);
-assert.match(anouarx, /inAppKeyboard\\.attach\\(input\\)/);
+assert.match(writer, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(search\)/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(find, replace\)/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(rows, columns\)/);
+assert.match(writer, /inAppKeyboard\.attachCompact\(password\)/);
+assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
+assert.match(notebook, /inAppKeyboard\.attachCompactManually\(searchField\)/);
+assert.match(notebook, /inAppKeyboard\.showFor\(searchField\)/);
+assert.match(notebook, /inAppKeyboard\.attachCompactManually\(tagsInput\)/);
+assert.match(notebook, /inAppKeyboard\.attachCompact\(passwordInput\)/);
+assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attachCompact\(it\) \}/);
+assert.match(adhkar, /inAppKeyboard\.attachManually\(editor\)/);
+assert.match(adhkar, /inAppKeyboard\.showFor\(editor\)/);
+assert.match(tasbih, /inAppKeyboard\.attach\(customInput\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(search\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(titleInput\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(password\)/);
+assert.match(anouarx, /inAppKeyboard\.attach\(input\)/);
 assert.doesNotMatch(audio, /AnwarLockedEditText|EditText\(this\)|inAppKeyboard\.attach\(/, "the offline Quran/audio screen has no text-entry surface and must not require a locked input field");
 // The prayer location is now selected from a supported-city dropdown, not a
 // free-text field; there is deliberately no external keyboard entry surface.
