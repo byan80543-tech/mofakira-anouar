@@ -40,6 +40,11 @@ class MainActivity : ComponentActivity() {
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false, createNewNote = true) },
                     onOpenNotebook = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
+                    onOpenPersonalKnowledge = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_KNOWLEDGE) },
+                    onOpenPersonalBackup = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_BACKUP) },
+                    onOpenPersonalSync = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_SYNC) },
+                    onOpenPersonalAutomation = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_AUTOMATION) },
+                    onOpenPersonalPublishing = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_PUBLISHING) },
                     onLockApp = { lockApp() }
                 )
             }
@@ -78,6 +83,13 @@ class MainActivity : ComponentActivity() {
 
     private fun openWritingTools() {
         openPrimaryWriting(openTools = true)
+    }
+
+    private fun openWorkspace(page: String) {
+        startActivity(
+            Intent(this, NativePersonalWorkspaceActivity::class.java)
+                .putExtra(NativePersonalWorkspaceActivity.EXTRA_PAGE, page)
+        )
     }
 
     /**
