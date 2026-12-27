@@ -96,6 +96,23 @@ internal class AppUpdateManager(
         checkForUpdate(force = true)
     }
 
+    fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus || destroyed || activity.isFinishing || activity.isDestroyed ||
+            activity.packageName != PRODUCTION_PACKAGE
+        ) return
+
+        if (pendingPreparedDialog && preparedApkFile() != null) {
+            showPreparedUpdateDialog()
+            return
+        }
+        if (pendingAutomaticUpdateDialog) {
+            latestUpdate?.let {
+                pendingAutomaticUpdateDialog = false
+                showAvailableUpdateDialog(it)
+            }
+        }
+    }
+
     fun onResume() {
         if (destroyed || activity.packageName != PRODUCTION_PACKAGE) return
         if (isInstalledVersionNewerThanPending()) {
