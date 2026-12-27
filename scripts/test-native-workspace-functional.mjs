@@ -58,7 +58,9 @@ assert.match(epub, /SimpleDateFormat\("yyyy-MM-dd/);
 assert.match(epub, /TimeZone\.getTimeZone\("UTC"\)/);
 assert.match(notebook, /finally \{[\s\S]*?readBack\?\.fill\(0\)[\s\S]*?bytes\.fill\(0\)/);
 assert.match(notebook, /REQUEST_BOOK_PDF_EXPORT\) \{ pendingBookPdf\?\.fill\(0\); pendingBookPdf = null \}/);
-assert.match(notebook, /override fun onDestroy\(\)[\\s\\S]*?pendingBookPdf\\?\\.fill\\(0\\)[\\s\\S]*?pendingBookEpub\\?\\.fill\\(0\\)/);
+const destroyBlock = notebook.slice(notebook.indexOf("override fun onDestroy()"), notebook.indexOf("private fun showEncryptedBackupMenu"));
+assert.match(destroyBlock, /pendingBookPdf\?\.fill\(0\)/);
+assert.match(destroyBlock, /pendingBookEpub\?\.fill\(0\)/);
 
 assert.match(reminders, /AES\/GCM\/NoPadding/);
 assert.match(reminders, /AndroidKeyStore/);
