@@ -131,8 +131,8 @@ private fun workspaceCopy(page: String): PersonalWorkspaceCopy = when (page) {
         implementationNote = "هذه الصفحة تفتح مسار النسخ والاستعادة الموجود داخل الخزنة الأصلية بعد تحقق قفل Android."
     )
     NativePersonalWorkspaceActivity.PAGE_SYNC -> PersonalWorkspaceCopy(
-        title = "المزامنة المباشرة بين الأجهزة",
-        subtitle = "نقل مشفر اختياري بين أجهزتك دون حساب أو خادم وسيط.",
+        title = "النقل المشفر بين الأجهزة",
+        subtitle = "انقل نسخة إنقاذ مشفرة بين أجهزتك يدوياً وبموافقتك.",
         status = "متاح الآن — نقل مشفر يدوي",
         actionLabel = "إرسال نسخة مشفرة إلى جهاز آخر",
         sections = listOf(
