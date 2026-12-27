@@ -44,6 +44,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
@@ -2665,6 +2667,91 @@ class NativeNotebookActivity : FragmentActivity() {
             bottomMargin = dp(5)
         })
 
+        // Keep the complete two-row dock while idle. When Android's system
+        // keyboard is visible, swap it for one horizontally scrollable row so
+        // the primary notebook editor retains as much writing space as possible.
+        val compactDock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(4), dp(5), dp(4))
+            background = rounded(
+                intArrayOf(Color.WHITE, Color.WHITE),
+                16,
+                AnwarAndroidPalette.Outline
+            )
+            elevation = dp(2).toFloat()
+            contentDescription = "أدوات الكتابة المختصرة، مرر أفقيًا للوصول إلى جميع الأدوات"
+            visibility = View.GONE
+        }
+        val compactScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isFillViewport = true
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        val compactActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun addCompactAction(view: View) {
+            compactActions.addView(view, LinearLayout.LayoutParams(dp(48), dp(44)).apply {
+                leftMargin = dp(2)
+                rightMargin = dp(2)
+            })
+        }
+        addCompactAction(editorDockGlyphButton("list", "الفقرات والمحاذاة") {
+            showParagraphMenu(it)
+        })
+        addCompactAction(editorDockTextButton("Aa", "الخط والحجم ولون الصفحة", 18f, Typeface.BOLD) {
+            showStyleMenu(it)
+        })
+        addCompactAction(editorDockTextButton("U", "تسطير النص", 20f, Typeface.BOLD) {
+            applyInlineSpan(UnderlineSpan())
+        })
+        addCompactAction(editorDockTextButton("I", "إمالة النص", 20f, Typeface.ITALIC) {
+            applyInlineSpan(StyleSpan(Typeface.ITALIC))
+        })
+        addCompactAction(editorDockTextButton("B", "تغليظ النص", 20f, Typeface.BOLD) {
+            applyInlineSpan(StyleSpan(Typeface.BOLD))
+        })
+        addCompactAction(editorDockGlyphButton("plus", "إدراج وأدوات الكتابة") {
+            showInsertMenu(it)
+        })
+        addCompactAction(editorDockGlyphButton("type", "نوع العمل") {
+            showTypeMenu(it)
+        })
+        addCompactAction(editorDockGlyphButton("quote", "إدراج بيت شعري") {
+            insertPoetryCouplet(bodyInput)
+            selectedPaper = "poetry"
+            bodyInput.background = paperBackground(selectedPaper, 12)
+        })
+        addCompactAction(editorDockGlyphButton("read", "قراءة النص") {
+            readEditorAloud()
+        })
+        addCompactAction(editorDockGlyphButton("copy", "نسخ النص") {
+            AnwarClipboardGuard.copy(this, bodyInput.text)
+            Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
+        })
+        addCompactAction(editorDockGlyphButton("keyboard", "فتح أو إخفاء لوحة المفاتيح") {
+            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
+        })
+        compactScroll.addView(compactActions, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        compactDock.addView(compactScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        editorRoot.addView(compactDock, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(56)
+        ).apply {
+            marginStart = dp(9)
+            marginEnd = dp(9)
+            topMargin = dp(5)
+            bottomMargin = dp(5)
+        })
+
         editorBackCallback = object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 saveOrCloseEditor?.invoke() ?: closeEditor()
@@ -2679,6 +2766,13 @@ class NativeNotebookActivity : FragmentActivity() {
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         setContentView(editorRoot)
+        ViewCompat.setOnApplyWindowInsetsListener(editorRoot) { _, insets ->
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            dock.visibility = if (imeVisible) View.GONE else View.VISIBLE
+            compactDock.visibility = if (imeVisible) View.VISIBLE else View.GONE
+            insets
+        }
+        ViewCompat.requestApplyInsets(editorRoot)
         bodyInput.post {
             if (!isFinishing && !isDestroyed) {
                 bodyInput.requestFocus()

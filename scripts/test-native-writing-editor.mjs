@@ -206,6 +206,24 @@ assert.match(notebook, /BiometricPrompt\(/);
 assert.match(notebook, /openAfterDeviceAuthentication\(\)/);
 assert.match(notebook, /if \(openWritingAfterAuth\)[\s\S]*?NativeWritingActivity::class\.java/,
   "the device credential gate must reopen the same native writing surface");
+
+// The first writing gateway is the notebook's own editor, not the tools-center
+// editor. It must receive the same IME-aware compact dock behavior.
+assert.match(notebook, /val compactDock = LinearLayout\(this\)/);
+assert.match(notebook, /HorizontalScrollView\(this\)/);
+assert.match(notebook, /WindowInsetsCompat\.Type\.ime\(\)/);
+assert.match(notebook, /ViewCompat\.setOnApplyWindowInsetsListener\(editorRoot\)/);
+assert.match(notebook, /dock\.visibility = if \(imeVisible\) View\.GONE else View\.VISIBLE/);
+assert.match(notebook, /compactDock\.visibility = if \(imeVisible\) View\.VISIBLE else View\.GONE/);
+assert.match(notebook, /ViewCompat\.requestApplyInsets\(editorRoot\)/);
+for (const label of [
+  "الفقرات والمحاذاة", "الخط والحجم ولون الصفحة", "تسطير النص", "إمالة النص",
+  "تغليظ النص", "إدراج وأدوات الكتابة", "نوع العمل", "إدراج بيت شعري",
+  "قراءة النص", "نسخ النص", "فتح أو إخفاء لوحة المفاتيح"
+]) {
+  assert.ok(notebook.includes('addCompactAction(editorDock') && notebook.includes(label),
+    "the compact primary dock must retain the tool: " + label);
+}
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/,
   "the new writing screen does not expose a second notebook");
 assert.match(main, /openPrimaryWriting\(openTools = true\)/);
