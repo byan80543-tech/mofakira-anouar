@@ -337,7 +337,7 @@ class NativeAdhkarActivity : Activity() {
             Toast.makeText(this, storageFailureMessage, Toast.LENGTH_LONG).show()
             return
         }
-        val editor = AnwarLockedEditText(this).apply {
+        val editor = AnwarSystemEditText(this).apply {
             setText(existing?.text.orEmpty())
             textSize = 17f
             setTextColor(ink)

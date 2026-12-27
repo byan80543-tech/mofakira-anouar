@@ -31,8 +31,8 @@ const [
 // separate prosody activity reachable from the writing flow.
 assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\)/);
 assert.match(activity, /ScrollView\(this\)/);
-assert.match(activity, /titleInput = AnwarLockedEditText\(this\)/);
-assert.match(activity, /bodyInput = AnwarLockedEditText\(this\)/);
+assert.match(activity, /titleInput = AnwarSystemEditText\(this\)/);
+assert.match(activity, /bodyInput = AnwarSystemEditText\(this\)/);
 assert.match(activity, /hint = "ابدأ الكتابة هنا/);
 assert.match(activity, /buildBottomDock\(\)/);
 assert.match(activity, /dockTextButton\("Aa"/);

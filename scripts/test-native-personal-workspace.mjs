@@ -53,31 +53,20 @@ assert.match(notebook, /private fun showEncryptedBackupMenu\(\)/,
 assert.match(notebook, /private fun showNativeBookExportOptions\(\)/,
   "publishing destination must use the focused native PDF export options");
 
-assert.match(notebook, /searchField = AnwarLockedEditText\(this\)/,
-  "search must use the protected in-app text field");
-assert.match(notebook, /inAppKeyboard\.attachCompactManually\(searchField\)/,
-  "knowledge search must use the compact protected keyboard");
-assert.match(notebook, /inAppKeyboard\.showFor\(searchField\)/,
-  "the compact search keyboard must open after device authentication");
-assert.match(notebook, /tagsInput = AnwarLockedEditText\(this\)/,
-  "tags must use the protected in-app text field");
-assert.match(notebook, /inAppKeyboard\.attachCompactManually\(tagsInput\)/,
-  "metadata tags must use the compact protected keyboard");
-assert.match(notebook, /inAppKeyboard\.attachCompact\(passwordInput\)/,
-  "backup and device-transfer passphrases must open the compact keyboard");
-assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attachCompact\(it\) \}/,
-  "passphrase confirmation must use the same compact keyboard");
-assert.match(keyboard, /fun attachCompact\(/);
-assert.match(keyboard, /fun attachCompactManually\(/);
-assert.match(keyboard, /val compact = field in compactFields/);
-assert.match(keyboard, /if \(!compact && !numeric && !english\)/,
-  "full writing keyboard keeps its complete diacritics rows");
-assert.match(keyboard, /if \(!compact && toolsExpanded\)/,
-  "full writing keyboard retains its advanced tools");
-assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/,
-  "the title and full writing editor remain on the original full keyboard");
-assert.match(notebook, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/,
-  "the full writing editor retains its existing keyboard toggle");
+assert.match(notebook, /searchField = AnwarSystemEditText\(this\)/,
+  "search must use Android's native system IME field");
+assert.match(notebook, /searchField = AnwarSystemEditText\(this\)/,
+  "knowledge search uses Android's native system IME field");
+assert.match(notebook, /inAppKeyboard\.attachCompactManually\(searchField\)/);
+assert.match(notebook, /inAppKeyboard\.showFor\(searchField\)/);
+assert.match(notebook, /tagsInput = AnwarSystemEditText\(this\)/);
+assert.match(notebook, /inAppKeyboard\.attachCompactManually\(tagsInput\)/);
+assert.match(notebook, /inAppKeyboard\.attachCompact\(passwordInput\)/);
+assert.match(notebook, /confirmInput\?\.let \{ inAppKeyboard\.attachCompact\(it\) \}/);
+assert.match(keyboard, /InputMethodManager\.SHOW_IMPLICIT/);
+assert.doesNotMatch(keyboard, /PopupWindow|AnwarKeyboardKeyView|panelSeal/);
+assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
+assert.match(notebook, /bodyInput\.setOnClickListener \{ inAppKeyboard\.toggleFor\(bodyInput\) \}/);
 assert.match(notebook, /NativeKnowledgeSearch\.matches\(/,
   "the notebook must use the local knowledge search implementation");
 assert.match(notebook, /searchQuery = ""[\s\S]{0,180}searchField\.text\?\.clear\(\)/,

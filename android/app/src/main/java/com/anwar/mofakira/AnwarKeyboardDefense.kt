@@ -72,9 +72,9 @@ internal object AnwarKeyboardDefense {
         if (!isTrustedKeyboardEnvironment(activity)) return false
         if (field !is AnwarLockedEditText) return false
         if (!field.isAttachedToWindow || !field.hasFocus()) return false
-        if (!field.isEnabled || !field.isFocusable || field.showSoftInputOnFocus) return false
-        if (field.onCheckIsTextEditor()) return false
-        if (field.onCreateInputConnection(android.view.inputmethod.EditorInfo()) != null) return false
+        if (!field.isEnabled || !field.isFocusable || !field.showSoftInputOnFocus) return false
+        if (!field.onCheckIsTextEditor()) return false
+        if (field.onCreateInputConnection(android.view.inputmethod.EditorInfo()) == null) return false
 
         var context: Context? = field.context
         val visited = HashSet<Context>()
