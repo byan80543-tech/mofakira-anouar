@@ -2748,7 +2748,11 @@ class NativeNotebookActivity : FragmentActivity() {
                 val previous = notes[index]
                 val nextLinks = candidates.filterIndexed { candidateIndex, _ -> checked[candidateIndex] }
                     .map { it.id }
-                notes[index] = previous.copy(links = nextLinks, updatedAt = System.currentTimeMillis())
+                notes[index] = previous.copy(
+                    links = nextLinks,
+                    updatedAt = System.currentTimeMillis(),
+                    history = (previous.history + previous.toHistoryVersion()).takeLast(MAX_HISTORY)
+                )
                 if (!saveEncryptedState()) {
                     notes[index] = previous
                     Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
@@ -2789,7 +2793,8 @@ class NativeNotebookActivity : FragmentActivity() {
                     if (note.id in current.links) {
                         notes[index] = current.copy(
                             links = current.links.filterNot { it == note.id },
-                            updatedAt = System.currentTimeMillis()
+                            updatedAt = System.currentTimeMillis(),
+                            history = (current.history + current.toHistoryVersion()).takeLast(MAX_HISTORY)
                         )
                     }
                 }
@@ -3770,7 +3775,6 @@ class NativeNotebookActivity : FragmentActivity() {
             array.put(JSONObject()
                 .put("title", version.title)
                 .put("type", version.type)
-                .put("html", plainTextToHtml(version.text))
                 .put("text", version.text)
                 .put("ts", version.updatedAt)
                 .put("font", if (version.font == "sans-serif") "Cairo" else "Amiri")
