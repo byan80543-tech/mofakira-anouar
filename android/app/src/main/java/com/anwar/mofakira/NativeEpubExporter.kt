@@ -3,6 +3,7 @@ package com.anwar.mofakira
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
+import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -24,7 +25,7 @@ internal object NativeEpubExporter {
         val title = bookTitle.ifBlank { "مختارات من مفكرة أنوار" }
         val creator = author.ifBlank { "مفكرة أنوار" }
         val output = ByteArrayOutputStream()
-        ZipOutputStream(output, StandardCharsets.UTF_8).use { zip ->
+        ZipOutputStream(output).use { zip ->
             val mimeBytes = MIME.toByteArray(StandardCharsets.US_ASCII)
             val crc = CRC32().apply { update(mimeBytes) }
             zip.putNextEntry(ZipEntry("mimetype").apply { method = ZipEntry.STORED; size = mimeBytes.size.toLong(); compressedSize = mimeBytes.size.toLong(); this.crc = crc.value; time = 0L })
@@ -44,7 +45,7 @@ internal object NativeEpubExporter {
     fun validate(bytes: ByteArray) {
         require(bytes.isNotEmpty() && bytes.size <= MAX_BYTES) { "ملف EPUB فارغ أو يتجاوز الحد الآمن." }
         val entries = HashMap<String, String>()
-        ZipInputStream(ByteArrayInputStream(bytes), StandardCharsets.UTF_8).use { zip ->
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             var first = true
             while (true) {
                 val entry = zip.nextEntry ?: break
