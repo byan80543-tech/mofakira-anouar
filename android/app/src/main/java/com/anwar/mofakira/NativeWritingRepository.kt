@@ -95,9 +95,9 @@ internal sealed interface NativeWritingEffect {
 /**
  * Lifecycle-bound coordinator for the native writing draft.
  *
- * StateFlow describes the current screen state. SharedFlow carries one-time
- * operation outcomes so a recreated Activity does not replay an old toast,
- * finish action, or lock request.
+ * StateFlow describes the current screen state. A buffered Channel carries
+ * one-time operation outcomes so an Activity recreation does not replay an old
+ * toast, finish action, or lock request.
  */
 internal class NativeWritingViewModel(
     private val repository: NativeWritingRepository
