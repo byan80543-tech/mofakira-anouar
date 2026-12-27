@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 const notebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const notebookViewModel = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt");
 const notebookRepository = read("../android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt");
 const writer = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const writingStore = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt");
@@ -48,9 +49,11 @@ assert.ok(notebook.includes("passwordForWorker.fill('\\u0000')"), "background pa
 assert.ok(notebook.includes("verified.writingDraftSnapshot == writingSnapshot"), "evacuation must verify the editor draft too");
 assert.ok(notebook.includes("إخلاء النسخ المحلية الآن"), "local cleanup must require an explicit second confirmation");
 
-const cleanup = notebook.slice(notebook.indexOf("private fun completeSafeEvacuation"), notebook.indexOf("private fun clearNotebookLocalRecords"));
-assert.ok(cleanup.indexOf("NativeWritingStore.removeSnapshot") < cleanup.indexOf("clearNotebookLocalRecords"), "editor draft must be removed only after the archive is verified");
-assert.ok(cleanup.indexOf("clearNotebookLocalRecords") < cleanup.indexOf("deleteNotebookKeystoreKeys"), "notebook keys must be removed after encrypted records");
+const cleanup = notebook.slice(notebook.indexOf("private fun completeSafeEvacuation"), notebook.indexOf("private fun restoreAnouarXDocument"));
+assert.ok(cleanup.indexOf("NativeWritingStore.removeSnapshot") < cleanup.indexOf("notebookViewModel.clearLocalRecords()"), "editor draft must be removed only after the archive is verified");
+assert.ok(cleanup.indexOf("notebookViewModel.clearLocalRecords()") < cleanup.indexOf("notebookViewModel.deleteNotebookKeystoreKeys()"), "notebook keys must be removed after encrypted records");
+assert.match(notebookViewModel, /suspend fun clearLocalRecords\(\)[\\s\\S]*?withContext\(ioDispatcher\)/, "local notebook cleanup runs on the IO dispatcher");
+assert.match(notebookViewModel, /suspend fun deleteNotebookKeystoreKeys\(\)[\\s\\S]*?withContext\(ioDispatcher\)/, "Keystore key deletion runs on the IO dispatcher");
 assert.ok(cleanup.includes("currentNotebookSnapshot != expectedNotebookSnapshot"), "cleanup must abort if notebook data changed after verification");
 assert.ok(cleanup.includes("currentWritingSnapshot != expectedWritingDraftSnapshot"), "cleanup must abort if the editor draft changed after verification");
 assert.ok(!cleanup.includes("AnouarXLibraryStore") && !cleanup.includes("NativeAnouarXActivity"), "cleanup has no shared-library or activity dependency");
