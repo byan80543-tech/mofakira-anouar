@@ -1718,7 +1718,7 @@ class NativeWritingActivity : ComponentActivity() {
             setPadding(dp(11), dp(9), dp(11), dp(9))
             background = outlinedBackground(Color.WHITE, line, 10)
         }
-        inAppKeyboard.attach(search)
+        inAppKeyboard.attachCompact(search)
         shell.addView(search, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(45)
         ))
@@ -2074,7 +2074,7 @@ class NativeWritingActivity : ComponentActivity() {
         }
         val find = AnwarLockedEditText(this).apply { hint = "ابحث عن العبارة"; setSingleLine(true) }
         val replace = AnwarLockedEditText(this).apply { hint = "استبدلها بـ"; setSingleLine(true) }
-        inAppKeyboard.attach(find, replace)
+        inAppKeyboard.attachCompact(find, replace)
         fields.addView(find)
         fields.addView(replace)
         AlertDialog.Builder(this)
@@ -2109,7 +2109,7 @@ class NativeWritingActivity : ComponentActivity() {
             setText("3")
             inputType = InputType.TYPE_CLASS_NUMBER
         }
-        inAppKeyboard.attach(rows, columns)
+        inAppKeyboard.attachCompact(rows, columns)
         fields.addView(rows)
         fields.addView(columns)
         AlertDialog.Builder(this).setTitle("جدول قابل للتحرير").setView(fields)
@@ -2259,7 +2259,7 @@ class NativeWritingActivity : ComponentActivity() {
             inputType = InputType.TYPE_TEXT_VARIATION_URI
             setText("https://")
         }
-        inAppKeyboard.attach(input)
+        inAppKeyboard.attachCompact(input)
         AlertDialog.Builder(this).setTitle("إدراج رابط آمن").setView(input)
             .setPositiveButton("إدراج") { _, _ ->
                 val value = input.text.toString().trim()
@@ -2288,7 +2288,7 @@ class NativeWritingActivity : ComponentActivity() {
             setSingleLine(false)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
-        inAppKeyboard.attach(input)
+        inAppKeyboard.attachCompact(input)
         AlertDialog.Builder(this).setTitle(tool.title).setView(input)
             .setPositiveButton("حساب") { _, _ ->
                 val values = Regex("-?\\d+(?:\\.\\d+)?").findAll(input.text.toString())
@@ -2336,7 +2336,7 @@ class NativeWritingActivity : ComponentActivity() {
             hint = "YYYY-MM-DD, YYYY-MM-DD"
             setSingleLine(true)
         }
-        inAppKeyboard.attach(input)
+        inAppKeyboard.attachCompact(input)
         AlertDialog.Builder(this).setTitle(tool.title)
             .setMessage("أدخل التاريخين بصيغة سنة-شهر-يوم.")
             .setView(input)
@@ -2450,7 +2450,7 @@ class NativeWritingActivity : ComponentActivity() {
             setTextColor(ink)
             setHintTextColor(muted)
         }
-        inAppKeyboard.attach(password)
+        inAppKeyboard.attachCompact(password)
         val message = TextView(this).apply {
             this.text = "سيُنشأ ملف AnouarX مستقل ومشفّر بهذه العبارة. لا تُحفظ العبارة داخل المفكرة؛ ستحتاجها عند فتح الملف في مكتبة AnouarX."
             setTextColor(muted)
