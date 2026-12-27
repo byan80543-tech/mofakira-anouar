@@ -18,7 +18,7 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
         try {
             scenario.onActivity { activity ->
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                val field = AnwarLockedEditText(activity).apply {
+                val field = AnwarSystemEditText(activity).apply {
                     isFocusableInTouchMode = true
                     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
@@ -53,7 +53,7 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
         val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
         try {
             scenario.onActivity { activity ->
-                val field = AnwarLockedEditText(activity).apply {
+                val field = AnwarSystemEditText(activity).apply {
                     isFocusableInTouchMode = true
                     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 }
