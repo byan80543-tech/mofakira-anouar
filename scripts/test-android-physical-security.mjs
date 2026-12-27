@@ -10,6 +10,7 @@ const encryptedStore = read("../android/app/src/main/java/com/anwar/mofakira/Anw
 const anouarX = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt");
 const anouarXStore = read("../android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXLibraryStore.java");
 const physicalLock = read("../android/app/src/main/java/com/anwar/mofakira/NativeSensitiveLock.kt");
+const physicalLockPolicy = read("../android/app/src/main/java/com/anwar/mofakira/NativeSensitiveLockPolicy.kt");
 
 assert.ok(notebook.includes("FLAG_SECURE"), "native notebook must block ordinary screen capture");
 assert.ok(writer.includes("FLAG_SECURE"), "native writing editor must block ordinary screen capture");
@@ -26,8 +27,12 @@ for (const [label, source] of [
 }
 
 assert.ok(physicalLock.includes("TYPE_ACCELEROMETER"), "physical privacy lock must support face-down detection");
-assert.ok(physicalLock.includes("TYPE_PROXIMITY"), "physical privacy lock must support pocket/covered-sensor detection");
-assert.ok(physicalLock.includes("CONFIRM_DELAY_MS = 900L"), "sensor lock must require a sustained signal");
+assert.ok(!physicalLock.includes("TYPE_PROXIMITY"), "proximity readings must not repeatedly relock a hand-held phone");
+assert.ok(!physicalLock.includes("proximityCovered"), "covered proximity state must never trigger authentication");
+assert.ok(physicalLock.includes("NativeSensitiveLockPolicy"), "sensor lock must delegate to the tested debounce policy");
+assert.ok(physicalLockPolicy.includes("confirmationDelayMillis: Long = 900L"), "sensor lock must require a sustained signal");
+assert.ok(physicalLockPolicy.includes("faceDownZThreshold: Float = -7.5f"), "sensor lock must only trigger in a stable face-down orientation");
+assert.ok(physicalLockPolicy.includes("elapsedRealtimeMillis - startedAt >= confirmationDelayMillis"), "sensor lock must wait for the full confirmation window");
 assert.ok(!physicalLock.includes("deleteEntry") && !physicalLock.includes("removeSnapshot") && !physicalLock.includes("clear("), "sensor events must never destroy or clear data");
 
 assert.ok(writer.includes("تصدير العمل إلى AnouarX"), "writer must expose the encrypted AnouarX export action");
