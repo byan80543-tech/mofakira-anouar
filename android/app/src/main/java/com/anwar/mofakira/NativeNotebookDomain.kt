@@ -12,7 +12,7 @@ import java.util.UUID
 @JvmInline
 internal value class NoteId private constructor(val value: String) {
     companion object {
-        private const val MAX_LENGTH = 80
+        const val MAX_LENGTH = 80
 
         fun parse(raw: String): NoteId {
             val normalized = raw.trim()
@@ -88,4 +88,6 @@ internal object NativeNotebookLimits {
     const val MAX_RICH_HTML_LENGTH = 1_350_000
     const val MAX_PLAINTEXT_BYTES = 6 * 1024 * 1024
     const val MAX_HISTORY = 15
+    const val MAX_TAGS = 12
+    const val MAX_TAG_LENGTH = 48
 }
