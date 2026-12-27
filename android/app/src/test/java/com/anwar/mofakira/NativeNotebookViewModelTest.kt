@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.resetMain
@@ -50,7 +51,7 @@ class NativeNotebookViewModelTest {
         val viewModel = NativeNotebookViewModel(source, StandardTestDispatcher(testScheduler))
         val mutableNotes = mutableListOf(sampleNote())
 
-        val saving = async {
+        val saving = async(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.save(mutableNotes, storageWritable = true, notebookOpened = true)
         }
         mutableNotes.clear()
