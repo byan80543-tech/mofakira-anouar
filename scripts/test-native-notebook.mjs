@@ -71,8 +71,8 @@ assert.match(activity, /if \(openWritingAfterAuth\)/);
 assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
 const privateCard = activity.slice(
-  activity.indexOf('private fun noteCard(note: Note): View'),
-  activity.indexOf('private fun showEditor(existing: Note?)')
+  activity.indexOf('private fun noteCard(note: NativeNotebookNote): View'),
+  activity.indexOf('private fun showEditor(existing: NativeNotebookNote?)')
 );
 assert.doesNotMatch(privateCard, /note\.title|note\.text|note\.richHtml/,
   'saved cards must never render a work title, plaintext excerpt or rich-text source');
