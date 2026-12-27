@@ -1,10 +1,12 @@
 package com.anwar.mofakira
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -45,21 +47,20 @@ class NativeWritingViewModelTest {
         val draft = sampleDraft()
         val repository = FakeRepository(draft, failSave = true)
         val viewModel = NativeWritingViewModel(repository)
-        val effects = mutableListOf<NativeWritingEffect>()
-        val collector = backgroundScope.launch {
-            viewModel.effects.collect { effect -> effects.add(effect) }
-        }
-
         viewModel.loadDraft()
         advanceUntilIdle()
+        val effect = async(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.first()
+        }
+
         viewModel.saveDraft(draft.copy(text = "تعديل غير مكتمل"), revision = 7)
         advanceUntilIdle()
 
         assertEquals(NativeWritingUiState.Ready(draft), viewModel.uiState.value)
-        assertEquals(1, effects.size)
-        assertTrue(effects.single() is NativeWritingEffect.SaveFailed)
-        assertEquals(7, (effects.single() as NativeWritingEffect.SaveFailed).revision)
-        collector.cancel()
+        assertEquals(
+            NativeWritingEffect.SaveFailed(7, "تعذّر الحفظ."),
+            effect.await()
+        )
     }
 
     @Test
@@ -68,22 +69,17 @@ class NativeWritingViewModelTest {
         val saved = draft.copy(updatedAt = 1234L)
         val repository = FakeRepository(draft, savedDraft = saved)
         val viewModel = NativeWritingViewModel(repository)
-        val effects = mutableListOf<NativeWritingEffect>()
-        val collector = backgroundScope.launch {
-            viewModel.effects.collect(effects::add)
-        }
-
         viewModel.loadDraft()
         advanceUntilIdle()
+        val effect = async(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.first()
+        }
+
         viewModel.saveDraft(draft, revision = 11)
         advanceUntilIdle()
 
         assertEquals(NativeWritingUiState.Ready(saved), viewModel.uiState.value)
-        assertEquals(
-            listOf(NativeWritingEffect.SaveCompleted(11)),
-            effects
-        )
-        collector.cancel()
+        assertEquals(NativeWritingEffect.SaveCompleted(11), effect.await())
     }
 
     @Test
@@ -91,9 +87,8 @@ class NativeWritingViewModelTest {
         val draft = sampleDraft()
         val repository = FakeRepository(draft)
         val viewModel = NativeWritingViewModel(repository)
-        val effects = mutableListOf<NativeWritingEffect>()
-        val collector = backgroundScope.launch {
-            viewModel.effects.collect(effects::add)
+        val effect = async(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.first()
         }
 
         viewModel.restoreDraft(draft)
@@ -101,8 +96,7 @@ class NativeWritingViewModelTest {
 
         assertTrue(repository.restoreCalled)
         assertEquals(NativeWritingUiState.Ready(draft), viewModel.uiState.value)
-        assertEquals(listOf(NativeWritingEffect.RestoreCompleted), effects)
-        collector.cancel()
+        assertEquals(NativeWritingEffect.RestoreCompleted, effect.await())
     }
 
     private fun sampleDraft() = NativeWritingDraft(
