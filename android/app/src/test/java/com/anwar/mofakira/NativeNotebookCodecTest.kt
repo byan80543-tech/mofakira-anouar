@@ -78,10 +78,9 @@ class NativeNotebookCodecTest {
         assertEquals("note-first", firstRecord.getString("id"))
         assertTrue(firstRecord.get("id") is String)
         assertTrue(firstRecord.getJSONArray("links").get(0) is String)
-        assertTrue(firstRecord.has("text"))
-        assertTrue(firstRecord.has("html"))
-        assertTrue(firstRecord.has("history"))
-        assertTrue(firstRecord.has("textColor"))
+        assertEquals(14, firstRecord.length())
+        listOf("title", "type", "text", "pin", "ts", "font", "size", "textColor", "paper", "html", "tags", "links", "history")
+            .forEach { field -> assertTrue("missing legacy field: $field", firstRecord.has(field)) }
 
         val decoded = codec.decodeNotes(encoded)
         assertEquals(original, decoded)
@@ -98,12 +97,33 @@ class NativeNotebookCodecTest {
         assertEquals(NativeNotebookCodec.PORTABLE_FORMAT, snapshot.getString("snapshotFormat"))
         assertEquals(NativeNotebookCodec.PORTABLE_VERSION, snapshot.getInt("snapshotVersion"))
         assertEquals("note-first", firstRecord.getString("id"))
+        assertEquals(14, firstRecord.length())
         assertEquals("Amiri", firstRecord.getString("font"))
         assertEquals("poetry", firstRecord.getString("paper"))
+        listOf("title", "type", "text", "pin", "ts", "font", "size", "textColor", "paper", "html", "tags", "links", "history")
+            .forEach { field -> assertTrue("missing portable field: $field", firstRecord.has(field)) }
         assertTrue(firstRecord.getJSONArray("links").get(0) is String)
 
         val decoded = codec.decodePortableNotes(snapshotText)
         assertEquals(original, decoded)
+    }
+
+    @Test
+    fun legacyRecordsWithoutTagsOrLinksRemainReadable() {
+        val legacyRecord = localRecord("legacy").also {
+            it.remove("tags")
+            it.remove("links")
+        }
+        val payload = JSONObject()
+            .put("formatVersion", NativeNotebookCodec.FORMAT_VERSION)
+            .put("notes", JSONArray().put(legacyRecord))
+            .toString()
+            .toByteArray(StandardCharsets.UTF_8)
+
+        val decoded = codec().decodeNotes(payload).single()
+
+        assertTrue(decoded.tags.isEmpty())
+        assertTrue(decoded.links.isEmpty())
     }
 
     @Test
