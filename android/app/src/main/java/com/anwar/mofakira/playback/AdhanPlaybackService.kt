@@ -12,7 +12,9 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -28,6 +30,17 @@ class AdhanPlaybackService : Service() {
     private var focusRequest: Any? = null
     private var audioManager: AudioManager? = null
     private var pendingEventId: String? = null
+    private var hasAudioFocus = false
+    private var playerPrepared = false
+    private var playbackPausedForFocus = false
+    private var ducked = false
+    private var playbackVolume = 1f
+    private var testPlayback = false
+    private var playbackStartedOnce = false
+
+    private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { change ->
+        handleAudioFocusChange(change)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -76,14 +89,17 @@ class AdhanPlaybackService : Service() {
         }
 
         val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME)?.take(48) ?: "الصلاة"
+        playbackVolume = config.volume.coerceIn(0f, 1f)
+        testPlayback = testMode
         Log.i(TAG, "Preparing bundled local adhan audio")
         try {
             startAsForeground(prayerName)
             stopPlayerOnly()
-            requestAudioFocus()
+            if (!requestAudioFocus()) {
+                throw IllegalStateException("Android did not grant audio focus for the adhan.")
+            }
 
             val media = MediaPlayer()
-            media.setVolume(config.volume, config.volume)
             player = media
             pendingEventId = eventId
             media.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
@@ -95,34 +111,8 @@ class AdhanPlaybackService : Service() {
             )
             media.setOnPreparedListener { prepared ->
                 if (player === prepared) {
-                    try {
-                        // Start audio before recording the completion marker. The
-                        // encrypted calendar is large, so persist the marker off
-                        // the MediaPlayer callback thread.
-                        prepared.start()
-                        if (!testMode && !eventId.isNullOrBlank()) {
-                            val appContext = applicationContext
-                            Thread(
-                                {
-                                    runCatching { PrayerSettings.setLastFired(appContext, eventId) }
-                                        .onFailure {
-                                            NativeShadowLedger.record(appContext, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
-                                            Log.e(TAG, "Unable to commit local adhan event completion marker", it)
-                                        }
-                                },
-                                "AnwarAdhanEventMarker"
-                            ).apply {
-                                isDaemon = true
-                                start()
-                            }
-                        }
-                        Log.i(TAG, "Adhan playback started successfully")
-                    } catch (error: Exception) {
-                        NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
-                        Log.e(TAG, "Adhan playback could not start", error)
-                        stopPlayback()
-                        stopSelf()
-                    }
+                    playerPrepared = true
+                    startPreparedPlayback()
                 }
             }
             media.setOnCompletionListener {
@@ -193,45 +183,152 @@ class AdhanPlaybackService : Service() {
         }
     }
 
-    private fun requestAudioFocus() {
-        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    private fun requestAudioFocus(): Boolean {
+        abandonAudioFocus()
+        val manager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioManager = manager
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val attributes = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build()
             val request = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(attributes)
-                .setOnAudioFocusChangeListener { }
+                .setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(focusChangeListener, Handler(Looper.getMainLooper()))
                 .build()
             focusRequest = request
-            audioManager?.requestAudioFocus(request)
+            manager.requestAudioFocus(request)
         } else {
             @Suppress("DEPRECATION")
-            audioManager?.requestAudioFocus(
-                null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+            manager.requestAudioFocus(
+                focusChangeListener,
+                AudioManager.STREAM_ALARM,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
             )
         }
+
+        hasAudioFocus = NativeAdhanAudioFocusPolicy.isGranted(result)
+        if (!hasAudioFocus) {
+            Log.w(TAG, "Android denied audio focus; adhan playback will not start")
+            abandonAudioFocus()
+        }
+        return hasAudioFocus
+    }
+
+    private fun handleAudioFocusChange(change: Int) {
+        when (NativeAdhanAudioFocusPolicy.action(change)) {
+            NativeAdhanAudioFocusAction.GAIN -> {
+                hasAudioFocus = true
+                ducked = false
+                applyPlaybackVolume()
+                if (playbackPausedForFocus) startPreparedPlayback()
+            }
+            NativeAdhanAudioFocusAction.PAUSE -> {
+                hasAudioFocus = false
+                val active = player ?: return
+                playbackPausedForFocus = true
+                if (playerPrepared) {
+                    runCatching {
+                        if (active.isPlaying) active.pause()
+                    }.onFailure {
+                        Log.w(TAG, "Unable to pause adhan after transient audio-focus loss", it)
+                    }
+                }
+            }
+            NativeAdhanAudioFocusAction.DUCK -> {
+                ducked = true
+                applyPlaybackVolume()
+            }
+            NativeAdhanAudioFocusAction.STOP -> {
+                hasAudioFocus = false
+                stopPlayback()
+                stopSelf()
+            }
+            NativeAdhanAudioFocusAction.IGNORE -> Unit
+        }
+    }
+
+    private fun applyPlaybackVolume() {
+        val active = player ?: return
+        if (!playerPrepared) return
+        val multiplier = if (ducked) DUCK_VOLUME_MULTIPLIER else 1f
+        val effectiveVolume = (playbackVolume * multiplier).coerceIn(0f, 1f)
+        runCatching { active.setVolume(effectiveVolume, effectiveVolume) }
+            .onFailure { Log.w(TAG, "Unable to apply current adhan volume", it) }
+    }
+
+    private fun startPreparedPlayback() {
+        val active = player ?: return
+        if (!playerPrepared) return
+        if (!hasAudioFocus) {
+            playbackPausedForFocus = true
+            return
+        }
+
+        try {
+            applyPlaybackVolume()
+            if (!active.isPlaying) active.start()
+            playbackPausedForFocus = false
+
+            if (!playbackStartedOnce) {
+                playbackStartedOnce = true
+                val eventId = pendingEventId
+                if (!testPlayback && !eventId.isNullOrBlank()) {
+                    val appContext = applicationContext
+                    Thread(
+                        {
+                            runCatching { PrayerSettings.setLastFired(appContext, eventId) }
+                                .onFailure {
+                                    NativeShadowLedger.record(appContext, NativeShadowSignal.PRAYER_SETTINGS_REJECTED)
+                                    Log.e(TAG, "Unable to commit local adhan event completion marker", it)
+                                }
+                        },
+                        "AnwarAdhanEventMarker"
+                    ).apply {
+                        isDaemon = true
+                        start()
+                    }
+                }
+            }
+            Log.i(TAG, "Adhan playback started or resumed with audio focus")
+        } catch (error: Exception) {
+            NativeShadowLedger.record(this, NativeShadowSignal.PRAYER_PLAYBACK_REJECTED)
+            Log.e(TAG, "Adhan playback could not start or resume", error)
+            stopPlayback()
+            stopSelf()
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        val manager = audioManager
+        if (manager != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val request = focusRequest as? android.media.AudioFocusRequest
+                if (request != null) runCatching { manager.abandonAudioFocusRequest(request) }
+            } else {
+                @Suppress("DEPRECATION")
+                runCatching { manager.abandonAudioFocus(focusChangeListener) }
+            }
+        }
+        focusRequest = null
+        hasAudioFocus = false
     }
 
     private fun stopPlayerOnly() {
         runCatching { player?.stop() }
         runCatching { player?.release() }
         player = null
+        playerPrepared = false
+        playbackPausedForFocus = false
+        ducked = false
+        playbackStartedOnce = false
     }
 
     private fun stopPlayback() {
         stopPlayerOnly()
         pendingEventId = null
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            (focusRequest as? android.media.AudioFocusRequest)?.let {
-                audioManager?.abandonAudioFocusRequest(it)
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager?.abandonAudioFocus(null)
-        }
-        focusRequest = null
+        abandonAudioFocus()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -257,6 +354,7 @@ class AdhanPlaybackService : Service() {
         const val EXTRA_EVENT_ID = "event_id"
         private const val CHANNEL_ID = "adhan_playback"
         private const val NOTIFICATION_ID = 7120
+        private const val DUCK_VOLUME_MULTIPLIER = 0.2f
         private val VALID_PRAYERS = setOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     }
 }
