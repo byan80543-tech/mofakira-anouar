@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 const notebook = read("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt");
+const notebookRepository = read("../android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt");
 const writer = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt");
 const writingStore = read("../android/app/src/main/java/com/anwar/mofakira/NativeWritingStore.kt");
 const encryptedStore = read("../android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt");
@@ -17,7 +18,7 @@ assert.ok(writer.includes("FLAG_SECURE"), "native writing editor must block ordi
 assert.ok(anouarX.includes("FLAG_SECURE"), "standalone AnouarX reader must block ordinary screen capture");
 
 for (const [label, source] of [
-  ["notebook keystore", notebook],
+  ["notebook keystore", notebookRepository],
   ["private preferences keystore", encryptedStore],
   ["AnouarX catalogue keystore", anouarXStore],
 ]) {
