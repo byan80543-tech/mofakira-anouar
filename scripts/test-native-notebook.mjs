@@ -192,7 +192,7 @@ assert.match(activity, /private const val MAX_HISTORY = 15/);
 assert.match(activity, /takeLast\(MAX_HISTORY\)/);
 assert.match(activity, /parseHistory\(item\.optJSONArray\("history"\)\)/);
 assert.match(activity, /current\.toHistoryVersion\(\)/);
-assert.match(activity, /val font: String/);
+assert.match(notebookDomain, /val font: String/, "font choice is part of the immutable notebook domain model");
 assert.match(activity, /val sizeSp: Int/);
 assert.match(activity, /val textColor: Int/);
 assert.match(activity, /val paper: String/);
