@@ -177,19 +177,19 @@ assert.match(activity, /AnwarAndroidPalette\.Background/, "the native notebook u
 assert.match(activity, /AnwarAndroidPalette\.PrimaryDark/, "the native notebook chrome uses the shared Android primary");
 assert.doesNotMatch(activity, /preferences\.getInt\("palette_color"/, "website-like per-screen palette overrides are removed");
 
-assert.match(activity, /put\("text", note\.text\)/,
+assert.match(notebookCodec, /\.put\("text", note\.text\)/,
   'native records store plain text using the legacy-compatible text field');
-assert.match(activity, /put\("type", note\.type\)/);
-assert.match(activity, /put\("pin", note\.pinned\)/);
-assert.match(activity, /put\("ts", note\.updatedAt\)/);
-assert.match(activity, /put\("font", note\.font\)/);
-assert.match(activity, /put\("size", note\.sizeSp\)/);
-assert.match(activity, /put\("textColor", note\.textColor\)/);
-assert.match(activity, /put\("paper", note\.paper\)/);
-assert.match(activity, /put\("history", encodeHistory\(note\.history\)\)/);
+assert.match(notebookCodec, /\.put\("type", note\.type\)/);
+assert.match(notebookCodec, /\.put\("pin", note\.pinned\)/);
+assert.match(notebookCodec, /\.put\("ts", note\.updatedAt\)/);
+assert.match(notebookCodec, /\.put\("font", note\.font\)/);
+assert.match(notebookCodec, /\.put\("size", note\.sizeSp\)/);
+assert.match(notebookCodec, /\.put\("textColor", note\.textColor\)/);
+assert.match(notebookCodec, /\.put\("paper", note\.paper\)/);
+assert.match(notebookCodec, /put\("history", encodeHistory\(note\.history\)\)/);
 assert.match(notebookDomain, /const val MAX_HISTORY = 15/);
 assert.match(notebookCodec, /takeLast\(NativeNotebookLimits\.MAX_HISTORY\)/);
-assert.match(activity, /parseHistory\(item\.optJSONArray\("history"\)\)/);
+assert.match(notebookCodec, /decodeHistory\(item\.optJSONArray\("history"\)\)/);
 assert.match(activity, /current\.toHistoryVersion\(\)/);
 assert.match(notebookDomain, /val font: String/, "font choice is part of the immutable notebook domain model");
 assert.match(notebookDomain, /val sizeSp: Int/, "the sizeSp field belongs to the notebook domain model");
