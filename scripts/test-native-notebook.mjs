@@ -281,8 +281,8 @@ assert.match(activity, /selectedTextSize/);
 assert.match(activity, /bodyInput\.textSize = selectedTextSize\.toFloat\(\)/);
 assert.match(activity, /bodyInput\.typeface = fontTypeface\(value\)/);
 assert.match(activity, /bodyInput\.background = if \(selectedPaper == "plain"\) null\s+else paperBackground\(selectedPaper, 12\)/);
-assert.match(activity, /root\.optInt\("formatVersion", -1\)/);
-assert.match(activity, /body\.isBlank\(\)/,
+assert.match(notebookCodec, /root\.optInt\("formatVersion", -1\)/);
+assert.match(notebookCodec, /body\.isBlank\(\)/,
   'empty work cannot be silently saved');
 
 assert.match(activity, /AndroidKeyStore/);
