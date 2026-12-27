@@ -83,7 +83,7 @@ class NativeNotebookCodecTest {
             .forEach { field -> assertTrue("missing legacy field: $field", firstRecord.has(field)) }
 
         val decoded = codec.decodeNotes(encoded)
-        assertEquals(original, decoded)
+        assertNotesExactly(original, decoded)
     }
 
     @Test
@@ -207,6 +207,44 @@ class NativeNotebookCodecTest {
 
         assertEquals("sans-serif", decoded[0].font)
         assertEquals("serif", decoded[1].font)
+    }
+
+
+    private fun assertNotesExactly(
+        expected: List<NativeNotebookNote>,
+        actual: List<NativeNotebookNote>
+    ) {
+        assertEquals("note count", expected.size, actual.size)
+        expected.zip(actual).forEachIndexed { index, (left, right) ->
+            assertEquals("notes[$index].id", left.id, right.id)
+            assertEquals("notes[$index].title", left.title, right.title)
+            assertEquals("notes[$index].type", left.type, right.type)
+            assertEquals("notes[$index].text", left.text, right.text)
+            assertEquals("notes[$index].pinned", left.pinned, right.pinned)
+            assertEquals("notes[$index].updatedAt", left.updatedAt, right.updatedAt)
+            assertEquals("notes[$index].font", left.font, right.font)
+            assertEquals("notes[$index].sizeSp", left.sizeSp, right.sizeSp)
+            assertEquals("notes[$index].textColor", left.textColor, right.textColor)
+            assertEquals("notes[$index].paper", left.paper, right.paper)
+            assertEquals("notes[$index].richHtml", left.richHtml, right.richHtml)
+            assertEquals("notes[$index].tags", left.tags, right.tags)
+            assertEquals("notes[$index].links", left.links, right.links)
+            assertEquals("notes[$index].history size", left.history.size, right.history.size)
+            left.history.zip(right.history).forEachIndexed { versionIndex, (old, new) ->
+                assertEquals("notes[$index].history[$versionIndex].title", old.title, new.title)
+                assertEquals("notes[$index].history[$versionIndex].type", old.type, new.type)
+                assertEquals("notes[$index].history[$versionIndex].text", old.text, new.text)
+                assertEquals("notes[$index].history[$versionIndex].updatedAt", old.updatedAt, new.updatedAt)
+                assertEquals("notes[$index].history[$versionIndex].font", old.font, new.font)
+                assertEquals("notes[$index].history[$versionIndex].sizeSp", old.sizeSp, new.sizeSp)
+                assertEquals("notes[$index].history[$versionIndex].textColor", old.textColor, new.textColor)
+                assertEquals("notes[$index].history[$versionIndex].paper", old.paper, new.paper)
+                assertEquals("notes[$index].history[$versionIndex].pinned", old.pinned, new.pinned)
+                assertEquals("notes[$index].history[$versionIndex].richHtml", old.richHtml, new.richHtml)
+                assertEquals("notes[$index].history[$versionIndex].tags", old.tags, new.tags)
+                assertEquals("notes[$index].history[$versionIndex].links", old.links, new.links)
+            }
+        }
     }
 
     private fun localRecord(id: String): JSONObject = JSONObject()
