@@ -171,9 +171,9 @@ assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\/\/|OkHttp|Ret
 // hardware typing, paste and drag-and-drop text injection.
 assert.match(lockedField, /class AnwarLockedEditText\(context: Context\) : EditText\(context\)/);
 assert.match(lockedField, /showSoftInputOnFocus = false/);
-assert.match(lockedField, /override fun onTouchEvent\(event: MotionEvent\): Boolean/);
-assert.match(lockedField, /placeCaretAt\(event\.x, event\.y\)/);
-assert.match(lockedField, /getOffsetForHorizontal\(line, layoutX\)/);
+assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = true/);
+assert.doesNotMatch(lockedField, /override fun onTouchEvent|placeCaretAt|getOffsetForHorizontal/,
+  "caret placement and selection gestures must remain under Android's native Editor pipeline");
 assert.match(lockedField, /isCursorVisible = true/);
 assert.match(lockedField, /highlightColor = Color\.argb\(112, 184, 137, 37\)/);
 assert.match(lockedField, /textCursorDrawable = GradientDrawable\(\)/);
@@ -181,12 +181,16 @@ assert.match(lockedField, /setSize\(/);
 assert.match(caretInstrumentedTest, /The insertion caret must remain visible/);
 assert.match(caretInstrumentedTest, /Text selection must have a visible highlight/);
 assert.match(caretInstrumentedTest, /field\.textCursorDrawable/);
-assert.match(lockedField, /getLongPressTimeout/);
+assert.match(caretInstrumentedTest, /Android must recognize the field as an editor/);
+assert.match(caretInstrumentedTest, /must not expose an InputConnection/);
+assert.match(caretInstrumentedTest, /Android's insertion handle drawable must be available/);
+assert.match(caretInstrumentedTest, /Android's left selection handle drawable must be available/);
+assert.match(caretInstrumentedTest, /Android's right selection handle drawable must be available/);
 assert.match(caretInstrumentedTest, /tappingInsideArabicWordMovesCaretAndBackspaceDeletesThere/);
 assert.match(caretInstrumentedTest, /field\.dispatchTouchEvent\(down\)/);
 assert.match(caretInstrumentedTest, /field\.dispatchTouchEvent\(up\)/);
 assert.match(caretInstrumentedTest, /original\.removeRange\(target - 1, target\)/);
-assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = false/);
+assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = true/);
 assert.match(lockedField, /onCreateInputConnection\(outAttrs: EditorInfo\): InputConnection\? = null/);
 assert.match(lockedField, /event\.isPrintingKey\(\)/);
 assert.match(lockedField, /KEYCODE_FORWARD_DEL/);
