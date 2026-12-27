@@ -252,7 +252,7 @@ internal class NativeNotebookCodec(
             }
             val normalized = NativeKnowledgeSearch.normalize(tag)
             require(normalized.isNotBlank()) { "وسم عمل غير صالح." }
-            unique.putIfAbsent(normalized, tag)
+            if (normalized !in unique) unique[normalized] = tag
         }
         return unique.values.toList()
     }
