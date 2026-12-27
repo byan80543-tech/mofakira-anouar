@@ -644,7 +644,7 @@ class NativeTasbihActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        customInput = AnwarLockedEditText(this).apply {
+        customInput = AnwarSystemEditText(this).apply {
             textSize = 13f
             setTextColor(palette.text)
             setHintTextColor(palette.muted)
