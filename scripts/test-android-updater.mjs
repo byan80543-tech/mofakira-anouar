@@ -45,8 +45,16 @@ assert.match(updater, /fun showUpdateDialog\(\)/,
   'the authenticated updater must expose its install flow to the services menu');
 assert.match(updater, /pendingDialogRequest/,
   'a user request made during an update check must be presented when the check completes');
-assert.match(updater, /افتح الخدمات ثم «تحديث مفكرة أنوار»/,
-  'download completion must direct the user to the services menu for installation');
+assert.match(updater, /pendingAutomaticUpdateDialog = true/,
+  'a newly published release must schedule its update dialog automatically');
+assert.match(updater, /showAvailableUpdateDialog\(available\)/,
+  'the available update dialog must be shown without requiring the services menu');
+assert.match(updater, /pendingPreparedDialog = true/,
+  'a verified download must schedule the installation-ready dialog');
+assert.match(updater, /if \(activity\.hasWindowFocus\(\)\) showPreparedUpdateDialog\(\)/,
+  'the installation-ready dialog must appear automatically when the app is visible');
+assert.doesNotMatch(updater, /اكتمل تنزيل التحديث والتحقق من سلامته\. افتح الخدمات/,
+  'download completion must not require the user to navigate to services for the install prompt');
 assert.match(updater, /NativeUpdateRedirectPolicy\.isAllowedInitialRequest\(address, accept\)/,
   'metadata and binary release requests must pass an exact source allowlist');
 assert.match(updater, /instanceFollowRedirects = false/,
