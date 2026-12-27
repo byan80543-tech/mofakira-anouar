@@ -1146,14 +1146,6 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-        Toast.makeText(
-            this,
-            "الملف المشفر محفوظ في المكان الذي اخترته. افتحه يدويًا في AnouarX من مدير الملفات.",
-            Toast.LENGTH_LONG
-        ).show()
-        finish()
-    }
-
     private fun restoreAnouarXDocument(uri: Uri) {
         Thread {
             val result = runCatching {
