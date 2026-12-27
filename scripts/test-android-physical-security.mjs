@@ -52,8 +52,8 @@ assert.ok(notebook.includes("إخلاء النسخ المحلية الآن"), "l
 const cleanup = notebook.slice(notebook.indexOf("private fun completeSafeEvacuation"), notebook.indexOf("private fun restoreAnouarXDocument"));
 assert.ok(cleanup.indexOf("NativeWritingStore.removeSnapshot") < cleanup.indexOf("notebookViewModel.clearLocalRecords()"), "editor draft must be removed only after the archive is verified");
 assert.ok(cleanup.indexOf("notebookViewModel.clearLocalRecords()") < cleanup.indexOf("notebookViewModel.deleteNotebookKeystoreKeys()"), "notebook keys must be removed after encrypted records");
-assert.match(notebookViewModel, /suspend fun clearLocalRecords\(\)[\\s\\S]*?withContext\(ioDispatcher\)/, "local notebook cleanup runs on the IO dispatcher");
-assert.match(notebookViewModel, /suspend fun deleteNotebookKeystoreKeys\(\)[\\s\\S]*?withContext\(ioDispatcher\)/, "Keystore key deletion runs on the IO dispatcher");
+assert.match(notebookViewModel, /suspend fun clearLocalRecords\(\)[\s\S]*?withContext\(ioDispatcher\)/, "local notebook cleanup runs on the IO dispatcher");
+assert.match(notebookViewModel, /suspend fun deleteNotebookKeystoreKeys\(\)[\s\S]*?withContext\(ioDispatcher\)/, "Keystore key deletion runs on the IO dispatcher");
 assert.ok(cleanup.includes("currentNotebookSnapshot != expectedNotebookSnapshot"), "cleanup must abort if notebook data changed after verification");
 assert.ok(cleanup.includes("currentWritingSnapshot != expectedWritingDraftSnapshot"), "cleanup must abort if the editor draft changed after verification");
 assert.ok(!cleanup.includes("AnouarXLibraryStore") && !cleanup.includes("NativeAnouarXActivity"), "cleanup has no shared-library or activity dependency");
