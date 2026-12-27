@@ -92,6 +92,11 @@ fun NativeHomeScreen(
     onOpenNativeWriting: () -> Unit,
     onOpenNotebook: () -> Unit,
     onOpenWritingTools: () -> Unit,
+    onOpenPersonalKnowledge: () -> Unit,
+    onOpenPersonalBackup: () -> Unit,
+    onOpenPersonalSync: () -> Unit,
+    onOpenPersonalAutomation: () -> Unit,
+    onOpenPersonalPublishing: () -> Unit,
     onLockApp: () -> Unit
 ) {
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
@@ -283,6 +288,13 @@ fun NativeHomeScreen(
                     HomeDrawerRow("صفحة كتابة جديدة", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenNativeWriting() }
                     HomeDrawerRow("كتاباتي المحفوظة", mainText, HomeGlyph.ARCHIVE) { drawerOpen = false; onOpenNotebook() }
                     HomeDrawerRow("مركز أدوات الكتابة", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenWritingTools() }
+                    Spacer(Modifier.height(10.dp))
+                    Text("مساحة العمل الشخصية", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+                    HomeDrawerRow("العقل الثاني والبحث", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenPersonalKnowledge() }
+                    HomeDrawerRow("الحماية والنسخ المشفر", mainText, HomeGlyph.LOCK) { drawerOpen = false; onOpenPersonalBackup() }
+                    HomeDrawerRow("المزامنة المباشرة بين الأجهزة", mainText, HomeGlyph.RADIO) { drawerOpen = false; onOpenPersonalSync() }
+                    HomeDrawerRow("الأتمتة والمهام المحلية", mainText, HomeGlyph.CLOCK) { drawerOpen = false; onOpenPersonalAutomation() }
+                    HomeDrawerRow("التصدير والنشر", mainText, HomeGlyph.ARCHIVE) { drawerOpen = false; onOpenPersonalPublishing() }
                     Spacer(Modifier.height(10.dp))
                     Text("الأدوات والخدمات", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
                     HomeDrawerRow("القرآن الكريم", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenAudio() }
