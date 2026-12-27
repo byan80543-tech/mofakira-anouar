@@ -2982,32 +2982,6 @@ class NativeNotebookActivity : FragmentActivity() {
     private fun richHtmlFromEditor(value: Spanned): String =
         normalizeRichHtml(Html.toHtml(value))
 
-    private fun noteTextFromJson(item: JSONObject): String {
-        val raw = if (item.has("text") && !item.isNull("text")) {
-            item.optString("text", "")
-        } else {
-            Html.fromHtml(item.optString("html", "")).toString()
-        }
-        return raw.replace("\u0000", "").replace("\r\n", "\n").trimEnd()
-    }
-
-    private fun nativeFontFromExternal(value: String): String = when (value.trim().lowercase(Locale.ROOT)) {
-        "cairo", "sans-serif", "ibm plex sans arabic", "tajawal", "noto sans arabic" -> "sans-serif"
-        else -> "serif"
-    }
-
-    private fun nativePaperFromExternal(value: String): String = when (value) {
-        "framed" -> "framed"
-        "poetry" -> "poetry"
-        "ruled" -> "ruled"
-        "cream" -> "cream"
-        "parchment" -> "parchment"
-        "mint" -> "mint"
-        "blue" -> "blue"
-        "rose" -> "rose"
-        else -> "plain"
-    }
-
     private fun saveEncryptedState(): Boolean {
         if (!storageAvailable) {
             storageMessage = "الحفظ متوقف حمايةً للسجل المشفر. لم نغيّر البيانات السابقة."
