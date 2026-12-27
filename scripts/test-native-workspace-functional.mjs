@@ -18,8 +18,8 @@ const releaseWorkflow = read(".github/workflows/android-release.yml");
 const buildWorkflow = read(".github/workflows/build-anwar-android.yml");
 
 assert.match(gradle, /applicationId\s*=\s*"com\.anwar\.mofakira"/, "production application identity must stay fixed");
-assert.match(gradle, /versionCode\s*=\s*63/);
-assert.match(gradle, /versionName\s*=\s*"0\.10\.44"/);
+assert.match(gradle, /versionCode\s*=\s*64/);
+assert.match(gradle, /versionName\s*=\s*"0\.10\.45"/);
 assert.match(manifest, /NativeLocalAutomationActivity[\s\S]*?android:exported="false"/);
 assert.match(manifest, /NativeLocalReminderRescheduleReceiver[\s\S]*?android:exported="false"/);
 assert.match(manifest, /android\.intent\.action\.BOOT_COMPLETED/);
@@ -53,6 +53,14 @@ assert.ok(epub.includes('dir=\\\"rtl\\\"'), "EPUB navigation and chapters must d
 assert.match(epub, /private fun xml\(/);
 assert.match(epub, /UUID\.randomUUID\(\)/);
 assert.match(epub, /fun validate\(/);
+assert.match(epub, /dcterms:modified/);
+assert.match(epub, /SimpleDateFormat\("yyyy-MM-dd/);
+assert.match(epub, /TimeZone\.getTimeZone\("UTC"\)/);
+assert.match(notebook, /finally \{[\s\S]*?readBack\?\.fill\(0\)[\s\S]*?bytes\.fill\(0\)/);
+assert.match(notebook, /REQUEST_BOOK_PDF_EXPORT\) \{ pendingBookPdf\?\.fill\(0\); pendingBookPdf = null \}/);
+const destroyBlock = notebook.slice(notebook.indexOf("override fun onDestroy()"), notebook.indexOf("private fun showEncryptedBackupMenu"));
+assert.match(destroyBlock, /pendingBookPdf\?\.fill\(0\)/);
+assert.match(destroyBlock, /pendingBookEpub\?\.fill\(0\)/);
 
 assert.match(reminders, /AES\/GCM\/NoPadding/);
 assert.match(reminders, /AndroidKeyStore/);
@@ -63,6 +71,12 @@ assert.match(automation, /TimePickerDialog/);
 assert.match(automation, /POST_NOTIFICATIONS/);
 assert.match(automation, /NativeLocalReminderScheduler\.saveAndSchedule/);
 assert.match(automation, /إيقاف التذكير/);
+assert.match(reminders, /object NativeReminderNotification/);
+assert.match(reminders, /getNotificationChannel\(CHANNEL_ID\)/);
+assert.match(reminders, /IMPORTANCE_NONE/);
+assert.match(automation, /NativeReminderNotification\.areEnabled/);
+assert.match(automation, /ACTION_APP_NOTIFICATION_SETTINGS/);
+assert.match(automation, /override fun onResume\(\)/);
 assert.doesNotMatch(reminders, /HttpURLConnection|OkHttpClient|Socket\(/, "local reminders must not add network behavior");
 
 assert.match(main, /AppUpdateManager\(this\)\.also\s*\{\s*it\.start\(\)\s*\}/);

@@ -59,7 +59,9 @@ const activityResult = notebook.slice(
   notebook.indexOf("private fun showOptionPicker")
 );
 assert.match(activityResult, /REQUEST_BOOK_PDF_EXPORT -> persistNativeBookPdf\(uri\)/);
-assert.match(activityResult, /REQUEST_BOOK_PDF_EXPORT\) pendingBookPdf = null/);
+assert.match(activityResult, /REQUEST_BOOK_PDF_EXPORT\) \{ pendingBookPdf\?\.fill\(0\); pendingBookPdf = null \}/);
+assert.match(notebook, /readBack\?\.fill\(0\)/, "The PDF read-back buffer is wiped after verification.");
+assert.match(notebook, /bytes\.fill\(0\)/, "The in-memory PDF source buffer is wiped after saving.");
 
 assert.match(notebook, /private const val REQUEST_BOOK_PDF_EXPORT = 7303/);
 assert.match(notebook, /private const val BOOK_PDF_PAGE_WIDTH = 595/);

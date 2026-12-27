@@ -550,6 +550,10 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        pendingBookPdf?.fill(0)
+        pendingBookPdf = null
+        pendingBookEpub?.fill(0)
+        pendingBookEpub = null
         clearPendingAnouarXTransfer()
         sensitiveLock?.stop()
         editorProsodyRuntime?.destroy()
@@ -1379,7 +1383,7 @@ class NativeNotebookActivity : FragmentActivity() {
             val result = runCatching { NativeEpubExporter.build("مختارات من مفكرة أنوار", "أنوار أومليلي", chapters) }
             runOnUiThread {
                 if (progress.isShowing) progress.dismiss()
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed) { result.getOrNull()?.fill(0); return@runOnUiThread }
                 result.onSuccess { bytes ->
                     pendingBookEpub?.fill(0); pendingBookEpub = bytes
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "application/epub+zip"; putExtra(Intent.EXTRA_TITLE, "مختارات-من-مفكرة-أنوار.epub") }
@@ -1407,7 +1411,7 @@ class NativeNotebookActivity : FragmentActivity() {
             }
             runOnUiThread {
                 if (progress.isShowing) progress.dismiss()
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed) { result.getOrNull()?.fill(0); return@runOnUiThread }
                 result.onSuccess { bytes ->
                     pendingBookPdf = bytes
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -1420,6 +1424,7 @@ class NativeNotebookActivity : FragmentActivity() {
                         startActivityForResult(intent, REQUEST_BOOK_PDF_EXPORT)
                     }.onFailure { error ->
                         externalActivityPending = false
+                        pendingBookPdf?.fill(0)
                         pendingBookPdf = null
                         Toast.makeText(
                             this,
@@ -1711,22 +1716,26 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private fun persistNativeBookPdf(uri: android.net.Uri) {
         val bytes = pendingBookPdf ?: return
+        var readBack: ByteArray? = null
         try {
             contentResolver.openOutputStream(uri, "w")?.use { output ->
                 output.write(bytes)
                 output.flush()
             } ?: throw IllegalStateException("تعذّر فتح ملف الكتاب للكتابة.")
-            val readBack = contentResolver.openInputStream(uri)?.use { input ->
+            val verifiedBytes = contentResolver.openInputStream(uri)?.use { input ->
                 readLimited(input, MAX_BOOK_PDF_BYTES)
             } ?: throw IllegalStateException("تعذّرت مراجعة كتاب PDF بعد الحفظ.")
-            require(readBack.contentEquals(bytes)) {
+            readBack = verifiedBytes
+            require(verifiedBytes.contentEquals(bytes)) {
                 "لم تتطابق مراجعة ملف الكتاب مع النسخة التي أُنشئت."
             }
-            pendingBookPdf = null
             Toast.makeText(this, "تم حفظ كتاب PDF والتحقق من الملف.", Toast.LENGTH_LONG).show()
         } catch (error: Exception) {
-            pendingBookPdf = null
             Toast.makeText(this, error.message ?: "تعذّر حفظ كتاب PDF.", Toast.LENGTH_LONG).show()
+        } finally {
+            readBack?.fill(0)
+            bytes.fill(0)
+            if (pendingBookPdf === bytes) pendingBookPdf = null
         }
     }
 
@@ -4132,7 +4141,7 @@ class NativeNotebookActivity : FragmentActivity() {
         if (resultCode != RESULT_OK) {
             if (requestCode == REQUEST_EXPORT) pendingExportJson = null
             if (requestCode == REQUEST_IMPORT) pendingImportJson = null
-            if (requestCode == REQUEST_BOOK_PDF_EXPORT) pendingBookPdf = null
+            if (requestCode == REQUEST_BOOK_PDF_EXPORT) { pendingBookPdf?.fill(0); pendingBookPdf = null }
             if (requestCode == REQUEST_BOOK_EPUB_EXPORT) { pendingBookEpub?.fill(0); pendingBookEpub = null }
             if (requestCode == REQUEST_ANOUARX_EXPORT) clearPendingAnouarXTransfer()
             return
@@ -4141,7 +4150,7 @@ class NativeNotebookActivity : FragmentActivity() {
         if (uri == null) {
             if (requestCode == REQUEST_EXPORT) pendingExportJson = null
             if (requestCode == REQUEST_IMPORT) pendingImportJson = null
-            if (requestCode == REQUEST_BOOK_PDF_EXPORT) pendingBookPdf = null
+            if (requestCode == REQUEST_BOOK_PDF_EXPORT) { pendingBookPdf?.fill(0); pendingBookPdf = null }
             if (requestCode == REQUEST_BOOK_EPUB_EXPORT) { pendingBookEpub?.fill(0); pendingBookEpub = null }
             if (requestCode == REQUEST_ANOUARX_EXPORT) clearPendingAnouarXTransfer()
             return

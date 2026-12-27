@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.app.TimePickerDialog
 import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -25,6 +28,7 @@ class NativeLocalAutomationActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = AnwarAndroidPalette.PrimaryDark; window.navigationBarColor = AnwarAndroidPalette.Background; window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        NativeReminderNotification.ensureChannel(this)
         val saved = NativeLocalReminderStore.read(this)
         if (saved != null) { hour = saved.hour; minute = saved.minute } else { val now = Calendar.getInstance(); hour = now.get(Calendar.HOUR_OF_DAY); minute = now.get(Calendar.MINUTE) }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutDirection = View.LAYOUT_DIRECTION_RTL; gravity = Gravity.TOP; setPadding(dp(20), dp(18), dp(20), dp(24)); setBackgroundColor(AnwarAndroidPalette.Background) }
@@ -42,7 +46,40 @@ class NativeLocalAutomationActivity : Activity() {
     }
     private fun button(label: String, action: () -> Unit) = Button(this).apply { text = label; isAllCaps = false; setOnClickListener { action() } }
     private fun updateTime() { timeLabel.text = "وقت التذكير اليومي: " + "%02d:%02d".format(Locale.ROOT, hour, minute) }
-    private fun updateStatus() { val saved = NativeLocalReminderStore.read(this); statusLabel.text = if (saved == null) "لا يوجد تذكير يومي مفعّل حالياً." else "التذكير مفعّل يومياً عند " + "%02d:%02d".format(Locale.ROOT, saved.hour, saved.minute) + "." }
+    override fun onResume() {
+        super.onResume()
+        if (::statusLabel.isInitialized) updateStatus()
+    }
+
+    private fun updateStatus() {
+        val saved = NativeLocalReminderStore.read(this)
+        statusLabel.setOnClickListener(null)
+        statusLabel.isClickable = false
+        statusLabel.isFocusable = false
+        when {
+            saved == null -> statusLabel.text = "لا يوجد تذكير يومي مفعّل حالياً."
+            NativeReminderNotification.areEnabled(this) ->
+                statusLabel.text = "التذكير مفعّل يومياً عند " + "%02d:%02d".format(Locale.ROOT, saved.hour, saved.minute) + "."
+            else -> {
+                statusLabel.text = "التذكير محفوظ عند " + "%02d:%02d".format(Locale.ROOT, saved.hour, saved.minute) +
+                    "، لكن إشعارات مفكرة أنوار متوقفة. اضغط هنا لفتح إعدادات الإشعارات."
+                statusLabel.isClickable = true
+                statusLabel.isFocusable = true
+                statusLabel.setOnClickListener { openNotificationSettings() }
+            }
+        }
+    }
+
+    private fun openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            Toast.makeText(this, "تعذّر فتح إعدادات إشعارات مفكرة أنوار.", Toast.LENGTH_LONG).show()
+        }
+    }
     private fun saveReminder() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) { pendingSave = true; requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS); return }
         applyReminder()
