@@ -72,8 +72,11 @@ class NativePersonalWorkspaceActivity : ComponentActivity() {
             PAGE_KNOWLEDGE -> destination.putExtra(
                 NativeNotebookActivity.EXTRA_OPEN_SEARCH_AFTER_AUTH, true
             )
-            PAGE_BACKUP, PAGE_PUBLISHING -> destination.putExtra(
-                NativeNotebookActivity.EXTRA_OPEN_ARCHIVE_MENU, true
+            PAGE_BACKUP -> destination.putExtra(
+                NativeNotebookActivity.EXTRA_OPEN_ENCRYPTED_BACKUP_MENU, true
+            )
+            PAGE_PUBLISHING -> destination.putExtra(
+                NativeNotebookActivity.EXTRA_OPEN_BOOK_EXPORT_OPTIONS, true
             )
             else -> return
         }
