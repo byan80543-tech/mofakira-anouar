@@ -49,7 +49,13 @@ import android.widget.TableRow
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.graphics.PathParser
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 import java.util.Locale
 import java.util.Date
@@ -77,6 +83,12 @@ import kotlin.math.min
  * JavaScript sandbox, without a browser runtime, HTML page or DOM.
  */
 class NativeWritingActivity : ComponentActivity() {
+    private val writingViewModel by lazy {
+        ViewModelProvider(
+            this,
+            NativeWritingViewModelFactory(AndroidNativeWritingRepository(application))
+        )[NativeWritingViewModel::class.java]
+    }
     private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
     private val storageExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -307,11 +319,14 @@ class NativeWritingActivity : ComponentActivity() {
         // in a separate AndroidX JavaScript sandbox process.
         prosodyRuntime = NativeProsodyRuntime(this).also { it.attach() }
         installTextWatchers()
+        observeWritingViewModel()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = requestExit()
         })
-        loadDraft()
+        if (writingViewModel.uiState.value is NativeWritingUiState.Idle) {
+            loadDraft()
+        }
     }
 
     private fun buildTopToolbar(): View {
@@ -434,82 +449,185 @@ class NativeWritingActivity : ComponentActivity() {
         })
     }
 
-    private fun loadDraft() {
-        setStatus("جارٍ استعادة آخر صفحة كتابة…")
-        storageExecutor.execute {
-            val result = runCatching {
-                if (isNotebookHandoff()) {
-                    NativeWritingDraft(
-                        intent.getStringExtra(EXTRA_NOTEBOOK_TITLE) ?: "عمل جديد",
-                        intent.getStringExtra(EXTRA_NOTEBOOK_TEXT).orEmpty(),
-                        0L,
-                        workType = intent.getStringExtra(EXTRA_NOTEBOOK_TYPE)
-                            ?.takeIf { it in NativeWritingClassifier.WORK_TYPES }
-                            ?: "auto"
-                    )
-                } else {
-                    NativeWritingStore.load(this)
-                }
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                result.onSuccess { draft ->
-                    fontSizeSp = draft.fontSizeSp
-                    fontFamily = draft.fontFamily
-                    paperStyle = draft.paperStyle
-                    workType = draft.workType
-                    bodyInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
-                    bodyInput.typeface = Typeface.create(fontFamily, Typeface.NORMAL)
-                    applyPaperStyle()
-                    val bodyFirstLine = firstBodyLine(draft.text)
-                    val showTitle = draft.title != bodyFirstLine &&
-                        !(draft.text.isBlank() && draft.title == "عمل جديد")
-                    titleInput.setText(if (showTitle) draft.title else "")
-                    val handoffHtml = if (isNotebookHandoff()) {
-                        intent.getStringExtra(EXTRA_NOTEBOOK_HTML).orEmpty()
-                    } else ""
-                    if (handoffHtml.isNotBlank()) {
-                        bodyInput.setText(HtmlCompat.fromHtml(handoffHtml, HtmlCompat.FROM_HTML_MODE_LEGACY))
-                    } else {
-                        bodyInput.setText(draft.text)
+    private fun observeWritingViewModel() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    writingViewModel.uiState.collect { state ->
+                        when (state) {
+                            NativeWritingUiState.Idle -> Unit
+                            NativeWritingUiState.Loading -> {
+                                loading = true
+                                setStatus("جارٍ استعادة آخر صفحة كتابة…")
+                            }
+                            is NativeWritingUiState.Ready -> {
+                                if (loading) renderLoadedDraft(state.draft)
+                            }
+                            is NativeWritingUiState.Saving -> saving = true
+                            NativeWritingUiState.Restoring -> saving = true
+                            is NativeWritingUiState.LoadFailed -> handleDraftLoadFailure(state.message)
+                        }
                     }
-                    restoreFormats(draft.formats)
-                    writingTables.clear()
-                    writingTables.addAll(draft.tables)
-                    renderTables()
-                    originalSessionDraft = draft
-                    dirty = false
-                    storageAvailable = true
-                    lastSaveError = null
-                    setStatus(
-                        if (isNotebookHandoff())
-                            "مركز الأدوات مرتبط بالعمل المفتوح؛ لن تُستبدل مسودة الكتابة العامة."
-                        else if (draft.updatedAt > 0L && draft.text.isNotBlank())
-                            "استُعيدت آخر كتابة محفوظة."
-                        else
-                            "صفحة بيضاء جاهزة للكتابة."
-                    )
-                }.onFailure { error ->
-                    storageAvailable = false
-                    lastSaveError = error.message ?: "تعذّرت قراءة المسودة المشفرة."
-                    setStatus("توقف الحفظ حمايةً للمسودة السابقة؛ لم نغيّر بياناتها.")
-                    Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
                 }
-                loading = false
-                updateSensitiveLock()
-                bodyInput.isEnabled = storageAvailable
-                titleInput.isEnabled = storageAvailable
-                updateProsodyAvailability()
-                if (draftIsBlank()) bodyInput.requestFocus()
-                hideStatusAfterDelay()
-                if (storageAvailable && openToolCenterAfterLoad) {
-                    openToolCenterAfterLoad = false
-                    bodyInput.post {
-                        if (!isFinishing && !isDestroyed) showToolCenter()
+                launch {
+                    writingViewModel.effects.collect { effect ->
+                        when (effect) {
+                            is NativeWritingEffect.SaveCompleted -> handleDraftSaveCompleted(effect.revision)
+                            is NativeWritingEffect.SaveFailed -> handleDraftSaveFailed(effect.message)
+                            NativeWritingEffect.RestoreCompleted -> handleDraftRestoreCompleted()
+                            is NativeWritingEffect.RestoreFailed -> handleDraftRestoreFailed(effect.message)
+                        }
                     }
                 }
             }
         }
+    }
+
+    private fun loadDraft() {
+        setStatus("جارٍ استعادة آخر صفحة كتابة…")
+        val handoffDraft = if (isNotebookHandoff()) {
+            NativeWritingDraft(
+                title = intent.getStringExtra(EXTRA_NOTEBOOK_TITLE) ?: "عمل جديد",
+                text = intent.getStringExtra(EXTRA_NOTEBOOK_TEXT).orEmpty(),
+                updatedAt = 0L,
+                workType = intent.getStringExtra(EXTRA_NOTEBOOK_TYPE)
+                    ?.takeIf { it in NativeWritingClassifier.WORK_TYPES }
+                    ?: "auto"
+            )
+        } else {
+            null
+        }
+        writingViewModel.loadDraft(handoffDraft)
+    }
+
+    private fun renderLoadedDraft(draft: NativeWritingDraft) {
+        fontSizeSp = draft.fontSizeSp
+        fontFamily = draft.fontFamily
+        paperStyle = draft.paperStyle
+        workType = draft.workType
+        bodyInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
+        bodyInput.typeface = Typeface.create(fontFamily, Typeface.NORMAL)
+        applyPaperStyle()
+        val bodyFirstLine = firstBodyLine(draft.text)
+        val showTitle = draft.title != bodyFirstLine &&
+            !(draft.text.isBlank() && draft.title == "عمل جديد")
+        titleInput.setText(if (showTitle) draft.title else "")
+        val handoffHtml = if (isNotebookHandoff()) {
+            intent.getStringExtra(EXTRA_NOTEBOOK_HTML).orEmpty()
+        } else ""
+        if (handoffHtml.isNotBlank()) {
+            bodyInput.setText(HtmlCompat.fromHtml(handoffHtml, HtmlCompat.FROM_HTML_MODE_LEGACY))
+        } else {
+            bodyInput.setText(draft.text)
+        }
+        restoreFormats(draft.formats)
+        writingTables.clear()
+        writingTables.addAll(draft.tables)
+        renderTables()
+        originalSessionDraft = draft
+        dirty = false
+        storageAvailable = true
+        lastSaveError = null
+        loading = false
+        saving = false
+        setStatus(
+            if (isNotebookHandoff())
+                "مركز الأدوات مرتبط بالعمل المفتوح؛ لن تُستبدل مسودة الكتابة العامة."
+            else if (draft.updatedAt > 0L && draft.text.isNotBlank())
+                "استُعيدت آخر كتابة محفوظة."
+            else
+                "صفحة بيضاء جاهزة للكتابة."
+        )
+        updateSensitiveLock()
+        bodyInput.isEnabled = storageAvailable
+        titleInput.isEnabled = storageAvailable
+        updateProsodyAvailability()
+        if (draftIsBlank()) bodyInput.requestFocus()
+        hideStatusAfterDelay()
+        if (storageAvailable && openToolCenterAfterLoad) {
+            openToolCenterAfterLoad = false
+            bodyInput.post {
+                if (!isFinishing && !isDestroyed) showToolCenter()
+            }
+        }
+    }
+
+    private fun handleDraftLoadFailure(message: String) {
+        if (!loading) return
+        storageAvailable = false
+        lastSaveError = message
+        setStatus("توقف الحفظ حمايةً للمسودة السابقة؛ لم نغيّر بياناتها.")
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        loading = false
+        saving = false
+        updateSensitiveLock()
+        bodyInput.isEnabled = false
+        titleInput.isEnabled = false
+        updateProsodyAvailability()
+    }
+
+    private fun handleDraftSaveCompleted(savedRevision: Int) {
+        if (isFinishing || isDestroyed) return
+        saving = false
+        updateProsodyAvailability()
+        if (discardAfterCurrentSave) {
+            discardAfterCurrentSave = false
+            restoreOriginalDraftAndExit()
+            return
+        }
+        storageAvailable = true
+        lastSaveError = null
+        if (revision == savedRevision) {
+            dirty = false
+            setStatus("حُفظ العمل وتحققنا من قراءته.")
+            if (lockWritingAfterSave) {
+                lockWritingAfterSave = false
+                saveAfterCurrent = false
+                safeEvacuationAfterSave = false
+                launchWritingDeviceGate()
+                return
+            }
+            if (saveAfterCurrent) {
+                saveAfterCurrent = false
+                if (safeEvacuationAfterSave) launchSafeEvacuation()
+                else finish()
+            } else {
+                hideStatusAfterDelay()
+            }
+        } else {
+            dirty = true
+            setStatus("وصلت تغييرات جديدة؛ سيُحفظ آخر تعديل.")
+            scheduleAutoSave()
+        }
+    }
+
+    private fun handleDraftSaveFailed(message: String) {
+        if (isFinishing || isDestroyed) return
+        saving = false
+        lastSaveError = message
+        lockWritingAfterSave = false
+        safeEvacuationAfterSave = false
+        saveAfterCurrent = false
+        setStatus("توقف الحفظ حمايةً للنسخة السابقة.")
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        updateProsodyAvailability()
+    }
+
+    private fun handleDraftRestoreCompleted() {
+        if (isFinishing || isDestroyed) return
+        saving = false
+        dirty = false
+        saveAfterCurrent = false
+        setStatus("استُعيدت المسودة الأصلية؛ لم تُحفظ تغييرات هذه الجلسة.")
+        finish()
+    }
+
+    private fun handleDraftRestoreFailed(message: String) {
+        if (isFinishing || isDestroyed) return
+        saving = false
+        lastSaveError = message
+        setStatus("لم يكتمل التراجع الآمن؛ بقيت المسودة محفوظة.")
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun draftIsBlank(): Boolean =
@@ -704,55 +822,21 @@ class NativeWritingActivity : ComponentActivity() {
         val tables = writingTables.toList()
         setStatus("جارٍ حفظ العمل على هذا الجهاز…")
 
-        storageExecutor.execute {
-            val result = runCatching {
-                NativeWritingStore.save(this, title, text, formats, size, family, paper, selectedWorkType, tables)
-            }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                saving = false
-                updateProsodyAvailability()
-                if (discardAfterCurrentSave) {
-                    discardAfterCurrentSave = false
-                    restoreOriginalDraftAndExit()
-                    return@runOnUiThread
-                }
-                result.onSuccess {
-                    storageAvailable = true
-                    lastSaveError = null
-                    if (revision == saveRevision) {
-                        dirty = false
-                        setStatus("حُفظ العمل وتحققنا من قراءته.")
-                        if (lockWritingAfterSave) {
-                            lockWritingAfterSave = false
-                            saveAfterCurrent = false
-                            safeEvacuationAfterSave = false
-                            launchWritingDeviceGate()
-                            return@runOnUiThread
-                        }
-                        if (exitAfterSave || saveAfterCurrent) {
-                            saveAfterCurrent = false
-                            if (safeEvacuationAfterSave) launchSafeEvacuation()
-                            else finish()
-                        } else {
-                            hideStatusAfterDelay()
-                        }
-                    } else {
-                        dirty = true
-                        setStatus("وصلت تغييرات جديدة؛ سيُحفظ آخر تعديل.")
-                        scheduleAutoSave()
-                    }
-                }.onFailure { error ->
-                    lastSaveError = error.message ?: "تعذّر حفظ العمل."
-                    lockWritingAfterSave = false
-                    safeEvacuationAfterSave = false
-                    saveAfterCurrent = false
-                    setStatus("توقف الحفظ حمايةً للنسخة السابقة.")
-                    Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
-                    if (exitAfterSave || saveAfterCurrent) saveAfterCurrent = false
-                }
-            }
-        }
+        if (exitAfterSave) saveAfterCurrent = true
+        writingViewModel.saveDraft(
+            NativeWritingDraft(
+                title = title,
+                text = text,
+                updatedAt = 0L,
+                formats = formats,
+                fontSizeSp = size,
+                fontFamily = family,
+                paperStyle = paper,
+                workType = selectedWorkType,
+                tables = tables
+            ),
+            revision = saveRevision
+        )
     }
 
     /**
@@ -853,23 +937,7 @@ class NativeWritingActivity : ComponentActivity() {
         saving = true
         setStatus("جارٍ استعادة المسودة الأصلية المشفّرة…")
         val snapshot = originalSessionDraft
-        storageExecutor.execute {
-            val result = runCatching { NativeWritingStore.restore(this, snapshot) }
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                saving = false
-                result.onSuccess {
-                    dirty = false
-                    saveAfterCurrent = false
-                    setStatus("استُعيدت المسودة الأصلية؛ لم تُحفظ تغييرات هذه الجلسة.")
-                    finish()
-                }.onFailure { error ->
-                    lastSaveError = error.message ?: "تعذّرت استعادة المسودة الأصلية."
-                    setStatus("لم يكتمل التراجع الآمن؛ بقيت المسودة محفوظة.")
-                    Toast.makeText(this, lastSaveError, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+        writingViewModel.restoreDraft(snapshot)
     }
 
     private fun isNotebookHandoff(): Boolean =
