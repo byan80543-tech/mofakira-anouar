@@ -86,45 +86,6 @@ import android.security.keystore.StrongBoxUnavailableException
  */
 class NativeNotebookActivity : FragmentActivity() {
     private val inAppKeyboard by lazy { AnwarInAppKeyboard(this) }
-    private data class HistoryVersion(
-        val title: String,
-        val type: String,
-        val text: String,
-        val updatedAt: Long,
-        val font: String,
-        val sizeSp: Int,
-        val textColor: Int,
-        val paper: String,
-        val pinned: Boolean,
-        val richHtml: String = "",
-        val tags: List<String> = emptyList(),
-        val links: List<NoteId> = emptyList()
-    )
-
-    private data class Note(
-        val id: NoteId,
-        val title: String,
-        val type: String,
-        val text: String,
-        val pinned: Boolean,
-        val updatedAt: Long,
-        val font: String,
-        val sizeSp: Int,
-        val textColor: Int,
-        val paper: String,
-        val history: List<HistoryVersion> = emptyList(),
-        val richHtml: String = "",
-        val tags: List<String> = emptyList(),
-        val links: List<NoteId> = emptyList()
-    )
-
-    private data class VerifiedNativeArchive(
-        val notes: List<Note>,
-        val notebookSnapshot: String,
-        val writingDraftSnapshot: String?,
-        val totalWorkCount: Int
-    )
-
     private val navy = AnwarAndroidPalette.PrimaryDark
     private val green = AnwarAndroidPalette.Secondary
     private val gold = AnwarAndroidPalette.Tertiary
@@ -153,7 +114,7 @@ class NativeNotebookActivity : FragmentActivity() {
         "rose" to "وردي"
     )
 
-    private val notes = mutableListOf<Note>()
+    private val notes = mutableListOf<NativeNotebookNote>()
     private var storageAvailable = true
     private var storageMessage = ""
     private var renderLimit = PAGE_SIZE
@@ -836,7 +797,7 @@ class NativeNotebookActivity : FragmentActivity() {
         password: CharArray,
         notebookSnapshot: String,
         writingDraftSnapshot: String?,
-        noteModels: List<Note>
+        noteModels: List<NativeNotebookNote>
     ): ByteArray {
         val notebookBytes = notebookSnapshot.toByteArray(StandardCharsets.UTF_8)
         val writingBytes = writingDraftSnapshot?.toByteArray(StandardCharsets.UTF_8)
@@ -1374,7 +1335,7 @@ class NativeNotebookActivity : FragmentActivity() {
             }.setNegativeButton("إلغاء", null).show()
     }
 
-    private fun exportNativeBookEpub(selectedNotes: List<Note>) {
+    private fun exportNativeBookEpub(selectedNotes: List<NativeNotebookNote>) {
         if (selectedNotes.isEmpty()) { Toast.makeText(this, "لا توجد أعمال ضمن هذا الاختيار.", Toast.LENGTH_SHORT).show(); return }
         val chapters = selectedNotes.map { note ->
             val plainText = if (note.richHtml.isNotBlank()) Html.fromHtml(note.richHtml).toString() else note.text
@@ -1397,7 +1358,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }, "Anwar-Native-Book-EPUB").start()
     }
 
-    private fun exportNativeBookPdf(selectedNotes: List<Note>) {
+    private fun exportNativeBookPdf(selectedNotes: List<NativeNotebookNote>) {
         if (selectedNotes.isEmpty()) {
             Toast.makeText(this, "لا توجد أعمال ضمن هذا الاختيار.", Toast.LENGTH_SHORT).show()
             return
@@ -1490,7 +1451,7 @@ class NativeNotebookActivity : FragmentActivity() {
         } catch (error: Exception) { Toast.makeText(this, error.message ?: "تعذّر حفظ كتاب EPUB.", Toast.LENGTH_LONG).show() }
         finally { bytes.fill(0); pendingBookEpub = null }
     }
-    private fun buildNativeBookPdf(selectedNotes: List<Note>, bookTitle: String): ByteArray {
+    private fun buildNativeBookPdf(selectedNotes: List<NativeNotebookNote>, bookTitle: String): ByteArray {
         require(selectedNotes.isNotEmpty()) { "لا توجد أعمال لإنشاء الكتاب." }
         val totalCharacters = selectedNotes.fold(0L) { total, note ->
             total + (if (note.richHtml.isNotBlank()) note.richHtml.length else note.text.length).toLong()
@@ -1783,7 +1744,7 @@ class NativeNotebookActivity : FragmentActivity() {
         noteContainer.removeAllViews()
         val titleById = notes.associate { it.id to it.title }
         val filtered = notes.sortedWith(
-            compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt }
+            compareByDescending<NativeNotebookNote> { it.pinned }.thenByDescending { it.updatedAt }
         ).filter { note ->
             NativeKnowledgeSearch.matches(
                 query = searchQuery,
@@ -1842,7 +1803,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun noteCard(note: Note): View {
+    private fun noteCard(note: NativeNotebookNote): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -1913,7 +1874,7 @@ class NativeNotebookActivity : FragmentActivity() {
         return card
     }
 
-    private fun showEditor(existing: Note?) {
+    private fun showEditor(existing: NativeNotebookNote?) {
         if (!storageAvailable) {
             Toast.makeText(this, storageMessage, Toast.LENGTH_LONG).show()
             return
@@ -2243,7 +2204,7 @@ class NativeNotebookActivity : FragmentActivity() {
             val history = existing?.history.orEmpty().toMutableList().apply {
                 if (changed && existing != null) add(existing.toHistoryVersion())
             }.takeLast(MAX_HISTORY)
-            val updated = Note(
+            val updated = NativeNotebookNote(
                 id = existing?.id ?: NoteId.generate(),
                 title = title,
                 type = selectedType,
@@ -2751,7 +2712,7 @@ class NativeNotebookActivity : FragmentActivity() {
         editor.requestFocus()
     }
 
-    private fun Note.toHistoryVersion(): HistoryVersion = HistoryVersion(
+    private fun NativeNotebookNote.toHistoryVersion(): NativeNotebookHistoryVersion = NativeNotebookHistoryVersion(
         title = title,
         type = type,
         text = text,
@@ -2766,7 +2727,7 @@ class NativeNotebookActivity : FragmentActivity() {
         links = links
     )
 
-    private fun showHistory(note: Note) {
+    private fun showHistory(note: NativeNotebookNote) {
         if (note.history.isEmpty()) {
             Toast.makeText(this, "لا توجد إصدارات سابقة لهذا العمل بعد.", Toast.LENGTH_SHORT).show()
             return
@@ -2786,7 +2747,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
-    private fun confirmRestoreHistory(note: Note, historyIndex: Int) {
+    private fun confirmRestoreHistory(note: NativeNotebookNote, historyIndex: Int) {
         val currentIndex = notes.indexOfFirst { it.id == note.id }
         if (currentIndex < 0 || !storageAvailable) return
         val version = notes[currentIndex].history.getOrNull(historyIndex) ?: return
@@ -2827,7 +2788,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
-    private fun togglePin(note: Note) {
+    private fun togglePin(note: NativeNotebookNote) {
         if (!storageAvailable) return
         val index = notes.indexOfFirst { it.id == note.id }
         if (index < 0) return
@@ -2840,7 +2801,7 @@ class NativeNotebookActivity : FragmentActivity() {
         renderNotes()
     }
 
-    private fun showRelatedNotes(note: Note) {
+    private fun showRelatedNotes(note: NativeNotebookNote) {
         if (!storageAvailable) return
         val candidates = notes.filter { it.id != note.id }
             .sortedByDescending { it.updatedAt }
@@ -2890,7 +2851,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
-    private fun showLinkedNotes(note: Note) {
+    private fun showLinkedNotes(note: NativeNotebookNote) {
         val linked = note.links.mapNotNull { linkedId ->
             notes.firstOrNull { it.id == linkedId }
         }
@@ -2907,7 +2868,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
-    private fun confirmDelete(note: Note) {
+    private fun confirmDelete(note: NativeNotebookNote) {
         if (!storageAvailable) return
         AlertDialog.Builder(this)
             .setTitle("حذف العمل")
@@ -2990,13 +2951,13 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun parseNotes(plain: ByteArray): List<Note> {
+    private fun parseNotes(plain: ByteArray): List<NativeNotebookNote> {
         require(plain.size <= MAX_PLAINTEXT_BYTES) { "حجم دفتر الكتابة يتجاوز الحد الآمن." }
         val root = JSONObject(String(plain, StandardCharsets.UTF_8))
         require(root.optInt("formatVersion", -1) == FORMAT_VERSION) { "صيغة دفتر الكتابة غير مدعومة." }
         val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة.")
         require(array.length() <= MAX_NOTES) { "عدد الأعمال يتجاوز الحد الآمن." }
-        val parsed = ArrayList<Note>(array.length())
+        val parsed = ArrayList<NativeNotebookNote>(array.length())
         val ids = HashSet<NoteId>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد سجل عمل غير صالح.")
@@ -3022,7 +2983,7 @@ class NativeNotebookActivity : FragmentActivity() {
             require(timestamp > 0L) { "تاريخ عمل غير صالح." }
             val history = parseHistory(item.optJSONArray("history"))
             val richHtml = normalizeRichHtml(item.optString("html", ""))
-            parsed.add(Note(
+            parsed.add(NativeNotebookNote(
                 id, title, type, body, item.optBoolean("pin", false), timestamp,
                 font, sizeSp, textColor, paper, history, richHtml,
                 tags = parseStoredTags(item.optJSONArray("tags")),
@@ -3063,9 +3024,9 @@ class NativeNotebookActivity : FragmentActivity() {
         return unique.toList()
     }
 
-    private fun parseHistory(array: JSONArray?): List<HistoryVersion> {
+    private fun parseHistory(array: JSONArray?): List<NativeNotebookHistoryVersion> {
         if (array == null) return emptyList()
-        val parsed = ArrayList<HistoryVersion>()
+        val parsed = ArrayList<NativeNotebookHistoryVersion>()
         val start = (array.length() - MAX_HISTORY).coerceAtLeast(0)
         for (index in start until array.length()) {
             val item = array.optJSONObject(index) ?: continue
@@ -3077,7 +3038,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 val rawPaper = item.optString("paper", "plain")
                 val stamp = item.optLong("ts", System.currentTimeMillis()).takeIf { it > 0L }
                     ?: System.currentTimeMillis()
-                parsed.add(HistoryVersion(
+                parsed.add(NativeNotebookHistoryVersion(
                     title = item.optString("title", "").take(MAX_TITLE_LENGTH),
                     type = item.optString("type", "text").takeIf { it in ALLOWED_TYPES } ?: "text",
                     text = textValue,
@@ -3241,7 +3202,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .toByteArray(StandardCharsets.UTF_8)
     }
 
-    private fun encodeHistory(history: List<HistoryVersion>): JSONArray {
+    private fun encodeHistory(history: List<NativeNotebookHistoryVersion>): JSONArray {
         val array = JSONArray()
         history.takeLast(MAX_HISTORY).forEach { version ->
             array.put(JSONObject()
@@ -3897,7 +3858,7 @@ class NativeNotebookActivity : FragmentActivity() {
             .toString()
     }
 
-    private fun historyToPortableJson(history: List<HistoryVersion>): JSONArray {
+    private fun historyToPortableJson(history: List<NativeNotebookHistoryVersion>): JSONArray {
         val array = JSONArray()
         history.takeLast(MAX_HISTORY).forEach { version ->
             array.put(JSONObject()
@@ -3937,14 +3898,14 @@ class NativeNotebookActivity : FragmentActivity() {
         else -> "plain"
     }
 
-    private fun parsePortableNotes(plaintext: String): List<Note> {
+    private fun parsePortableNotes(plaintext: String): List<NativeNotebookNote> {
         require(plaintext.toByteArray(StandardCharsets.UTF_8).size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
             "حجم بيانات النسخة الاحتياطية يتجاوز الحد الآمن."
         }
         val root = JSONObject(plaintext)
         val array = root.optJSONArray("notes") ?: throw IllegalStateException("قائمة الأعمال غير موجودة في النسخة.")
         require(array.length() <= MAX_NOTES) { "عدد الأعمال في النسخة يتجاوز الحد الأقصى وهو 2500." }
-        val parsed = ArrayList<Note>(array.length())
+        val parsed = ArrayList<NativeNotebookNote>(array.length())
         val ids = HashSet<NoteId>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: throw IllegalStateException("يوجد عمل غير صالح في النسخة.")
@@ -3964,7 +3925,7 @@ class NativeNotebookActivity : FragmentActivity() {
             val rawPaper = item.optString("paper", "plain")
             val stamp = item.optLong("ts", System.currentTimeMillis()).takeIf { it > 0L }
                 ?: System.currentTimeMillis()
-            parsed.add(Note(
+            parsed.add(NativeNotebookNote(
                 id = id,
                 title = item.optString("title", "").take(MAX_TITLE_LENGTH),
                 type = item.optString("type", "text").takeIf { it in ALLOWED_TYPES } ?: "text",
@@ -3987,7 +3948,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun mergeImportedNotes(imported: List<Note>, replaceExisting: Boolean) {
+    private fun mergeImportedNotes(imported: List<NativeNotebookNote>, replaceExisting: Boolean) {
         if (!storageAvailable) return
         val previous = notes.toList()
         val next = if (replaceExisting) {
@@ -4036,7 +3997,7 @@ class NativeNotebookActivity : FragmentActivity() {
         ).show()
     }
 
-    private fun chooseImportMode(imported: List<Note>) {
+    private fun chooseImportMode(imported: List<NativeNotebookNote>) {
         if (imported.isEmpty()) {
             Toast.makeText(this, "النسخة لا تحتوي على أعمال قابلة للاستيراد.", Toast.LENGTH_LONG).show()
             return
