@@ -8,6 +8,7 @@ const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/Religio
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
+const notebookRepository = read('android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt');
 const gradle = read('android/app/build.gradle.kts');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
@@ -86,9 +87,9 @@ assert.match(privateCard, /بطاقة عمل محفوظ؛ المحتوى مخف�
   'the accessibility description does not expose private text');
 assert.match(privateCard, /showEditor\(note\)/,
   'opening a card remains the path that reveals its text after notebook authentication');
-assert.match(activity, /val encrypted = encryptState\(plainBytes\)/,
+assert.match(notebookRepository, /val encrypted = encryptState\(plainBytes\)/,
   'the notebook record is encrypted before being stored');
-assert.match(activity, /val verified = decryptState\(saved\)/,
+assert.match(notebookRepository, /val verified = decryptState\(saved\)/,
   'encrypted state is verified by read-back after saving');
 
 assert.match(activity, /card\.setOnLongClickListener[\s\S]*?togglePin\(note\)[\s\S]*?showHistory\(note\)[\s\S]*?confirmDelete\(note\)/,
@@ -257,7 +258,7 @@ assert.match(activity, /private fun mergeImportedNotes/);
 assert.match(activity, /private fun persistExportFile/);
 assert.match(activity, /ACTION_CREATE_DOCUMENT/);
 assert.match(activity, /ACTION_OPEN_DOCUMENT/);
-assert.match(activity, /AES\/GCM\/NoPadding/);
+assert.match(notebookRepository, /AES\/GCM\/NoPadding/);
 assert.match(activity, /Mac\.getInstance\("HmacSHA256"\)/);
 assert.match(activity, /encoder\.encode\(CharBuffer\.wrap\(password\)\)/);
 assert.match(activity, /derivePortableKey\(password: CharArray/);
@@ -285,27 +286,27 @@ assert.match(notebookCodec, /root\.optInt\("formatVersion", -1\)/);
 assert.match(notebookCodec, /body\.isNotBlank\(\)/,
   'empty work cannot be silently saved');
 
-assert.match(activity, /AndroidKeyStore/);
+assert.match(notebookRepository, /AndroidKeyStore/);
 assert.match(activity, /AES\/GCM\/NoPadding/);
-assert.match(activity, /KeyGenParameterSpec/);
-assert.match(activity, /setRandomizedEncryptionRequired\(true\)/);
-assert.match(activity, /private fun encryptState/);
-assert.match(activity, /private fun decryptState/);
-assert.match(activity, /putString\(BACKUP_KEY, oldPrimary\)/,
+assert.match(notebookRepository, /KeyGenParameterSpec/);
+assert.match(notebookRepository, /setRandomizedEncryptionRequired\(true\)/);
+assert.match(notebookRepository, /private fun encryptState/);
+assert.match(notebookRepository, /private fun decryptState/);
+assert.match(notebookRepository, /putString\(BACKUP_KEY, oldPrimary\)/,
   'the previous encrypted record is backed up before replacing the primary record');
-assert.match(activity, /backupReadBack/);
-assert.match(activity, /val verifiedBackup = decryptState\(backupReadBack\)/);
-assert.match(activity, /verifiedBackup\.contentEquals\(oldPlain\)/);
-assert.match(activity, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
+assert.match(notebookRepository, /backupReadBack/);
+assert.match(notebookRepository, /val verifiedBackup = decryptState\(backupReadBack\)/);
+assert.match(notebookRepository, /verifiedBackup\.contentEquals\(oldPlain\)/);
+assert.match(notebookRepository, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
 assert.match(activity, /val verified = decryptState\(saved\)/);
-assert.match(activity, /verified\.contentEquals\(plainBytes\)/,
+assert.match(notebookRepository, /verified\.contentEquals\(plainBytes\)/,
   'the newly committed encrypted state is decrypted and compared');
-assert.match(activity, /primaryMayHaveChanged/);
-assert.match(activity, /storageAvailable = false/);
-assert.match(activity, /بوضع القراءة فقط|للقراءة فقط/,
+assert.match(notebookRepository, /primaryMayHaveChanged/);
+assert.match(notebookRepository, /writable = false/);
+assert.match(notebookRepository, /بوضع القراءة فقط|للقراءة فقط/,
   'backup recovery is read-only and does not overwrite an unverified primary record');
-assert.match(activity, /notes_primary_v1/);
-assert.match(activity, /notes_backup_v1/);
+assert.match(notebookRepository, /notes_primary_v1/);
+assert.match(notebookRepository, /notes_backup_v1/);
 assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
