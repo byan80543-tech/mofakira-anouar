@@ -799,7 +799,7 @@ class NativeNotebookActivity : FragmentActivity() {
         val notebookBytes = notebookSnapshot.toByteArray(StandardCharsets.UTF_8)
         val writingBytes = writingDraftSnapshot?.toByteArray(StandardCharsets.UTF_8)
         try {
-            require(notebookBytes.size <= MAX_PLAINTEXT_BYTES) {
+            require(notebookBytes.size <= NativeNotebookLimits.MAX_PLAINTEXT_BYTES) {
                 "حجم سجل المفكرة يتجاوز الحد الآمن للأرشفة."
             }
             if (writingBytes != null) {
@@ -964,7 +964,7 @@ class NativeNotebookActivity : FragmentActivity() {
             val notebookSnapshot = archive.getString("notebookSnapshot")
             val notebookBytes = notebookSnapshot.toByteArray(StandardCharsets.UTF_8)
             val parsedNotes = try {
-                require(notebookBytes.size <= MAX_PLAINTEXT_BYTES &&
+                require(notebookBytes.size <= NativeNotebookLimits.MAX_PLAINTEXT_BYTES &&
                     sha256Hex(notebookBytes) == archive.optString("notebookSha256")
                 ) { "لم تتطابق بصمة سجل المفكرة داخل الأرشيف." }
                 parseNotes(notebookBytes)
