@@ -2,6 +2,8 @@ package com.anwar.mofakira
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -28,12 +30,12 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
     init {
         showSoftInputOnFocus = false
         isCursorVisible = true
-        highlightColor = android.graphics.Color.argb(112, 184, 137, 37)
+        highlightColor = Color.argb(112, 184, 137, 37)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             val density = resources.displayMetrics.density
-            textCursorDrawable = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                setColor(android.graphics.Color.rgb(35, 67, 79))
+            textCursorDrawable = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(Color.rgb(35, 67, 79))
                 setSize(
                     (3f * density).toInt().coerceAtLeast(2),
                     (28f * density).toInt().coerceAtLeast(18)
