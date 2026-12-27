@@ -120,7 +120,7 @@ assert.match(appGradle, /dependsOn\(syncNativeAdhanAssets\)/,
   "the full recorded adhan must be staged before the APK is assembled");
 assert.match(nativePrayerUi, /صوت محلي كامل · يعمل دون إنترنت/);
 assert.match(service, /media\.setDataSource\(bundledFile\.absolutePath\)/);
-assert.match(service, /prepared\.start\(\)/);
+assert.match(service, /active\.start\(\)/);
 assert.match(service, /setSound\(null, null\)/,
   "the notification channel must stay silent; the recording itself is played by MediaPlayer");
 assert.doesNotMatch(voiceCatalog, /https?:\/\/|HttpURLConnection|URL\(/);
