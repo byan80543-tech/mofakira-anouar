@@ -65,7 +65,7 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
         if (event.actionMasked == MotionEvent.ACTION_UP) {
             val duration = event.eventTime - touchDownAt
             if (!touchMoved &&
-                duration in 0 until ViewConfiguration.getLongPressTimeout().toLong() &&
+                duration >= 0L && duration < ViewConfiguration.getLongPressTimeout().toLong() &&
                 hasFocus() && isEnabled
             ) {
                 placeCaretAt(event.x, event.y)
