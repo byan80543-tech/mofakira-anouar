@@ -25,3 +25,54 @@ internal value class NoteId private constructor(val value: String) {
         fun generate(): NoteId = NoteId(UUID.randomUUID().toString())
     }
 }
+
+/**
+ * Immutable snapshot of one historical notebook revision.
+ * It contains only domain values; Android Views and persistence formats stay
+ * outside the domain model.
+ */
+internal data class NativeNotebookHistoryVersion(
+    val title: String,
+    val type: String,
+    val text: String,
+    val updatedAt: Long,
+    val font: String,
+    val sizeSp: Int,
+    val textColor: Int,
+    val paper: String,
+    val pinned: Boolean,
+    val richHtml: String = "",
+    val tags: List<String> = emptyList(),
+    val links: List<NoteId> = emptyList()
+)
+
+/**
+ * Immutable in-memory representation of a private notebook document.
+ *
+ * IDs and relations use NoteId; conversion to their legacy JSON string shape is
+ * performed only by the encrypted storage codec at the persistence boundary.
+ */
+internal data class NativeNotebookNote(
+    val id: NoteId,
+    val title: String,
+    val type: String,
+    val text: String,
+    val pinned: Boolean,
+    val updatedAt: Long,
+    val font: String,
+    val sizeSp: Int,
+    val textColor: Int,
+    val paper: String,
+    val history: List<NativeNotebookHistoryVersion> = emptyList(),
+    val richHtml: String = "",
+    val tags: List<String> = emptyList(),
+    val links: List<NoteId> = emptyList()
+)
+
+/** Fully validated replacement/merge input; it is not a persisted record. */
+internal data class VerifiedNativeArchive(
+    val notes: List<NativeNotebookNote>,
+    val notebookSnapshot: String,
+    val writingDraftSnapshot: String?,
+    val totalWorkCount: Int
+)
