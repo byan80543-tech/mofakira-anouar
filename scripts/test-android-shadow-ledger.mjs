@@ -48,9 +48,9 @@ assert.match(writingStore, /NativeShadowLedger\.record\(context, NativeShadowSig
 assert.match(writingStore, /NativeShadowLedger\.record\(context, NativeShadowSignal\.RESTORE_VERIFICATION_REJECTED\)/);
 assert.match(writingStore, /throw error/, "the original save/import failure remains visible to the existing safe-failure path");
 assert.match(notebookRepository, /NativeShadowLedger\.record\(appContext, NativeShadowSignal\.VAULT_INTEGRITY_REJECTED\)/);
-assert.match(notebook, /تعذّر التحقق من السجل الرئيسي/);
-assert.match(notebook, /تعذّر التحقق من السجلين المشفرين/);
-assert.match(notebook, /val backup = preferences\.getString\(BACKUP_KEY, null\)/);
+assert.match(notebookRepository, /تعذّر التحقق من السجل الرئيسي/);
+assert.match(notebookRepository, /تعذّر التحقق من السجلين المشفرين/);
+assert.match(notebookRepository, /val backup = preferences\.getString\(BACKUP_KEY, null\)/);
 
 assert.match(app, /NativeShadowLedger\.verifyOrInitialize\(applicationContext\)/);
 assert.match(app, /Thread\([\s\S]*?AnwarShadowLedgerCheck/);
