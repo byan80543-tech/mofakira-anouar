@@ -329,7 +329,10 @@ class NativeNotebookActivity : FragmentActivity() {
         if (openSearchAfterAuth) {
             openSearchAfterAuth = false
             searchField.requestFocus()
-            searchField.post { searchField.setSelection(searchField.text?.length ?: 0) }
+            searchField.post {
+                searchField.setSelection(searchField.text?.length ?: 0)
+                inAppKeyboard.showFor(searchField)
+            }
         }
         if (openEncryptedBackupMenuAfterAuth) {
             openEncryptedBackupMenuAfterAuth = false
@@ -453,7 +456,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
-        inAppKeyboard.attachManually(searchField)
+        inAppKeyboard.attachCompactManually(searchField)
         searchField.setOnClickListener { inAppKeyboard.toggleFor(searchField) }
         rootContent.addView(searchField, marginBottom(9))
 
@@ -1992,7 +1995,7 @@ class NativeNotebookActivity : FragmentActivity() {
             contentDescription = "مساحة الكتابة الحرة"
         }
         inAppKeyboard.attachManually(titleInput, bodyInput)
-        inAppKeyboard.attachManually(tagsInput)
+        inAppKeyboard.attachCompactManually(tagsInput)
         titleInput.setOnClickListener { inAppKeyboard.toggleFor(titleInput) }
         tagsInput.setOnClickListener { inAppKeyboard.toggleFor(tagsInput) }
         bodyInput.setOnClickListener { inAppKeyboard.toggleFor(bodyInput) }
@@ -3669,8 +3672,8 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         } else null
-        inAppKeyboard.attach(passwordInput)
-        confirmInput?.let { inAppKeyboard.attach(it) }
+        inAppKeyboard.attachCompact(passwordInput)
+        confirmInput?.let { inAppKeyboard.attachCompact(it) }
         confirmInput?.let { fields.addView(it, marginTop(8)) }
         fields.addView(text(
             if (confirm) "هذه العبارة مطلوبة عند استيراد النسخة لاحقًا. احتفظ بها في مكان آمن؛ لا يمكن استعادتها إذا نسيتها."
