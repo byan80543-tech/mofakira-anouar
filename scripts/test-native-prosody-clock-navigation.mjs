@@ -38,14 +38,17 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(screen, /class NativeProsodyClockUi\s*\(/u);
   assert.match(screen, /class NativeProsodyDialView\s*\(/u);
   assert.match(screen, /override fun onDraw\(canvas: Canvas\)/u);
-  assert.match(screen, /stationNumberPaint/u);
+  assert.match(screen, /stationSymbolPaint/u);
+  assert.match(screen, /stationLetterPaint/u);
   assert.match(screen, /LinearGradient/u);
   assert.match(screen, /handPath\.moveTo/u);
   assert.match(screen, /handShapePaint\.shader = handShader/u);
   assert.match(screen, /canvas\.rotate\(rotationDegrees, cx, cy\)/u);
-  assert.doesNotMatch(screen, /canvas\.drawText\(station\.letter|canvas\.drawText\(station\.symbol|canvas\.drawText\(tick\.letter|canvas\.drawText\(tick\.symbol/u,
-    "the clock face contains no prosody letters or /0 symbols");
-  assert.match(screen, /Arabic prosody letters/u);
+  assert.match(screen, /canvas\.drawText\(station\.symbol, x, symbolY, stationSymbolPaint\)/u);
+  assert.match(screen, /canvas\.drawText\(station\.letter, letterX, letterBaseline, stationLetterPaint\)/u);
+  assert.match(screen, /val letterRadius = numberRadius \+ bubbleRadius \+ radius \* 0\.115f/u);
+  assert.doesNotMatch(screen, /arabicNumber\(stationIndex \+ 1\)/u);
+  assert.match(screen, /stations pairs its prosody symbol with the Arabic letter/u);
   assert.match(screen, /renderFootTokens\(state\.foot, state\.tick\.letterIndex\)/u);
   assert.match(screen, /ValueAnimator\.ofFloat/u);
   assert.match(screen, /override fun onTouchEvent\(event: MotionEvent\)/u);
