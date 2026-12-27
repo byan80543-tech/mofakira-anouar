@@ -1093,39 +1093,59 @@ class NativeNotebookActivity : FragmentActivity() {
             return
         }
 
-        var writingDraftRemoved = false
-        try {
-            NativeWritingStore.removeSnapshot(this, expectedWritingDraftSnapshot)
-            writingDraftRemoved = expectedWritingDraftSnapshot != null
-            clearNotebookLocalRecords()
-        } catch (error: Exception) {
-            if (writingDraftRemoved && expectedWritingDraftSnapshot != null) {
-                runCatching { NativeWritingStore.restoreSnapshot(this, expectedWritingDraftSnapshot) }
+        lifecycleScope.launch {
+            var writingDraftRemoved = false
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    NativeWritingStore.removeSnapshot(this@NativeNotebookActivity, expectedWritingDraftSnapshot)
+                    writingDraftRemoved = expectedWritingDraftSnapshot != null
+                }
+                notebookViewModel.clearLocalRecords()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (writingDraftRemoved && expectedWritingDraftSnapshot != null) {
+                    runCatching {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            NativeWritingStore.restoreSnapshot(this@NativeNotebookActivity, expectedWritingDraftSnapshot)
+                        }
+                    }
+                }
+                clearPendingAnouarXTransfer()
+                Toast.makeText(
+                    this@NativeNotebookActivity,
+                    (error.message ?: "تعذّر إكمال إزالة النسخ المحلية.") +
+                        " بقي أرشيف AnouarX سليماً، وحاولنا الإبقاء على المصدر المحلي.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@launch
             }
+
+            val keysRemoved = runCatching {
+                notebookViewModel.deleteNotebookKeystoreKeys()
+            }.getOrDefault(false)
+            notes.clear()
+            pendingExportJson = null
+            pendingImportJson = null
+            authenticated = false
+            notebookOpened = false
+            storageAvailable = false
+            val message = if (keysRemoved) {
+                "اكتمل الإخلاء الآمن: حُفظ ملف AnouarX المشفر وتحققنا من مطابقته قبل إزالة نسخ المفكرة المحلية ومفاتيحها."
+            } else {
+                "حُفظ ملف AnouarX وتحققنا منه، وأُزيلت السجلات المحلية. تعذّر تأكيد إزالة أحد مفاتيح Keystore اليتيمة."
+            }
+            Toast.makeText(this@NativeNotebookActivity, message, Toast.LENGTH_LONG).show()
             clearPendingAnouarXTransfer()
             Toast.makeText(
-                this,
-                (error.message ?: "تعذّر إكمال إزالة النسخ المحلية.") +
-                    " بقي أرشيف AnouarX سليماً، وحاولنا الإبقاء على المصدر المحلي.",
+                this@NativeNotebookActivity,
+                "الملف المشفر محفوظ في المكان الذي اخترته. افتحه يدويًا في AnouarX من مدير الملفات.",
                 Toast.LENGTH_LONG
             ).show()
-            return
+            finish()
         }
+    }
 
-        val keysRemoved = deleteNotebookKeystoreKeys()
-        notes.clear()
-        pendingExportJson = null
-        pendingImportJson = null
-        authenticated = false
-        notebookOpened = false
-        storageAvailable = false
-        val message = if (keysRemoved) {
-            "اكتمل الإخلاء الآمن: حُفظ ملف AnouarX المشفر وتحققنا من مطابقته قبل إزالة نسخ المفكرة المحلية ومفاتيحها."
-        } else {
-            "حُفظ ملف AnouarX وتحققنا منه، وأُزيلت السجلات المحلية. تعذّر تأكيد إزالة أحد مفاتيح Keystore اليتيمة."
-        }
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-        clearPendingAnouarXTransfer()
         Toast.makeText(
             this,
             "الملف المشفر محفوظ في المكان الذي اخترته. افتحه يدويًا في AnouarX من مدير الملفات.",
@@ -1133,13 +1153,6 @@ class NativeNotebookActivity : FragmentActivity() {
         ).show()
         finish()
     }
-
-    private fun clearNotebookLocalRecords() {
-        notebookRepository.clearLocalRecords()
-    }
-
-    private fun deleteNotebookKeystoreKeys(): Boolean =
-        notebookRepository.deleteNotebookKeystoreKeys()
 
     private fun restoreAnouarXDocument(uri: Uri) {
         Thread {
