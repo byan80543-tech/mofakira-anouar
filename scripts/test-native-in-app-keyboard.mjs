@@ -41,6 +41,9 @@ for (const [name, source] of [
 }
 assert.match(writer, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
 assert.match(notebook, /inAppKeyboard\.attachManually\(titleInput, bodyInput\)/);
+assert.match(home, /private fun HomeSearchField/);
+assert.doesNotMatch(home, /readOnly = true|HomeKeyboardKey|keyboardVisible/);
+assert.match(home, /autoCorrectEnabled = false/);
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
