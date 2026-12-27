@@ -3,6 +3,7 @@ package com.anwar.mofakira
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 
 /**
  * Pure Kotlin/JSON codec for the native notebook domain.
@@ -43,7 +44,7 @@ internal class NativeNotebookCodec(
             val type = item.optString("type", "text")
             val body = item.optString("text", "")
             val timestamp = item.optLong("ts", 0L)
-            val font = nativeFontFromExternal(item.optString("font", "serif"))
+            val font = nativeFontFromLocalStorage(item.optString("font", "serif"))
             val sizeSp = item.optInt("size", 20).coerceIn(16, 28)
             val textColor = item.optInt("textColor", DEFAULT_TEXT_COLOR)
             val paper = nativePaperFromExternal(item.optString("paper", "plain"))
@@ -324,6 +325,12 @@ internal class NativeNotebookCodec(
         return array
     }
 
+    private fun nativeFontFromLocalStorage(value: String): String = when (value) {
+        "Amiri" -> "serif"
+        "Cairo" -> "sans-serif"
+        else -> value.takeIf { it == "serif" || it == "sans-serif" } ?: "serif"
+    }
+
     private fun noteTextFromJson(item: JSONObject): String {
         val raw = if (item.has("text") && !item.isNull("text")) {
             item.optString("text", "")
@@ -333,7 +340,7 @@ internal class NativeNotebookCodec(
         return raw.replace("\u0000", "").replace("\r\n", "\n").trimEnd()
     }
 
-    fun nativeFontFromExternal(value: String): String = when (value.trim().lowercase()) {
+    fun nativeFontFromExternal(value: String): String = when (value.trim().lowercase(Locale.ROOT)) {
         "cairo", "sans-serif", "ibm plex sans arabic", "tajawal", "noto sans arabic" -> "sans-serif"
         else -> "serif"
     }
