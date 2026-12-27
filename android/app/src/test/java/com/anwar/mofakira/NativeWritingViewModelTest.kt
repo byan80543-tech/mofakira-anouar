@@ -46,7 +46,7 @@ class NativeWritingViewModelTest {
         val viewModel = NativeWritingViewModel(repository)
         val effects = mutableListOf<NativeWritingEffect>()
         val collector = backgroundScope.launch {
-            viewModel.effects.collect(effects::add)
+            viewModel.effects.collect { effect -> effects.add(effect) }
         }
 
         viewModel.loadDraft()
@@ -111,7 +111,7 @@ class NativeWritingViewModelTest {
         fontSizeSp = 22,
         fontFamily = "serif",
         paperStyle = "plain",
-        workType = "text"
+        workType = "auto"
     )
 
     private class FakeRepository(
