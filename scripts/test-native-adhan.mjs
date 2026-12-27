@@ -13,6 +13,7 @@ const nativePrayerUi = read("android/app/src/main/java/com/anwar/mofakira/Native
 const scheduler = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmScheduler.kt");
 const receiver = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerAlarmReceiver.kt");
 const service = read("android/app/src/main/java/com/anwar/mofakira/playback/AdhanPlaybackService.kt");
+const audioFocusPolicy = read("android/app/src/main/java/com/anwar/mofakira/playback/NativeAdhanAudioFocusPolicy.kt");
 const calendar = read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerCalendarRepository.kt");
 const prayer = read("prayer-times.js");
 const prayerSettings = read("android/app/src/main/java/com/anwar/mofakira/PrayerSettings.kt");
@@ -72,7 +73,21 @@ assert.match(receiver, /PrayerAlarmScheduler\.scheduleNext\(context\)/);
 assert.match(receiver, /startForegroundService/);
 assert.match(service, /ServiceCompat\.startForeground/);
 assert.match(service, /MediaPlayer/);
-assert.ok(service.includes("media.setVolume(config.volume, config.volume)"));
+assert.ok(service.includes("playbackVolume = config.volume.coerceIn(0f, 1f)"));
+assert.match(service, /if \(!requestAudioFocus\(\)\)/,
+  "the local adhan must not play when Android denies audio focus");
+assert.match(service, /setOnAudioFocusChangeListener\(focusChangeListener/);
+assert.match(service, /active\.pause\(\)/,
+  "transient audio-focus loss must pause the adhan");
+assert.match(service, /active\.start\(\)/,
+  "playback may resume only after audio focus is gained again");
+assert.match(service, /DUCK_VOLUME_MULTIPLIER = 0\.2f/);
+assert.match(service, /abandonAudioFocus\(focusChangeListener\)/,
+  "legacy audio focus must be abandoned with the same listener used to request it");
+assert.match(audioFocusPolicy, /AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK/);
+assert.match(audioFocusPolicy, /AUDIOFOCUS_LOSS_TRANSIENT/);
+assert.match(audioFocusPolicy, /AUDIOFOCUS_LOSS/);
+assert.match(audioFocusPolicy, /AUDIOFOCUS_REQUEST_GRANTED/);
 assert.match(service, /VoiceCache\.cachedFile\(this, config\.voiceKey\)/);
 assert.match(calendar, /LocalPrayerCalculator\.calculateDay/);
 assert.match(calendar, /PrayerSettings\.saveEvents\(context, events\.toString\(\), config\)/);
