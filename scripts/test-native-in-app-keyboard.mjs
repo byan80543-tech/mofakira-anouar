@@ -53,7 +53,7 @@ assert.match(keyboard, /fun showFor\(field: EditText\)/);
 assert.match(keyboard, /fun toggleFor\(field: EditText\)/);
 assert.doesNotMatch(keyboard, /PopupWindow|AnwarKeyboardKeyView|panelSeal|TextWatcher|editHistories|ClipboardManager/);
 assert.match(lockedField, /override fun onCheckIsTextEditor\(\): Boolean = true/);
-assert.match(field, /super\.onCreateInputConnection\(outAttrs\)/);
+assert.match(lockedField, /super\.onCreateInputConnection\(outAttrs\)/);
 assert.match(lockedField, /IME_FLAG_NO_PERSONALIZED_LEARNING/);
 assert.match(lockedField, /SOFT_INPUT_ADJUST_RESIZE/);
 assert.doesNotMatch(lockedField, /showSoftInputOnFocus = false|SOFT_INPUT_STATE_ALWAYS_HIDDEN|hideSoftInputFromWindow/);
