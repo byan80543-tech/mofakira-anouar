@@ -109,6 +109,16 @@ class NativeNotebookCodecTest {
     }
 
     @Test
+    fun blankRichHtmlIsMaterializedFromPlainTextForLegacyWireCompatibility() {
+        val note = sampleNotes().last()
+        assertTrue(note.richHtml.isEmpty())
+
+        val decoded = codec().decodeNotes(codec().encodeNotes(listOf(note))).single()
+
+        assertEquals(codec().plainTextToHtml(note.text), decoded.richHtml)
+    }
+
+    @Test
     fun legacyRecordsWithoutTagsOrLinksRemainReadable() {
         val legacyRecord = localRecord("legacy").also {
             it.remove("tags")
@@ -226,7 +236,8 @@ class NativeNotebookCodecTest {
             assertEquals("notes[$index].sizeSp", left.sizeSp, right.sizeSp)
             assertEquals("notes[$index].textColor", left.textColor, right.textColor)
             assertEquals("notes[$index].paper", left.paper, right.paper)
-            assertEquals("notes[$index].richHtml", left.richHtml, right.richHtml)
+            val expectedRichHtml = left.richHtml.ifBlank { codec().plainTextToHtml(left.text) }
+            assertEquals("notes[$index].richHtml", expectedRichHtml, right.richHtml)
             assertEquals("notes[$index].tags", left.tags, right.tags)
             assertEquals("notes[$index].links", left.links, right.links)
             assertEquals("notes[$index].history size", left.history.size, right.history.size)
@@ -240,7 +251,8 @@ class NativeNotebookCodecTest {
                 assertEquals("notes[$index].history[$versionIndex].textColor", old.textColor, new.textColor)
                 assertEquals("notes[$index].history[$versionIndex].paper", old.paper, new.paper)
                 assertEquals("notes[$index].history[$versionIndex].pinned", old.pinned, new.pinned)
-                assertEquals("notes[$index].history[$versionIndex].richHtml", old.richHtml, new.richHtml)
+                val expectedHistoryHtml = old.richHtml.ifBlank { codec().plainTextToHtml(old.text) }
+                assertEquals("notes[$index].history[$versionIndex].richHtml", expectedHistoryHtml, new.richHtml)
                 assertEquals("notes[$index].history[$versionIndex].tags", old.tags, new.tags)
                 assertEquals("notes[$index].history[$versionIndex].links", old.links, new.links)
             }
