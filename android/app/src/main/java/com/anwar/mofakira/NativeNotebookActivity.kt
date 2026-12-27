@@ -2918,14 +2918,6 @@ class NativeNotebookActivity : FragmentActivity() {
             .show()
     }
 
-    private fun loadNotes() {
-        val loaded = notebookRepository.load()
-        notes.clear()
-        notes.addAll(loaded.notes)
-        storageAvailable = loaded.writable
-        loaded.message?.let { storageMessage = it }
-    }
-
     private fun parseNotes(plain: ByteArray): List<NativeNotebookNote> =
         notebookCodec.decodeNotes(plain)
 
@@ -2948,31 +2940,42 @@ class NativeNotebookActivity : FragmentActivity() {
     private fun richHtmlFromEditor(value: Spanned): String =
         normalizeRichHtml(Html.toHtml(value))
 
-    private fun saveEncryptedState(): Boolean {
-        val result = notebookRepository.save(
-            notes = notes.toList(),
-            storageWritable = storageAvailable,
-            notebookOpened = notebookOpened
-        )
-        storageMessage = result.message
-        if (result.requiresReauthentication) {
-            authenticateBeforeOpening()
+    private fun saveEncryptedStateAsync(onCompleted: (Boolean) -> Unit) {
+        if (notebookWriteInProgress) {
+            storageMessage = "هناك عملية حفظ مشفرة قيد التنفيذ. أعد المحاولة بعد اكتمالها."
+            onCompleted(false)
+            return
         }
-        return result.saved
+        notebookWriteInProgress = true
+        val snapshot = notes.toList()
+        val writable = storageAvailable
+        lifecycleScope.launch {
+            var saved = false
+            try {
+                val result = notebookViewModel.save(
+                    notes = snapshot,
+                    storageWritable = writable,
+                    notebookOpened = notebookOpened
+                )
+                storageMessage = result.message
+                saved = result.saved
+                if (result.requiresReauthentication && !isFinishing && !isDestroyed) {
+                    authenticateBeforeOpening()
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                storageMessage = error.message
+                    ?: "تعذّر إكمال الحفظ المشفر؛ بقيت النسخة السابقة دون تغيير."
+            } finally {
+                notebookWriteInProgress = false
+            }
+            if (!isFinishing && !isDestroyed) onCompleted(saved)
+        }
     }
 
     private fun encodeNotes(): ByteArray =
         notebookCodec.encodeNotes(notes.toList())
-
-    /**
-     * Creates the v2 notebook key before showing the Android authentication prompt.
-     * The key itself enforces authentication for every use window; the prompt is
-     * intentionally not passed a CryptoObject because Android requires a
-     * time-based key when biometric and device-credential fallback are both allowed.
-     */
-    private fun ensureAuthBoundKeystoreKey() {
-        notebookRepository.ensureAuthBoundKeystoreKey()
-    }
 
     private fun exportPortableBackup() {
         if (!storageAvailable) return
