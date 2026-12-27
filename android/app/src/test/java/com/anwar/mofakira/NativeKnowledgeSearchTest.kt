@@ -32,6 +32,35 @@ class NativeKnowledgeSearchTest {
     }
 
     @Test
+    fun arabicDefiniteArticleDoesNotBlockAWordMatch() {
+        assertTrue(
+            NativeKnowledgeSearch.matches(
+                query = "كتاب",
+                title = "الكتاب الجديد",
+                body = "ملاحظات حول القراءة"
+            )
+        )
+        assertTrue(
+            NativeKnowledgeSearch.matches(
+                query = "المدرسة",
+                title = "مدرسة الحي",
+                body = "خطة تعليمية"
+            )
+        )
+    }
+
+    @Test
+    fun punctuationAndDiacriticsDoNotBreakArabicSearchTerms() {
+        assertTrue(
+            NativeKnowledgeSearch.matches(
+                query = "السَّلَام، عليكم",
+                title = "تحية",
+                body = "السلام عليكم ورحمة الله"
+            )
+        )
+    }
+
+    @Test
     fun linkedTitlesAndTagsAreSearchable() {
         assertTrue(
             NativeKnowledgeSearch.matches(
