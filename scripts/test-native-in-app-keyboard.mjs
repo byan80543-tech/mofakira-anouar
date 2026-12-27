@@ -31,6 +31,7 @@ const [
 ]);
 
 const standaloneSecurityApp = await read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXSecurityApplication.kt");
+const caretInstrumentedTest = await read("android/app/src/androidTest/java/com/anwar/mofakira/NativeCaretPlacementInstrumentedTest.kt");
 
 const [clipboardGuard, clipboardGuardTest, backupRules, extractionRules, privateStore] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/AnwarClipboardGuard.kt"),
@@ -170,6 +171,14 @@ assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\/\/|OkHttp|Ret
 // hardware typing, paste and drag-and-drop text injection.
 assert.match(lockedField, /class AnwarLockedEditText\(context: Context\) : EditText\(context\)/);
 assert.match(lockedField, /showSoftInputOnFocus = false/);
+assert.match(lockedField, /override fun onTouchEvent\(event: MotionEvent\): Boolean/);
+assert.match(lockedField, /placeCaretAt\(event\.x, event\.y\)/);
+assert.match(lockedField, /getOffsetForHorizontal\(line, layoutX\)/);
+assert.match(lockedField, /getLongPressTimeout/);
+assert.match(caretInstrumentedTest, /tappingInsideArabicWordMovesCaretAndBackspaceDeletesThere/);
+assert.match(caretInstrumentedTest, /field\.dispatchTouchEvent\(down\)/);
+assert.match(caretInstrumentedTest, /field\.dispatchTouchEvent\(up\)/);
+assert.match(caretInstrumentedTest, /original\.removeRange\(target - 1, target\)/);
 assert.match(lockedField, /onCheckIsTextEditor\(\): Boolean = false/);
 assert.match(lockedField, /onCreateInputConnection\(outAttrs: EditorInfo\): InputConnection\? = null/);
 assert.match(lockedField, /event\.isPrintingKey\(\)/);
