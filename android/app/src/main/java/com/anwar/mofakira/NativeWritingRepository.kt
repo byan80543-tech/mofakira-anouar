@@ -75,29 +75,19 @@ internal class AndroidNativeWritingRepository(
 }
 
 /** State that remains observable for the lifetime of the editor ViewModel. */
-/**
- * A saved revision may be acknowledged by a newly recreated Activity whose
- * local counter restarted at zero. Only a strictly newer local revision means
- * edits happened after the save began.
- */
-internal object NativeWritingRevision {
-    fun hasUnsavedChanges(currentRevision: Int, savedRevision: Int): Boolean =
-        currentRevision > savedRevision
-}
-
 internal sealed interface NativeWritingUiState {
     data object Idle : NativeWritingUiState
     data object Loading : NativeWritingUiState
     data class Ready(val draft: NativeWritingDraft) : NativeWritingUiState
-    data class Saving(val revision: Int) : NativeWritingUiState
+    data class Saving(val revision: Long) : NativeWritingUiState
     data object Restoring : NativeWritingUiState
     data class LoadFailed(val message: String) : NativeWritingUiState
 }
 
 /** One-time outcomes; consumers collect these separately from persistent UI state. */
 internal sealed interface NativeWritingEffect {
-    data class SaveCompleted(val revision: Int) : NativeWritingEffect
-    data class SaveFailed(val revision: Int, val message: String) : NativeWritingEffect
+    data class SaveCompleted(val revision: Long) : NativeWritingEffect
+    data class SaveFailed(val revision: Long, val message: String) : NativeWritingEffect
     data object RestoreCompleted : NativeWritingEffect
     data class RestoreFailed(val message: String) : NativeWritingEffect
 }
@@ -113,6 +103,22 @@ internal class NativeWritingViewModel(
     private val repository: NativeWritingRepository
 ) : ViewModel() {
     private val operationMutex = Mutex()
+
+    // This counter belongs to the ViewModel, not the Activity. It survives
+    // configuration changes so save acknowledgements remain ordered even
+    // when the editor Activity is recreated while a write is in flight.
+    private var revisionCounter = 0L
+
+    fun nextRevision(): Long {
+        check(revisionCounter < Long.MAX_VALUE) { "بلغ عدّاد تعديلات الكتابة حده الآمن." }
+        revisionCounter += 1L
+        return revisionCounter
+    }
+
+    fun currentRevision(): Long = revisionCounter
+
+    fun hasUnsavedChangesSince(savedRevision: Long): Boolean =
+        revisionCounter > savedRevision
 
     private val _uiState = MutableStateFlow<NativeWritingUiState>(NativeWritingUiState.Idle)
     val uiState = _uiState.asStateFlow()
@@ -136,7 +142,7 @@ internal class NativeWritingViewModel(
         }
     }
 
-    fun saveDraft(draft: NativeWritingDraft, revision: Int) {
+    fun saveDraft(draft: NativeWritingDraft, revision: Long) {
         viewModelScope.launch {
             operationMutex.withLock {
                 val lastKnownDraft = (_uiState.value as? NativeWritingUiState.Ready)?.draft
