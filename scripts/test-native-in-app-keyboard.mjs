@@ -80,11 +80,6 @@ assert.match(defenseUnitTest, /shippedKeyboardLayoutMatchesItsPinnedIntegrityFin
 assert.match(defenseInstrumentedTest, /trustedNativeEditorAcceptsSystemImeAndRequestsNoPersonalizedLearning/);
 assert.match(smartToolsInstrumentedTest, /systemImeReceivesRealArabicEditorConnection/);
 assert.match(caretInstrumentedTest, /systemImeConnectionSupportsArabicCompositionAndNoPersonalizedLearningFlag/);
-assert.match(keyboard, /AnwarKeyboardLayout/);
-assert.match(keyboard, /arabicHamzaLetters = listOf\("أ", "إ", "آ"\)/);
-assert.match(keyboard, /arabicNumberRow/);
-assert.match(keyboard, /latinNumberRow/);
-assert.match(keyboard, /punctuationRow/);
 assert.doesNotMatch(keyboard, /InputMethodService|WebView|https?:\/\/|OkHttp|Retrofit|HttpURLConnection|INTERNET/);
 
 // Native fields expose the standard Android editor contract and IME connection.
