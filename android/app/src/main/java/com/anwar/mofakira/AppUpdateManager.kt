@@ -96,6 +96,23 @@ internal class AppUpdateManager(
         checkForUpdate(force = true)
     }
 
+    fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus || destroyed || activity.isFinishing || activity.isDestroyed ||
+            activity.packageName != PRODUCTION_PACKAGE
+        ) return
+
+        if (pendingPreparedDialog && preparedApkFile() != null) {
+            showPreparedUpdateDialog()
+            return
+        }
+        if (pendingAutomaticUpdateDialog) {
+            latestUpdate?.let {
+                pendingAutomaticUpdateDialog = false
+                showAvailableUpdateDialog(it)
+            }
+        }
+    }
+
     fun onResume() {
         if (destroyed || activity.packageName != PRODUCTION_PACKAGE) return
         if (isInstalledVersionNewerThanPending()) {
@@ -201,6 +218,10 @@ internal class AppUpdateManager(
         availableDialogShowing = true
         dialog.setOnDismissListener { availableDialogShowing = false }
         dialog.show()
+        preferences.edit().putString(
+            KEY_NOTIFIED_VERSION,
+            NativeUpdateNoticePolicy.identity(update.versionCode, update.versionName)
+        ).apply()
     }
 
     private fun checkForUpdate(force: Boolean) {
@@ -227,8 +248,15 @@ internal class AppUpdateManager(
                 val available = result.update
                 if (available != null) {
                     val notifiedVersion = preferences.getString(KEY_NOTIFIED_VERSION, null)
-                    if (notifiedVersion != available.versionName) {
-                        preferences.edit().putString(KEY_NOTIFIED_VERSION, available.versionName).apply()
+                    if (NativeUpdateNoticePolicy.shouldPrompt(
+                            notifiedVersion,
+                            available.versionCode,
+                            available.versionName
+                        )
+                    ) {
+                        // Persist only after the dialog is actually shown. If
+                        // the Activity loses focus or the process dies first,
+                        // the next launch must offer the update again.
                         pendingAutomaticUpdateDialog = true
                     }
                 }

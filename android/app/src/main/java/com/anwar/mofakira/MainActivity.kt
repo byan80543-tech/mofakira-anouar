@@ -56,6 +56,11 @@ class MainActivity : ComponentActivity() {
         updateManager?.onResume()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        updateManager?.onWindowFocusChanged(hasFocus)
+    }
+
     override fun onDestroy() {
         updateManager?.destroy()
         updateManager = null
