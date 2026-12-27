@@ -39,6 +39,16 @@ class NativeCaretPlacementInstrumentedTest {
                     setSelection(original.length)
                 }
                 root.addView(field, ViewGroup.LayoutParams(640, 180))
+                assertTrue("The insertion caret must remain visible.", field.isCursorVisible)
+                assertTrue(
+                    "Text selection must have a visible highlight.",
+                    field.highlightColor != android.graphics.Color.TRANSPARENT
+                )
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    val cursor = field.textCursorDrawable
+                    assertNotNull("The editor must use its high-contrast native caret drawable.", cursor)
+                    assertTrue("The caret must be thick enough to see.", requireNotNull(cursor).intrinsicWidth >= 2)
+                }
                 field.measure(
                     View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(180, View.MeasureSpec.EXACTLY)

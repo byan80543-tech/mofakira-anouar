@@ -1,6 +1,8 @@
 package com.anwar.mofakira
 
 import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
@@ -33,6 +35,22 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
 
     init {
         showSoftInputOnFocus = false
+        // Keep the insertion caret unmistakable on the white native writing
+        // surface. Android still controls its normal blinking animation.
+        isCursorVisible = true
+        highlightColor = Color.argb(112, 184, 137, 37)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val density = resources.displayMetrics.density
+            textCursorDrawable = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(Color.rgb(35, 67, 79))
+                setSize(
+                    (3f * density).toInt().coerceAtLeast(2),
+                    (28f * density).toInt().coerceAtLeast(18)
+                )
+                cornerRadius = 2f * density
+            }
+        }
     }
 
     /**
