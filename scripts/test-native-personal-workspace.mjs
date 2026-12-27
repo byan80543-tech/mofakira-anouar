@@ -54,8 +54,10 @@ assert.match(notebook, /private fun showNativeBookExportOptions\(\)/,
 
 assert.match(notebook, /searchField = AnwarLockedEditText\(this\)/,
   "search must use the protected in-app text field");
-assert.match(notebook, /inAppKeyboard\.attachManually\(searchField\)/,
-  "search must use the manual secure in-app keyboard attachment");
+assert.match(notebook, /inAppKeyboard\.attachCompactManually\(searchField\)/,
+  "knowledge search must use the compact protected keyboard");
+assert.match(notebook, /inAppKeyboard\.showFor\(searchField\)/,
+  "the compact search keyboard must open after device authentication");
 assert.match(notebook, /tagsInput = AnwarLockedEditText\(this\)/,
   "tags must use the protected in-app text field");
 assert.match(notebook, /inAppKeyboard\.attachCompactManually\(tagsInput\)/,
