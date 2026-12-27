@@ -79,8 +79,11 @@ assert.match(encryptedStore, /AndroidKeyStore/);
 assert.match(notebook, /setUserAuthenticationRequired\(true\)/);
 
 // Writing drafts are separately encrypted and read back before being considered saved.
-assert.match(writing, /NativeWritingStore\.load/);
-assert.match(writing, /NativeWritingStore\.save/);
+const writingRepository = read("android/app/src/main/java/com/anwar/mofakira/NativeWritingRepository.kt");
+assert.match(writing, /writingViewModel\.loadDraft/);
+assert.match(writing, /writingViewModel\.saveDraft/);
+assert.match(writingRepository, /NativeWritingStore\.load\(appContext\)/);
+assert.match(writingRepository, /NativeWritingStore\.save\(/);
 assert.match(writing, /NativeWritingClassifier\.resolve/);
 
 console.log("PASS: legacy WebView home is retired; the protected native archive remains device-authenticated and encrypted.");
