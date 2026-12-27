@@ -4,12 +4,14 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.view.inputmethod.EditorInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +41,11 @@ class NativeCaretPlacementInstrumentedTest {
                     setSelection(original.length)
                 }
                 root.addView(field, ViewGroup.LayoutParams(640, 180))
+                assertTrue("Android must recognize the field as an editor.", field.onCheckIsTextEditor())
+                assertNull(
+                    "The editor must not expose an InputConnection to external keyboards.",
+                    field.onCreateInputConnection(EditorInfo())
+                )
                 assertTrue("The insertion caret must remain visible.", field.isCursorVisible)
                 assertTrue(
                     "Text selection must have a visible highlight.",
@@ -48,6 +55,9 @@ class NativeCaretPlacementInstrumentedTest {
                     val cursor = field.textCursorDrawable
                     assertNotNull("The editor must use its high-contrast native caret drawable.", cursor)
                     assertTrue("The caret must be thick enough to see.", requireNotNull(cursor).intrinsicWidth >= 2)
+                    assertNotNull("Android's insertion handle drawable must be available.", field.textSelectHandle)
+                    assertNotNull("Android's left selection handle drawable must be available.", field.textSelectHandleLeft)
+                    assertNotNull("Android's right selection handle drawable must be available.", field.textSelectHandleRight)
                 }
                 field.measure(
                     View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY),
@@ -91,7 +101,7 @@ class NativeCaretPlacementInstrumentedTest {
                 val field = requireNotNull(fieldRef.get())
                 val keyboard = requireNotNull(keyboardRef.get())
                 assertEquals(
-                    "A short tap inside an Arabic word must place the caret at that text offset.",
+                    "Android's native touch pipeline must place the caret inside the Arabic word.",
                     target,
                     field.selectionStart
                 )
