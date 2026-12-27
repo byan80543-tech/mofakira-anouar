@@ -31,6 +31,21 @@ class NativeWritingViewModelTest {
     }
 
     @Test
+    fun olderActivityRevisionDoesNotMarkSavedDraftDirtyAfterRecreation() {
+        assertEquals(false, NativeWritingRevision.hasUnsavedChanges(0, 8))
+    }
+
+    @Test
+    fun matchingRevisionMeansAllCapturedEditsWereSaved() {
+        assertEquals(false, NativeWritingRevision.hasUnsavedChanges(8, 8))
+    }
+
+    @Test
+    fun newerRevisionMeansEditsArrivedDuringSave() {
+        assertEquals(true, NativeWritingRevision.hasUnsavedChanges(9, 8))
+    }
+
+    @Test
     fun loadPublishesTheValidatedDraftAsReadyState() = runTest(mainDispatcher) {
         val draft = sampleDraft()
         val viewModel = NativeWritingViewModel(FakeRepository(draft))
