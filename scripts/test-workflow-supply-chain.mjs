@@ -118,8 +118,8 @@ assert.match(androidRelease, /ref: \$\{\{ github\.event_name == 'workflow_run' &
   'automatic publication must build the exact Android-verified source commit');
 assert.match(androidRelease, /--target "\$TARGET_COMMIT"/,
   'the published release tag must be attached to the exact verified source commit');
-assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
-  'Android release must avoid duplicate releases when no Android inputs changed');
+assert.match(androidRelease, /gh api --paginate --slurp[\s\S]*?git diff --quiet/,
+  'Android release must inspect published releases through the REST API before deciding whether Android inputs changed');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
 for (const contract of [
   'tasks.register<Sync>("syncNativeProsodySources")',
