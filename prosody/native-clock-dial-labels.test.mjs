@@ -14,11 +14,11 @@ test("كل محطة في قرص الساعة الذهبية تعرض الرمز 
   assert.notEqual(end, -1, "يجب أن تبقى طبقة المحطات منفصلة عن رسم العقرب.");
   const stationRenderer = source.slice(start, end);
 
-  assert.match(stationRenderer, /canvas\\.drawText\\(station\\.symbol, x, symbolY, stationSymbolPaint\\)/u);
-  assert.match(stationRenderer, /canvas\\.drawText\\(station\\.letter, letterX, letterBaseline, stationLetterPaint\\)/u);
-  assert.match(stationRenderer, /station\\.symbol === "\\/"/u);
-  assert.match(stationRenderer, /station\\.letter/u);
-  assert.doesNotMatch(stationRenderer, /arabicNumber\\(stationIndex \\+ 1\\)/u);
+  assert.match(stationRenderer, /canvas\.drawText\(station\.symbol, x, symbolY, stationSymbolPaint\)/u);
+  assert.match(stationRenderer, /canvas\.drawText\(station\.letter, letterX, letterBaseline, stationLetterPaint\)/u);
+  assert.match(stationRenderer, /station\.symbol === "\/"/u);
+  assert.match(stationRenderer, /station\.letter/u);
+  assert.doesNotMatch(stationRenderer, /arabicNumber\(stationIndex \+ 1\)/u);
 });
 
 test("طبقة الحروف والرموز لا تستبدل هندسة القرص أو نقطة توجيه العقرب", async () => {
@@ -27,9 +27,9 @@ test("طبقة الحروف والرموز لا تستبدل هندسة القر
     "utf8"
   );
 
-  assert.match(source, /val numberRadius = radius \\* 0\\.755f/u);
-  assert.match(source, /val bubbleRadius = radius \\* 0\\.083f/u);
-  assert.match(source, /canvas\\.rotate\\(rotationDegrees, cx, cy\\)/u);
-  assert.match(source, /handPath\\.quadTo\\(cx, cy - radius \\* 0\\.73f/u);
-  assert.match(source, /NativeClockMotion\\.stationForAngle\\(rotationDegrees, 12\\)/u);
+  assert.match(source, /val numberRadius = radius \* 0\.755f/u);
+  assert.match(source, /val bubbleRadius = radius \* 0\.083f/u);
+  assert.match(source, /canvas\.rotate\(rotationDegrees, cx, cy\)/u);
+  assert.match(source, /handPath\.quadTo\(cx, cy - radius \* 0\.73f/u);
+  assert.match(source, /NativeClockMotion\.stationForAngle\(rotationDegrees, 12\)/u);
 });
