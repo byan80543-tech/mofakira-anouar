@@ -206,17 +206,29 @@ class NativeNotebookActivity : FragmentActivity() {
                 .show()
             return
         }
-
-        try {
-            ensureAuthBoundKeystoreKey()
-        } catch (error: Exception) {
-            val message = error.message
-                ?: "تعذّر تجهيز مفتاح الحماية المرتبط بقفل الجهاز. لم نعرض الملاحظات."
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-            finish()
-            return
+        if (notebookAuthenticationSetupInProgress) return
+        notebookAuthenticationSetupInProgress = true
+        lifecycleScope.launch {
+            try {
+                notebookViewModel.ensureAuthBoundKeystoreKey()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val message = error.message
+                    ?: "تعذّر تجهيز مفتاح الحماية المرتبط بقفل الجهاز. لم نعرض الملاحظات."
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(this@NativeNotebookActivity, message, Toast.LENGTH_LONG).show()
+                    finish()
+                }
+                return@launch
+            } finally {
+                notebookAuthenticationSetupInProgress = false
+            }
+            if (!isFinishing && !isDestroyed) showDeviceAuthenticationPrompt(keyguard)
         }
+    }
 
+    private fun showDeviceAuthenticationPrompt(keyguard: android.app.KeyguardManager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val authenticators = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
                 androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -284,13 +296,36 @@ class NativeNotebookActivity : FragmentActivity() {
             finish()
             return
         }
-        try {
-            loadNotes()
-        } catch (error: Exception) {
-            storageAvailable = false
-            storageMessage = "تعذّر التحقق من سجل الكتابة المشفر. أوقفنا التعديل حمايةً لبياناتك، ولم نحذف السجل."
+        if (notebookLoadInProgress) return
+        notebookLoadInProgress = true
+        setContentView(TextView(this).apply {
+            text = "مفكرة أنوار\\nجارٍ استعادة سجل الأعمال المشفر…"
+            textSize = 16f
+            setTextColor(navy)
+            gravity = Gravity.CENTER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(AnwarAndroidPalette.Background)
+        })
+        lifecycleScope.launch {
+            try {
+                val loaded = notebookViewModel.load()
+                notes.clear()
+                notes.addAll(loaded.notes)
+                storageAvailable = loaded.writable
+                loaded.message?.let { storageMessage = it }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                storageAvailable = false
+                storageMessage = "تعذّر التحقق من سجل الكتابة المشفر. أوقفنا التعديل حمايةً لبياناتك، ولم نحذف السجل."
+            } finally {
+                notebookLoadInProgress = false
+            }
+            if (!isFinishing && !isDestroyed) renderAuthenticatedNotebook()
         }
+    }
 
+    private fun renderAuthenticatedNotebook() {
         val screen = buildScreen()
         setContentView(screen)
         applySavedAppearance(screen)
