@@ -10,7 +10,7 @@ import java.util.zip.ZipInputStream
 
 class NativeEpubExporterTest {
     @Test fun createsRtlEpubWithStoredMimetypeFirst() {
-        val bytes = NativeEpubExporter.build("مختارات أنوار", "أنوار أومليلي", listOf(NativeEpubChapter("قصيدة", "بيت أول\nبيت ثانٍ", "poem")))
+        val bytes = NativeEpubExporter.build("مختارات أنوار", "أنوار أومليلي", listOf(NativeEpubChapter("قصيدة", "بيت أول\nبيت ثانٍ", "poem")), modifiedAtMillis = 0L)
         val entries = LinkedHashMap<String, String>()
         ZipInputStream(ByteArrayInputStream(bytes), StandardCharsets.UTF_8).use { zip ->
             val first = zip.nextEntry!!; assertEquals("mimetype", first.name); assertEquals(ZipEntry.STORED, first.method)
@@ -20,6 +20,7 @@ class NativeEpubExporterTest {
         assertEquals("application/epub+zip", entries["mimetype"])
         assertTrue(entries.containsKey("META-INF/container.xml")); assertTrue(entries.containsKey("EPUB/package.opf")); assertTrue(entries.containsKey("EPUB/nav.xhtml"))
         assertTrue(entries["EPUB/package.opf"]!!.contains("page-progression-direction=\"rtl\""))
+        assertTrue(entries["EPUB/package.opf"]!!.contains("<meta property=\"dcterms:modified\">1970-01-01T00:00:00Z</meta>"))
         assertTrue(entries["EPUB/text/chapter-001.xhtml"]!!.contains("بيت أول"))
     }
     @Test fun escapesUntrustedMarkup() {

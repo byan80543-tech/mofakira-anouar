@@ -30,6 +30,32 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+internal object NativeReminderNotification {
+    const val CHANNEL_ID = "anwar-local-reminders"
+    const val NOTIFICATION_ID = 8803
+
+    fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "تذكيرات مفكرة أنوار", NotificationManager.IMPORTANCE_DEFAULT)
+                )
+            }
+        }
+    }
+
+    fun areEnabled(context: Context): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = manager.getNotificationChannel(CHANNEL_ID) ?: return false
+            if (channel.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return true
+    }
+}
+
 internal data class NativeDailyReminderRule(val hour: Int, val minute: Int)
 
 internal object NativeReminderSchedule {
@@ -85,22 +111,21 @@ internal object NativeLocalReminderScheduler {
 internal class NativeLocalReminderWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         val rule = NativeLocalReminderStore.read(applicationContext) ?: return Result.success()
+        NativeReminderNotification.ensureChannel(applicationContext)
         try {
             val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             if (allowed) {
-                val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "تذكيرات مفكرة أنوار", NotificationManager.IMPORTANCE_DEFAULT))
-                if (NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {
+                if (NativeReminderNotification.areEnabled(applicationContext)) {
                     val openApp = PendingIntent.getActivity(applicationContext, NOTIFICATION_ID, Intent(applicationContext, NativeAppGateActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("مفكرة أنوار").setContentText("حان وقت مراجعة مفكرتك.").setContentIntent(openApp).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_DEFAULT).build()
-                    NotificationManagerCompat.from(applicationContext).notify(NOTIFICATION_ID, notification)
+                    val notification = NotificationCompat.Builder(applicationContext, NativeReminderNotification.CHANNEL_ID).setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("مفكرة أنوار").setContentText("حان وقت مراجعة مفكرتك.").setContentIntent(openApp).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_DEFAULT).build()
+                    NotificationManagerCompat.from(applicationContext).notify(NativeReminderNotification.NOTIFICATION_ID, notification)
                 }
             }
         } catch (_: SecurityException) { }
         NativeLocalReminderScheduler.enqueueNext(applicationContext, rule, true)
         return Result.success()
     }
-    companion object { private const val CHANNEL_ID = "anwar-local-reminders"; private const val NOTIFICATION_ID = 8803 }
+
 }
 
 internal class NativeLocalReminderRescheduleReceiver : BroadcastReceiver() {
