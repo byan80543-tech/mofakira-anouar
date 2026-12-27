@@ -129,6 +129,7 @@ internal class NativeWritingViewModel(
     fun saveDraft(draft: NativeWritingDraft, revision: Int) {
         viewModelScope.launch {
             operationMutex.withLock {
+                val lastKnownDraft = (_uiState.value as? NativeWritingUiState.Ready)?.draft
                 _uiState.value = NativeWritingUiState.Saving(revision)
                 try {
                     val savedDraft = repository.saveDraft(draft)
@@ -137,7 +138,10 @@ internal class NativeWritingViewModel(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    _uiState.value = NativeWritingUiState.Ready(draft)
+                    // A failed write must not promote the unsaved edit to the
+                    // last known persisted state. The Activity still retains
+                    // the user's text; this state records the last verified copy.
+                    _uiState.value = NativeWritingUiState.Ready(lastKnownDraft ?: draft)
                     _effects.send(
                         NativeWritingEffect.SaveFailed(revision, safeMessage(error))
                     )
