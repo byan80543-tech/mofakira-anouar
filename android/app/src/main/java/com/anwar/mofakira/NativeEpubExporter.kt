@@ -65,12 +65,13 @@ internal object NativeEpubExporter {
         require(entries["EPUB/nav.xhtml"]?.contains("dir=\"rtl\"") == true) { "اتجاه الفهرس العربي غير مضبوط." }
     }
 
-    private fun chapterPath(index: Int) = "EPUB/text/chapter-" + "%03d".format(index + 1) + ".xhtml"
+    private fun chapterPath(index: Int) = "EPUB/text/chapter-" + "%03d".format(Locale.ROOT, index + 1) + ".xhtml"
     private fun add(zip: ZipOutputStream, path: String, content: String) { zip.putNextEntry(ZipEntry(path).apply { time = 0L }); zip.write(content.toByteArray(StandardCharsets.UTF_8)); zip.closeEntry() }
     private fun packageOpf(title: String, author: String, chapters: List<NativeEpubChapter>): String {
         val manifest = StringBuilder("<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/><item id=\"css\" href=\"styles.css\" media-type=\"text/css\"/>")
         chapters.indices.forEach { i -> manifest.append("<item id=\"chapter").append(i + 1).append("\" href=\"text/").append(chapterPath(i).substringAfter("text/")).append("\" media-type=\"application/xhtml+xml\"/>") }
         val spine = chapters.indices.joinToString("") { "<itemref idref=\"chapter" + (it + 1) + "\"/>" }
+        val identifier = UUID.randomUUID().toString()
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"book-id\" xml:lang=\"ar\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"book-id\">urn:uuid:anouar-" + chapters.size + "-" + title.hashCode() + "</dc:identifier><dc:title>" + xml(title) + "</dc:title><dc:creator>" + xml(author) + "</dc:creator><dc:language>ar</dc:language></metadata><manifest>" + manifest + "</manifest><spine page-progression-direction=\"rtl\">" + spine + "</spine></package>"
     }
     private fun navigation(title: String, chapters: List<NativeEpubChapter>): String {
