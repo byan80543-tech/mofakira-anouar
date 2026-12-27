@@ -252,9 +252,9 @@ internal class AppUpdateManager(
                             Toast.LENGTH_LONG
                         ).show()
                     }
-                } else if (pendingAutomaticUpdateDialog && activity.hasWindowFocus()) {
+                } else if (pendingAutomaticUpdateDialog && available != null && activity.hasWindowFocus()) {
                     pendingAutomaticUpdateDialog = false
-                    showAvailableUpdateDialog(available!!)
+                    showAvailableUpdateDialog(available)
                 }
             }
         }
