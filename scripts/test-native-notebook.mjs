@@ -9,6 +9,7 @@ const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebo
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
 const notebookRepository = read('android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt');
+const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const gradle = read('android/app/build.gradle.kts');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
 const legacyActivityPath = new URL('../android/app/src/main/java/com/anwar/mofakira/LegacyWebActivity.kt', import.meta.url);
@@ -307,6 +308,21 @@ assert.match(notebookRepository, /بوضع القراءة فقط|للقراءة 
   'backup recovery is read-only and does not overwrite an unverified primary record');
 assert.match(notebookRepository, /notes_primary_v1/);
 assert.match(notebookRepository, /notes_backup_v1/);
+assert.match(activity, /lifecycleScope\.launch[\s\S]*?notebookViewModel\.load\(\)/,
+  'the encrypted notebook is loaded without blocking the Android main thread');
+assert.match(activity, /private fun saveEncryptedStateAsync\(/,
+  'all UI write paths await an asynchronous persistence result');
+assert.match(activity, /notebookViewModel\.save\(/,
+  'the Activity delegates persistence to its lifecycle ViewModel');
+assert.doesNotMatch(activity, /notebookRepository\.(?:load|save|ensureAuthBoundKeystoreKey)\(/,
+  'the Activity never calls the synchronous repository directly');
+assert.match(notebookViewModel, /CoroutineDispatcher = Dispatchers\.IO/,
+  'notebook cryptography and disk commits default to Dispatchers.IO');
+assert.match(notebookViewModel, /withContext\(ioDispatcher\)/,
+  'notebook key, read, write and cleanup operations run off the main thread');
+assert.match(notebookViewModel, /operationMutex\.withLock/,
+  'notebook IO operations are serialized');
+
 assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
   'saved content is rendered as ordinary Android text, not interpreted markup');
 
