@@ -567,7 +567,7 @@ class NativeWritingActivity : ComponentActivity() {
         updateProsodyAvailability()
     }
 
-    private fun handleDraftSaveCompleted(savedRevision: Int) {
+    private fun handleDraftSaveCompleted(savedRevision: Long) {
         if (isFinishing || isDestroyed) return
         saving = false
         updateProsodyAvailability()
