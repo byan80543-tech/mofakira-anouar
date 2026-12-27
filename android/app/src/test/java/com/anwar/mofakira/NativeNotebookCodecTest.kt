@@ -105,7 +105,7 @@ class NativeNotebookCodecTest {
         assertTrue(firstRecord.getJSONArray("links").get(0) is String)
 
         val decoded = codec.decodePortableNotes(snapshotText)
-        assertEquals(original, decoded)
+        assertNotesExactly(original, decoded)
     }
 
     @Test
