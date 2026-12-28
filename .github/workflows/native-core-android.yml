@@ -5,6 +5,10 @@ on:
     paths:
       - "android/native-core/**"
       - ".github/workflows/native-core-android.yml"
+  push:
+    paths:
+      - "android/native-core/**"
+      - ".github/workflows/native-core-android.yml"
   workflow_dispatch:
 
 permissions:
