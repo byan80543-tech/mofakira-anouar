@@ -143,6 +143,8 @@ tasks.configureEach {
     }
 }
 
+// Keep a dedicated instrumentation target for R8/JNI validation without
+// changing the production Release build type.
 androidComponents {
     beforeVariants(selector().withBuildType("hardened")) { variantBuilder ->
         variantBuilder.enableAndroidTest = true
