@@ -122,6 +122,7 @@
 - SharedPreferences: `anwar_tasbih_secure_v1`.
 - key: `tasbih_envelope_v1`.
 - Android Keystore alias: `anwar_mofakira_tasbih_aes_gcm_v1`.
+- خوارزمية التشفير: `AES/GCM/NoPadding` مع IV ووسم مصادقة 128 بت، وتتم مراجعة القيمة بعد الحفظ.
 - حدود معلنة: العداد حتى 1,000,000,000؛ 30 ذكرًا مخصصًا؛ 200 محرف للذكر المخصص؛ 4000 محرف للنص المختار.
 - يجب استكمال جدول الحقول الداخلية للغلاف المشفر من دوال encode/decode عند تغيير صيغة السبحة؛ لا تفترض أن اسم SharedPreferences يكشف المخطط.
 
