@@ -160,6 +160,8 @@ jobs:
         run: node scripts/test-android-obscured-touch-shield.mjs
       - name: Validate native Keystore-backed shadow ledger and privacy boundary
         run: node scripts/test-android-shadow-ledger.mjs
+      - name: Validate release signing pin and runtime integrity guards
+        run: node scripts/test-native-runtime-integrity.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
       - name: Validate the Golden shared local in-app keyboard
