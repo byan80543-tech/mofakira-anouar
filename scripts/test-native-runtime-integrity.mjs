@@ -10,7 +10,7 @@ const release = read("../.github/workflows/android-release.yml");
 const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 
 const proguard = read("../android/app/proguard-rules.pro");
-assert.match(proguard, /-keep class androidx\\.tracing\\.\\*\\* \\{ \\*; \\}/);
+assert.match(proguard, /-keep class androidx\.tracing\.\*\* \{ \*; \}/);
 
 assert.match(gradle, /EXPECTED_SIGNING_CERT_SHA256/);
 assert.match(gradle, /ANWAR_RELEASE_CERT_SHA256/);
