@@ -516,9 +516,9 @@ internal class NativeProsodyClockUi(
 }
 
 /**
- * The native clock face is kept clear and mechanical: numbered stations,
- * minute graduations and a shaped pointer. Arabic prosody letters and their
- * /0 symbols stay in the reading strip outside the clock face.
+ * The native clock face keeps its existing mechanical dial and pointer.
+ * Each of the twelve stations pairs its prosody symbol with the Arabic letter
+ * supplied by the canonical clock catalog.
  */
 internal class NativeProsodyDialView(
     context: Context,
@@ -534,9 +534,13 @@ internal class NativeProsodyDialView(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val stationNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val stationSymbolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    private val stationLetterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("serif", Typeface.NORMAL)
     }
     private val stationFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stationStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -712,11 +716,14 @@ internal class NativeProsodyDialView(
         val activeSlot = NativeClockMotion.stationForAngle(rotationDegrees, 12)
         val numberRadius = radius * 0.755f
         val bubbleRadius = radius * 0.083f
-        stationNumberPaint.textSize = (radius * 0.105f).coerceAtLeast(dp(10f))
-        displayedStations.forEachIndexed { stationIndex, _ ->
+        stationSymbolPaint.textSize = (radius * 0.14f).coerceAtLeast(dp(10f))
+        stationLetterPaint.textSize = (radius * 0.105f).coerceAtLeast(dp(10f))
+        displayedStations.forEachIndexed { stationIndex, station ->
             val angle = Math.toRadians(stationIndex * 30.0 - 90.0)
-            val x = cx + cos(angle).toFloat() * numberRadius
-            val y = cy + sin(angle).toFloat() * numberRadius
+            val directionX = cos(angle).toFloat()
+            val directionY = sin(angle).toFloat()
+            val x = cx + directionX * numberRadius
+            val y = cy + directionY * numberRadius
             val active = stationIndex == activeSlot
             stationFillPaint.color = if (active) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.Surface
             canvas.drawCircle(x, y, bubbleRadius, stationFillPaint)
@@ -724,14 +731,33 @@ internal class NativeProsodyDialView(
             stationStrokePaint.strokeWidth = if (active) dp(1.8f) else dp(0.8f)
             canvas.drawCircle(x, y, bubbleRadius, stationStrokePaint)
 
-            stationNumberPaint.color = if (active) AnwarAndroidPalette.PrimaryDark else AnwarAndroidPalette.OnSurface
-            stationNumberPaint.typeface = Typeface.create(
-                Typeface.DEFAULT,
+            // The slash/zero belongs inside the same station the hand points to.
+            stationSymbolPaint.color = if (active) {
+                AnwarAndroidPalette.PrimaryDark
+            } else if (station.symbol == "/") {
+                AnwarAndroidPalette.Tertiary
+            } else {
+                AnwarAndroidPalette.Primary
+            }
+            val symbolY = y - (stationSymbolPaint.fontMetrics.ascent + stationSymbolPaint.fontMetrics.descent) / 2f
+            canvas.drawText(station.symbol, x, symbolY, stationSymbolPaint)
+
+            // Keep the matching vocalized Arabic letter just outside its station.
+            val letterRadius = numberRadius + bubbleRadius + radius * 0.115f
+            val letterX = cx + directionX * letterRadius
+            val letterY = cy + directionY * letterRadius
+            stationLetterPaint.color = if (active) {
+                AnwarAndroidPalette.Tertiary
+            } else {
+                AnwarAndroidPalette.OnSurface
+            }
+            stationLetterPaint.typeface = Typeface.create(
+                "serif",
                 if (active) Typeface.BOLD else Typeface.NORMAL
             )
-            val number = arabicNumber(stationIndex + 1)
-            val numberY = y - (stationNumberPaint.fontMetrics.ascent + stationNumberPaint.fontMetrics.descent) / 2f
-            canvas.drawText(number, x, numberY, stationNumberPaint)
+            val letterBaseline = letterY -
+                (stationLetterPaint.fontMetrics.ascent + stationLetterPaint.fontMetrics.descent) / 2f
+            canvas.drawText(station.letter, letterX, letterBaseline, stationLetterPaint)
         }
 
         // A shaped, tapered pointer with a counterweight and metallic highlight.
@@ -767,8 +793,8 @@ internal class NativeProsodyDialView(
         )
         canvas.restore()
 
-        // The current rhythmic letter and its /0 value are presented in the
-        // reading strip below the dial, never over the clock artwork.
+        // The full current-letter explanation remains in the reading strip below.
+        // The dial labels stay paired with their own stations around the face.
         hubPaint.shader = RadialGradient(
             cx - dp(1f), cy - dp(1f), dp(6f),
             intArrayOf(AnwarAndroidPalette.Surface, GOLD, AnwarAndroidPalette.PrimaryDark),
