@@ -38,15 +38,18 @@ invented here.
 
 ## JNI contract
 
-The first Kotlin declaration, when the app integration milestone is approved,
-will be equivalent to:
+The current opt-in Kotlin bridge is:
 
 ```kotlin
 package com.anwar.mofakira
 
-internal class NativeCoreBridge {
+class NativeCoreBridge private constructor() {
     external fun nativeAbiVersion(): Int
     external fun nativeSelfTest(): Int
+
+    companion object {
+        fun loadIfAvailable(): NativeCoreBridge?
+    }
 }
 ```
 
