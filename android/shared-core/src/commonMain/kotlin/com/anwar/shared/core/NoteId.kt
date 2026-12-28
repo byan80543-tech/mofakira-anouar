@@ -6,8 +6,7 @@ package com.anwar.shared.core
  * The textual representation remains the established UUID-shaped persistence
  * value. Parsing preserves the legacy trim-and-length contract.
  */
-@JvmInline
-value class NoteId private constructor(val value: String) {
+data class NoteId private constructor(val value: String) {
     companion object {
         const val MAX_LENGTH = 80
 
