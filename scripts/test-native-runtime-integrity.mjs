@@ -11,6 +11,12 @@ const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 
 const proguard = read("../android/app/proguard-rules.pro");
 assert.match(proguard, /-keep class androidx\.tracing\.\*\* \{ \*; \}/);
+const debugProsodyHost = read("../android/app/src/debug/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
+const hardenedProsodyHost = read("../android/app/src/hardened/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
+const hardenedManifest = read("../android/app/src/hardened/AndroidManifest.xml");
+assert.match(debugProsodyHost, /class NativeProsodyBridgeTestHostActivity/);
+assert.match(hardenedProsodyHost, /class NativeProsodyBridgeTestHostActivity/);
+assert.match(hardenedManifest, /android:name=".NativeProsodyBridgeTestHostActivity"/);
 
 assert.match(gradle, /EXPECTED_SIGNING_CERT_SHA256/);
 assert.match(gradle, /ANWAR_RELEASE_CERT_SHA256/);
