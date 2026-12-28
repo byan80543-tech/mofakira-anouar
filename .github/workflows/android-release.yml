@@ -274,8 +274,15 @@ jobs:
           test -s "$KEYSTORE_PATH"
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANWAR_RELEASE_PASSWORD" \
             -alias anwar-release >/dev/null
+          CERT_SHA256="$(keytool -exportcert -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANWAR_RELEASE_PASSWORD" -alias anwar-release | sha256sum | awk '{print $1}')"
+          if [[ ! "$CERT_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not derive the persistent release certificate SHA-256 fingerprint."
+            exit 1
+          fi
           chmod 600 "$KEYSTORE_PATH" "$ENCRYPTED_KEY"
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANWAR_RELEASE_CERT_SHA256=$CERT_SHA256" >> "$GITHUB_ENV"
 
       - name: Build the signed production APK
         env:
@@ -294,6 +301,18 @@ jobs:
           test -s "$APK"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/current-certificate.txt"
+          CURRENT_CERT="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/current-certificate.txt" | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+          BUILD_CONFIG_FILE="$(find android/app/build/generated/source/buildConfig/release -name BuildConfig.java -print -quit)"
+          if [[ -z "$CURRENT_CERT" || -z "$ANWAR_RELEASE_CERT_SHA256" || ! -f "$BUILD_CONFIG_FILE" ]]; then
+            echo "::error::Release signing-pin evidence is incomplete."
+            exit 1
+          fi
+          EMBEDDED_CERT="$(sed -n 's/.*EXPECTED_SIGNING_CERT_SHA256 = "\\([0-9a-fA-F]*\\)".*/\\1/p' "$BUILD_CONFIG_FILE" | head -n 1 | tr '[:upper:]' '[:lower:]')"
+          if [[ "$CURRENT_CERT" != "$ANWAR_RELEASE_CERT_SHA256" || "$EMBEDDED_CERT" != "$ANWAR_RELEASE_CERT_SHA256" ]]; then
+            echo "::error::The APK signer, persistent keystore certificate, and embedded runtime pin do not match."
+            exit 1
+          fi
+          echo "PASS: APK signer, persistent release certificate, and embedded runtime pin match."
           LAST_ANDROID_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // ""')"
           if [[ -n "$LAST_ANDROID_TAG" ]]; then
             mkdir -p "$RUNNER_TEMP/previous-release"
