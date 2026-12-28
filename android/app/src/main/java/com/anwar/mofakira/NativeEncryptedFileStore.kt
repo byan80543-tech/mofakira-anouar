@@ -110,23 +110,17 @@ internal object NativeEncryptedFileStore {
             }
 
             if (hadPrevious) {
-                primary.copyTo(backupPending, overwrite = true)
-                Os.rename(backupPending.absolutePath, backup.absolutePath)
+                // The previous primary has already passed authenticated decryption above.
+                // Moving it is constant-time filesystem metadata work; copying it would
+                // duplicate the entire long document on every autosave.
+                Os.rename(primary.absolutePath, backup.absolutePath)
                 backupReady = true
             }
-            Os.rename(pending.absolutePath, primary.absolutePath)
 
-            val verified = decryptFile(primary, key)
-            try {
-                check(verified.contentEquals(plaintext)) {
-                    "لم تتطابق مراجعة ملف المستند بعد التثبيت."
-                }
-            } catch (error: Exception) {
-                restorePrevious(primary, backup, backupReady, name, directory)
-                throw error
-            } finally {
-                verified.fill(0)
-            }
+            // The pending file was fully decrypted and byte-compared with plaintext
+            // immediately above. Atomic rename preserves those exact authenticated bytes,
+            // so decrypting the same file again after promotion adds cost but no assurance.
+            Os.rename(pending.absolutePath, primary.absolutePath)
         } catch (error: Exception) {
             pending.delete()
             backupPending.delete()

@@ -183,7 +183,6 @@ internal class AndroidNativeNotebookRepository(
             )
         }
         var plain: ByteArray? = null
-        var verifiedPlain: ByteArray? = null
         return try {
             val current = load()
             if (!current.writable) {
@@ -195,18 +194,14 @@ internal class AndroidNativeNotebookRepository(
 
             val plainBytes = codec.encodeNotes(notes)
             plain = plainBytes
+            // Validate the exact new notebook payload before touching the stored snapshot.
+            codec.decodeNotes(plainBytes)
+            // NativeEncryptedFileStore authenticates and byte-compares the staged file
+            // before atomic promotion. A second full decrypt after promotion is redundant.
             NativeEncryptedFileStore.write(
                 appContext, NOTEBOOK_FILE, plainBytes, getAuthBoundKeystoreKey()
             )
             markFileStoreActive()
-            val saved = NativeEncryptedFileStore.read(
-                appContext, NOTEBOOK_FILE, getAuthBoundKeystoreKey()
-            ) ?: throw IllegalStateException("لم نعثر على سجل المفكرة بعد الحفظ.")
-            verifiedPlain = saved.plaintext
-            check(!saved.recoveredFromBackup && verifiedPlain!!.contentEquals(plainBytes)) {
-                "لم تتطابق مراجعة السجل المشفر مع النص الأصلي."
-            }
-            codec.decodeNotes(verifiedPlain!!)
             NativeNotebookSaveResult(saved = true, message = "")
         } catch (error: Exception) {
             val authExpired = isUserAuthenticationExpired(error)
@@ -225,7 +220,6 @@ internal class AndroidNativeNotebookRepository(
             )
         } finally {
             plain?.fill(0)
-            verifiedPlain?.fill(0)
         }
     }
 

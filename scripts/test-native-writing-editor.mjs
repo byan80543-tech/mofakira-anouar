@@ -189,13 +189,23 @@ assert.match(fileStore, /private fun getOrCreateKey\(context: Context\)/);
 assert.match(fileStore, /encryptedFilesRemain/);
 assert.match(fileStore, /لم ننشئ مفتاحاً بديلاً/);
 assert.doesNotMatch(fileStore, /MAX_PLAINTEXT_BYTES|MAX_TEXT_CHARS|2 \* 1024 \* 1024/);
-assert.match(store, /val verified = load\(context\)/);
+assert.match(fileStore, /val pendingCheck = decryptFile\(pending, key\)/,
+  "the encrypted staging file is authenticated before promotion");
+assert.match(fileStore, /pendingCheck\.contentEquals\(plaintext\)/,
+  "the authenticated staged plaintext must exactly match the requested snapshot");
+assert.match(fileStore, /Os\.rename\(primary\.absolutePath, backup\.absolutePath\)/,
+  "the previous verified document moves into the recovery slot without a full-file copy");
+assert.doesNotMatch(fileStore, /val verified = decryptFile\(primary, key\)/,
+  "the promoted file is not decrypted a second time after the same staged bytes were verified");
+assert.match(store, /return draft/,
+  "the writing store returns the exact draft whose encoded bytes were verified at staging");
+assert.doesNotMatch(store, /val verified = load\(context\)/,
+  "the same complete draft is not decrypted and parsed again after successful staging");
 assert.match(store, /MAX_TEXT_CHARS = Int\.MAX_VALUE/);
 assert.doesNotMatch(store, /text\.length <= MAX_TEXT_CHARS/,
   "draft text has no app-defined character-count ceiling");
 assert.match(store, /data class NativeWritingTable/);
 assert.match(store, /readTables\(document\.optJSONArray\("tables"\)\)/);
-assert.match(store, /verified\.tables == draft\.tables/);
 assert.match(store, /NativeWritingStore\.restore\(context, draft\)|fun restore\(context: Context, draft: NativeWritingDraft\)/);
 assert.match(store, /updatedAtOverride: Long\? = null/);
 assert.match(encryptedStore, /fun remove\(context: Context, namespace: String\)/);
