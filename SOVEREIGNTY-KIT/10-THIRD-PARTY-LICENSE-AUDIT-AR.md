@@ -87,3 +87,27 @@ GitHub Release `android-v0.10.56-b75` منشور بتاريخ `2026-12-28 02:29:
 | `org.checkerframework:checker-qual:3.43.0` | `typetools/checker-framework@checker-framework-3.43.0` | `checker-qual/LICENSE.txt` | نص MIT وإشعار حقوق النشر المحدد أعلاه. |
 
 هذه المطابقة تثبت قراءة ملفات المصدر عند refs المذكورة فقط. ولا تثبت أن كل الملفات/المكونات الفرعية في المستودعات نفسها تحمل الترخيص ذاته، ولا تغطي حتى الآن كامل مكونات AndroidX البالغ عددها الأكبر في SBOM، أو artifacts Google التي لا يحدد SBOM لها مرجع VCS. بقيت مراجعة كل 146 مكونًا ومطابقة إشعارات التوزيع مع APK Release مفتوحة.
+
+
+## فحص مصدر AndroidX ومجموعة Media3 — 2026-12-28
+
+أُعيد تجميع المكونات من SBOM المحفوظ محليًا (CycloneDX 1.6، 146 مكونًا) حسب مجموعة Maven ومراجع المصدر:
+
+- عدد مكونات `androidx.*`: **127 مكونًا** ضمن 47 مجموعة Maven؛ كلّها موسومة `Apache-2.0` في SBOM.
+- 100 مكون تشير إلى `https://cs.android.com/androidx/platform/frameworks/support`، و18 مكونًا إلى `http://source.android.com`، و8 مكونات Media3 إلى `https://github.com/androidx/media`، ومكوّن AndroidX واحد لا يتضمن VCS ref في SBOM.
+- ملف `LICENSE.txt` في مستودع `androidx/androidx` عند المرجع `androidx-main` يورد Apache License 2.0. هذا إثبات لمصدر المستودع الحالي، وليس tag مطابقًا لكل إصدارات AndroidX الـ127؛ لذا لا أصفه بأنه تحقق إصدار بإصدار.
+- ملف `LICENSE.txt` في مرآة AOSP `aosp-mirror/platform_frameworks_support` عند `master` يورد Apache License 2.0. وهو مرجع عام غير مثبت الإصدار لمكونات SBOM القديمة ذات `source.android.com`.
+- ملف `LICENSE` في `androidx/media` عند الوسم `1.11.1` يورد Apache License 2.0، وهو ref مطابق لمكونات Media3 ذات الإصدار 1.11.1 في SBOM.
+- فحص جذر المستودعات الثلاثة لم يُظهر ملف `NOTICE` في الجذر. هذا لا يثبت غياب ملفات NOTICE داخل المجلدات أو داخل artifacts المنشورة؛ يلزم استخراجها من كل AAR/JAR أو من ملفات الإصدار المطابقة.
+
+### تفسير النتيجة
+
+تقلصت فجوة معرفة مصدر AndroidX: أصبح لدينا مصدر رسمي واضح لترخيص Apache-2.0 على مستوى المستودع، وتحقق إصدار محدد لمجموعة Media3. لكن لا يزال التحقق الكامل لكل 127 مكونًا غير مكتمل بسبب عدم تثبيت refs تاريخية مطابقة لكل إصدار، وبسبب عدم استخراج LICENSE/NOTICE من artifacts نفسها. تبقى هذه النتائج إثباتات مصدرية جزئية ولا تكفي وحدها لإغلاق بند امتثال التوزيع.
+
+### أدلة المصدر المقروءة
+
+| المستودع | المرجع | الملف | ما ثبت |
+|---|---|---|---|
+| `androidx/androidx` | `androidx-main` | `LICENSE.txt` | نص Apache License 2.0 على مستوى المستودع الحالي |
+| `aosp-mirror/platform_frameworks_support` | `master` | `LICENSE.txt` | نص Apache License 2.0 على مستوى المرآة الحالية |
+| `androidx/media` | `1.11.1` | `LICENSE` | نص Apache License 2.0 عند إصدار Media3 المطابق |
