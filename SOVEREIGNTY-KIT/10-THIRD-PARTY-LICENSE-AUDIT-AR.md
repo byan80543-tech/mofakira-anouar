@@ -54,13 +54,13 @@ GitHub Release `android-v0.10.56-b75` منشور بتاريخ `2026-12-28 02:29:
 
 | المصدر | المرجع | الملف | نتيجة التحقق |
 |---|---|---|---|
-| Google Guava | `v33.3.1` | `LICENSE` | نص Apache-2.0 موجود في المصدر |
+| Google Guava | `google/guava@v33.3.1` | `LICENSE` | نص Apache-2.0 موجود في المصدر؛ لا تُعمم النتيجة تلقائيًا على artifacts الشقيقة ذات الإصدارات المستقلة |
 | JetBrains Java Annotations | `23.0.0` | `LICENSE.txt` | نص Apache-2.0 موجود في المصدر |
 | JetBrains Kotlin | `v2.3.21` | `license/README.md` | يوضح انطباق Apache-2.0 على كود JetBrains مع استثناءات موضحة في الملف |
 | kotlinx.coroutines | `1.11.0` | `LICENSE.txt` | نص Apache-2.0 موجود في المصدر |
 | kotlinx.serialization | `v1.7.3` | `LICENSE.txt` | نص Apache-2.0 موجود في المصدر |
 | Checker Framework | `checker-framework-3.43.0` | `checker-qual/LICENSE.txt` | MIT مع إشعار `Copyright 2004-present by the Checker Framework developers` |
-| JSpecify | `main` | `LICENSE` | نص Apache-2.0 موجود في المصدر؛ يلزم تثبيت tag/نسخة مطابقة للمكوّن قبل اعتباره مطابقة إصدارية نهائية |
+| JSpecify | `jspecify/jspecify@v1.0.0` | `LICENSE` | نص Apache-2.0 موجود عند الوسم المطابق لإصدار SBOM |
 
 ### فجوات جرد ظهرت في SBOM
 
@@ -70,3 +70,20 @@ GitHub Release `android-v0.10.56-b75` منشور بتاريخ `2026-12-28 02:29:
 - هذه البيانات لا تكفي وحدها لتحديد كل ملفات `NOTICE` الخاصة بكل artifact. كما أن مستودع AndroidX يستخدم مصدرًا مرجعيًا مختلفًا عن GitHub، ولم يكتمل بعد استخراج ملفات الترخيص/NOTICE لكل إصداراته.
 
 لذلك تبقى مراجعة الـ146 مكونًا بندًا مفتوحًا. العينة أعلاه تثبت فحص مصادر محددة فقط، ولا تعمم نتائجها على جميع الإصدارات أو جميع المكونات. ولا تُعد غيابات الحقول في SBOM دليلًا على غياب الترخيص في المصدر.
+
+
+## توسيع العينة ذات الإصدارات المثبتة — تحقق مصدر إضافي
+
+في مراجعة لاحقة بعد دمج PR #832، أُعيد فحص ملفات المصدر عند refs محددة بدل الاكتفاء باسم الترخيص في SBOM. النتائج المؤكدة في هذه الدفعة:
+
+| مجموعة المكونات في SBOM | المستودع والمرجع | ملف المصدر | ما أثبته الفحص |
+|---|---|---|---|
+| `com.google.guava:guava:33.3.1-android` | `google/guava@v33.3.1` | `LICENSE` | نص Apache License 2.0 في مصدر Guava عند الإصدار الأساسي 33.3.1؛ لا يثبت وحده تطابق كل artifact شقيق في المجموعة. |
+| `org.jetbrains:annotations:23.0.0` | `JetBrains/java-annotations@23.0.0` | `LICENSE.txt` | نص Apache License 2.0 عند الوسم المطابق. |
+| `org.jetbrains.kotlin:kotlin-stdlib:2.3.21` | `JetBrains/kotlin@v2.3.21` | `license/README.md` | يقرر الملف انطباق Apache-2.0 على كود JetBrains، ويذكر صراحة وجود أجزاء طرف ثالث بتراخيص مختلفة؛ لذلك لا يُعامل README وحده كجرد لكل استثناءات المستودع. |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-*:1.11.0` | `Kotlin/kotlinx.coroutines@1.11.0` | `LICENSE.txt` | نص Apache License 2.0 عند الوسم المطابق. |
+| `org.jetbrains.kotlinx:kotlinx-serialization-*:1.7.3` | `Kotlin/kotlinx.serialization@v1.7.3` | `LICENSE.txt` | نص Apache License 2.0 عند الوسم المطابق. |
+| `org.jspecify:jspecify:1.0.0` | `jspecify/jspecify@v1.0.0` | `LICENSE` | نص Apache License 2.0 عند الوسم المطابق. |
+| `org.checkerframework:checker-qual:3.43.0` | `typetools/checker-framework@checker-framework-3.43.0` | `checker-qual/LICENSE.txt` | نص MIT وإشعار حقوق النشر المحدد أعلاه. |
+
+هذه المطابقة تثبت قراءة ملفات المصدر عند refs المذكورة فقط. ولا تثبت أن كل الملفات/المكونات الفرعية في المستودعات نفسها تحمل الترخيص ذاته، ولا تغطي حتى الآن كامل مكونات AndroidX البالغ عددها الأكبر في SBOM، أو artifacts Google التي لا يحدد SBOM لها مرجع VCS. بقيت مراجعة كل 146 مكونًا ومطابقة إشعارات التوزيع مع APK Release مفتوحة.
