@@ -6,8 +6,8 @@
 |---|---|
 | المستودع | `byan80543-tech/mofakira-anouar` |
 | الفرع الذهبي | `stable/native-golden` |
-| الالتزام الحالي وقت التحديث | `e035b146e8564aa2e6ff420767d9931b2e2347e7` (دمج PR #825) |
-| Git tree | `7fb551e8398ed7a87941d3ddde7181baa7232c15` |
+| الالتزام الحالي وقت التحديث | `06ecca48dc5de9d6a804181914b681d3fbb5384f` (دمج PR #827؛ تحديث توثيقي فقط) |
+| Git tree | غير مستخرج في هذه الدفعة |
 | دمج حزمة الوثائق الأولى | PR #821 |
 | دمج حزمة الوثائق الثانية | PR #822 |
 | دمج جرد البيانات وتحديث الأدلة | PR #823 |
@@ -19,6 +19,9 @@
 | التزام دمج PR #825 | `47386fbbba6e2ddb67ee7e985fe8aac035bd95ce` |
 | وقت دمج PR #825 | 2026-12-28 03:10:55 UTC |
 | دمج CycloneDX SBOM وتحديث دليل التسليم | PR #826 |
+| تحديث خط الأساس التوثيقي بعد PR #826 | PR #827 |
+| التزام دمج PR #827 | `06ecca48dc5de9d6a804181914b681d3fbb5384f` |
+| وقت دمج PR #827 | 2026-12-28 03:47:07 UTC |
 | التزام دمج PR #826 | `e035b146e8564aa2e6ff420767d9931b2e2347e7` |
 | وقت دمج PR #826 | 2026-12-28 03:30:24 UTC |
 | الالتزام الناتج عن PR #822 | `8d1b3efb8945dce47133becc7dd32d7bb428b155` |
@@ -27,7 +30,7 @@
 | versionCode | 75 |
 | applicationId | `com.anwar.mofakira` |
 
-PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release، وأضاف PR #826 توليد SBOM عبر init script مستقل وتحققًا من بنية المخرجات. لم يغيّر PR #826 Kotlin أو Manifest أو `android/app/build.gradle.kts` أو `android/build.gradle.kts` أو هوية التطبيق أو أرقام الإصدار أو أسرار التوقيع؛ ولم يضف اعتماديات إلى APK.
+PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release، وأضاف PR #826 توليد SBOM عبر init script مستقل وتحققًا من بنية المخرجات. لم يغيّر PR #826 Kotlin أو Manifest أو `android/app/build.gradle.kts` أو `android/build.gradle.kts` أو هوية التطبيق أو أرقام الإصدار أو أسرار التوقيع؛ ولم يضف اعتماديات إلى APK.
 
 ## 2. بصمات ملفات المصدر المرجعية
 
@@ -86,6 +89,8 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 مدمجة في الف
 - artifact الفحص الآلي لتكامل Android في تشغيل PR #826: `anwar-android-instrumentation-report` (117,375 bytes؛ SHA-256 `4c01002d13b627c54a55c4148121202f1bf0d0769024719ccb29cda5621af901`).
 - بعد دمج PR #826، انتهى تشغيل الفرع الذهبي رقم `52217344884` على commit `e035b146e8564aa2e6ff420767d9931b2e2347e7` بنتيجة `success` في 2026-12-28 03:35:24 UTC. اكتملت جميع خطوات الوظيفة `android-debug-apk` (54/54)، بما فيها `assembleDebug testDebugUnitTest` وإقلاع محاكي Android API 35 وتشغيل `connectedDebugAndroidTest` وتوليد SBOM والتحقق من JSON ورفع جميع artifacts.
 - artifact SBOM ما بعد الدمج `anwar-android-release-sbom` (ID `18019835359`) حجمه 168,598 bytes وبصمة SHA-256 `12e8c73dbb62a34793d25df106a358350dd06b784df872f917384adbe539ea90`؛ ينتهي احتفاظ GitHub به في `2027-03-28 03:30:27 UTC`. يتضمن `bom.json` و`bom.xml`، CycloneDX 1.6، timestamp `2026-12-28T03:31:36Z`، 146 component، وlicense metadata لـ146/146 (145 Apache-2.0 وواحد MIT).
+- جرى تنزيل artifact ID `18019835359` وفحص ZIP فعليًا؛ SHA-256 المحسوب `12e8c73dbb62a34793d25df106a358350dd06b784df872f917384adbe539ea90` يطابق السجل. يحتوي `bom.json` و`bom.xml`؛ JSON يعلن CycloneDX 1.6 و146 مكوّنًا و147 علاقة dependency، وXML يحتوي 146 مكوّنًا مباشرًا في قائمة components.
+- فحص JSON يثبت وجود `purl` وversion وlicense metadata ونص ترخيص مضمّن لكل مكوّن من الـ146؛ التصنيف 145 Apache-2.0 وواحد MIT. نص MIT الخاص بـ`checker-qual` 3.43.0 يستخدم قالبًا عامًا يتضمن `<year>` و`<copyright holders>`، لذلك لا يثبت إشعار حقوق النشر الفعلي. تبقى مطابقة LICENSE/NOTICE مع artifacts المنشورة مراجعة منفصلة غير مكتملة.
 - artifacts الأخرى في تشغيل ما بعد الدمج: تقرير instrumentation ID `18017844501` (117,646 bytes؛ SHA-256 `a429bf408bda15df156bc58be1b85c3f702dd59eecfe6af1b0832cf7da677d45`)، وشجرة التبعيات ID `18018867751` (10,132 bytes؛ SHA-256 `73a94b544667f05b79405258d553b2dcc282e2d66b740ff0ef3c293a4ad71e3c`)، وAPK Debug ID `18018289621` (18,391,799 bytes؛ SHA-256 `7e746fc0b8145a40e67f662c06ab5454ce124ebeaab6a65a55aaff9f4b210e4a`). لا يعد APK Debug إصدارًا إنتاجيًا.
 - artifacts في تشغيل ما بعد الدمج: `anwar-android-instrumentation-report` (114,031 bytes؛ SHA-256 `0644de53920e200057df55c59cf0e3b1c076a10b80ee18d66540f8ff771c46fb`)، و`anwar-android-release-dependency-graph` (10,135 bytes؛ SHA-256 `19bee6e92c8616bca8cd271dcb1d8b6744dac5eebe3ab0d2334601c072d1d4a3`)، و`anwar-android-debug-apk` (18,391,794 bytes؛ SHA-256 `a36d1859814675e8d22f2a65eec4ad9e0377b32d38ed96bd5c12f47cb9aea294`). هذه artifacts CI مؤقتة بانتهاء صلاحياتها المبينة في GitHub.
 - شجرة التبعيات في artifact ما بعد الدمج تتضمن ملفي compile/runtime مع metadata؛ هي تقرير حلّ Gradle وليست SBOM أو إقرار ترخيص.
@@ -110,6 +115,8 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 مدمجة في الف
 - [ ] مطابقة شهادة keystore بعد استعادة مستقلة مع شهادة APK رسمي سبق نشره.
 - [ ] تفعيل Branch Protection/Ruleset للفرع الذهبي.
 - [x] إنتاج SBOM بصيغة CycloneDX 1.6 للتبعيات الفعلية لنطاق Release، والتحقق من بنية JSON ورفع JSON/XML في artifact `anwar-android-release-sbom` عبر تشغيل PR #826 رقم `52216590729`.
+- [x] تنزيل artifact ما بعد الدمج وفحص ZIP ومطابقة SHA-256 مع سجل الأدلة؛ لا يُعد ذلك أرشفة دائمة خارج مدة CI أو مراجعة قانونية للتراخيص.
+- [x] تحديث خط الأساس التوثيقي بعد PR #827؛ اقتصر الطلب على ثلاثة ملفات Markdown داخل `SOVEREIGNTY-KIT/` ولم يغيّر مصدر Android أو هوية APK.
 - [ ] اختبار استعادة بيانات كامل من نسخة خارجية على جهاز منفصل.
 
 ## 8. قاعدة تحديث سجل الأدلة
