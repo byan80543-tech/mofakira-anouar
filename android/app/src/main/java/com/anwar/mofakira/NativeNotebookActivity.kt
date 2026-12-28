@@ -1312,11 +1312,12 @@ class NativeNotebookActivity : FragmentActivity() {
             }
 
             var draftChanged = false
+            val archiveWritingDraftSnapshot = archive.writingDraftSnapshot
             try {
                 if (restoreDraft) {
                     when {
-                        archive.writingDraftSnapshot != null -> {
-                            NativeWritingStore.restoreSnapshot(this, archive.writingDraftSnapshot)
+                        archiveWritingDraftSnapshot != null -> {
+                            NativeWritingStore.restoreSnapshot(this, archiveWritingDraftSnapshot)
                             draftChanged = true
                         }
                         replaceNotes && previousDraft != null -> {
