@@ -6,7 +6,7 @@
 |---|---|
 | المستودع | `byan80543-tech/mofakira-anouar` |
 | الفرع الذهبي | `stable/native-golden` |
-| الالتزام الحالي وقت التحديث | `06ecca48dc5de9d6a804181914b681d3fbb5384f` (دمج PR #827؛ تحديث توثيقي فقط) |
+| الالتزام الحالي وقت التحديث | `0b0d971a7c058f150248da4657e90776934a436f` (دمج PR #828؛ تحديث توثيقي فقط) |
 | Git tree | غير مستخرج في هذه الدفعة |
 | دمج حزمة الوثائق الأولى | PR #821 |
 | دمج حزمة الوثائق الثانية | PR #822 |
@@ -22,6 +22,9 @@
 | تحديث خط الأساس التوثيقي بعد PR #826 | PR #827 |
 | التزام دمج PR #827 | `06ecca48dc5de9d6a804181914b681d3fbb5384f` |
 | وقت دمج PR #827 | 2026-12-28 03:47:07 UTC |
+| تحديث سجل الأدلة بعد PR #827 | PR #828 |
+| التزام دمج PR #828 | `0b0d971a7c058f150248da4657e90776934a436f` |
+| وقت دمج PR #828 | 2026-12-28 03:57:14 UTC |
 | التزام دمج PR #826 | `e035b146e8564aa2e6ff420767d9931b2e2347e7` |
 | وقت دمج PR #826 | 2026-12-28 03:30:24 UTC |
 | الالتزام الناتج عن PR #822 | `8d1b3efb8945dce47133becc7dd32d7bb428b155` |
@@ -30,7 +33,7 @@
 | versionCode | 75 |
 | applicationId | `com.anwar.mofakira` |
 
-PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release، وأضاف PR #826 توليد SBOM عبر init script مستقل وتحققًا من بنية المخرجات. لم يغيّر PR #826 Kotlin أو Manifest أو `android/app/build.gradle.kts` أو `android/build.gradle.kts` أو هوية التطبيق أو أرقام الإصدار أو أسرار التوقيع؛ ولم يضف اعتماديات إلى APK.
+PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 وPR #828 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release، وأضاف PR #826 توليد SBOM عبر init script مستقل وتحققًا من بنية المخرجات. لم يغيّر PR #826 Kotlin أو Manifest أو `android/app/build.gradle.kts` أو `android/build.gradle.kts` أو هوية التطبيق أو أرقام الإصدار أو أسرار التوقيع؛ ولم يضف اعتماديات إلى APK.
 
 ## 2. بصمات ملفات المصدر المرجعية
 
@@ -90,7 +93,8 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 مدمجة �
 - بعد دمج PR #826، انتهى تشغيل الفرع الذهبي رقم `52217344884` على commit `e035b146e8564aa2e6ff420767d9931b2e2347e7` بنتيجة `success` في 2026-12-28 03:35:24 UTC. اكتملت جميع خطوات الوظيفة `android-debug-apk` (54/54)، بما فيها `assembleDebug testDebugUnitTest` وإقلاع محاكي Android API 35 وتشغيل `connectedDebugAndroidTest` وتوليد SBOM والتحقق من JSON ورفع جميع artifacts.
 - artifact SBOM ما بعد الدمج `anwar-android-release-sbom` (ID `18019835359`) حجمه 168,598 bytes وبصمة SHA-256 `12e8c73dbb62a34793d25df106a358350dd06b784df872f917384adbe539ea90`؛ ينتهي احتفاظ GitHub به في `2027-03-28 03:30:27 UTC`. يتضمن `bom.json` و`bom.xml`، CycloneDX 1.6، timestamp `2026-12-28T03:31:36Z`، 146 component، وlicense metadata لـ146/146 (145 Apache-2.0 وواحد MIT).
 - جرى تنزيل artifact ID `18019835359` وفحص ZIP فعليًا؛ SHA-256 المحسوب `12e8c73dbb62a34793d25df106a358350dd06b784df872f917384adbe539ea90` يطابق السجل. يحتوي `bom.json` و`bom.xml`؛ JSON يعلن CycloneDX 1.6 و146 مكوّنًا و147 علاقة dependency، وXML يحتوي 146 مكوّنًا مباشرًا في قائمة components.
-- فحص JSON يثبت وجود `purl` وversion وlicense metadata ونص ترخيص مضمّن لكل مكوّن من الـ146؛ التصنيف 145 Apache-2.0 وواحد MIT. نص MIT الخاص بـ`checker-qual` 3.43.0 يستخدم قالبًا عامًا يتضمن `<year>` و`<copyright holders>`، لذلك لا يثبت إشعار حقوق النشر الفعلي. تبقى مطابقة LICENSE/NOTICE مع artifacts المنشورة مراجعة منفصلة غير مكتملة.
+- فحص JSON يثبت وجود `purl` وversion وlicense metadata ونص ترخيص مضمّن لكل مكوّن من الـ146؛ التصنيف 145 Apache-2.0 وواحد MIT. نص MIT المضمّن لـ`checker-qual` 3.43.0 في SBOM يحتوي حقلي قالب (`<year>` و`<copyright holders>`)، لكن مراجعة الملف الرسمي عند الوسم `checker-framework-3.43.0` في `checker-qual/LICENSE.txt` أثبتت إشعار حقوق النشر الفعلي: `Copyright 2004-present by the Checker Framework developers` ونص MIT كاملًا. لا يُعد اختلاف قالب SBOM وحده دليلًا على نقص ترخيص المصدر.
+- أظهر `release-runtime-classpath.txt` من artifact شجرة التبعيات `18018867751` أن `checker-qual:3.43.0` يدخل مسار Release runtime تبعيًا عبر `androidx.javascriptengine:javascriptengine:1.1.1` و`guava:33.3.1-android`. وفُحص APK Debug المرفوع في artifact `18018289621`؛ ظهرت داخله descriptors لأصناف `org.checkerframework` في `classes6.dex` و`classes7.dex`. لم يظهر في قائمة ملفات APK أي `META-INF/LICENSE` أو `META-INF/NOTICE` أو ملف ترخيص واضح. هذا دليل على نسخة Debug المفحوصة فقط، وليس إثباتًا نهائيًا لحالة APK Release المنشور. يلزم استكمال مطابقة كل تراخيص المكونات مع محتوى APK Release وتحديد آلية إظهار/إرفاق الإشعارات المطلوبة قبل اعتبار مراجعة التراخيص مكتملة.
 - artifacts الأخرى في تشغيل ما بعد الدمج: تقرير instrumentation ID `18017844501` (117,646 bytes؛ SHA-256 `a429bf408bda15df156bc58be1b85c3f702dd59eecfe6af1b0832cf7da677d45`)، وشجرة التبعيات ID `18018867751` (10,132 bytes؛ SHA-256 `73a94b544667f05b79405258d553b2dcc282e2d66b740ff0ef3c293a4ad71e3c`)، وAPK Debug ID `18018289621` (18,391,799 bytes؛ SHA-256 `7e746fc0b8145a40e67f662c06ab5454ce124ebeaab6a65a55aaff9f4b210e4a`). لا يعد APK Debug إصدارًا إنتاجيًا.
 - artifacts في تشغيل ما بعد الدمج: `anwar-android-instrumentation-report` (114,031 bytes؛ SHA-256 `0644de53920e200057df55c59cf0e3b1c076a10b80ee18d66540f8ff771c46fb`)، و`anwar-android-release-dependency-graph` (10,135 bytes؛ SHA-256 `19bee6e92c8616bca8cd271dcb1d8b6744dac5eebe3ab0d2334601c072d1d4a3`)، و`anwar-android-debug-apk` (18,391,794 bytes؛ SHA-256 `a36d1859814675e8d22f2a65eec4ad9e0377b32d38ed96bd5c12f47cb9aea294`). هذه artifacts CI مؤقتة بانتهاء صلاحياتها المبينة في GitHub.
 - شجرة التبعيات في artifact ما بعد الدمج تتضمن ملفي compile/runtime مع metadata؛ هي تقرير حلّ Gradle وليست SBOM أو إقرار ترخيص.
@@ -116,8 +120,10 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 مدمجة �
 - [ ] تفعيل Branch Protection/Ruleset للفرع الذهبي.
 - [x] إنتاج SBOM بصيغة CycloneDX 1.6 للتبعيات الفعلية لنطاق Release، والتحقق من بنية JSON ورفع JSON/XML في artifact `anwar-android-release-sbom` عبر تشغيل PR #826 رقم `52216590729`.
 - [x] تنزيل artifact ما بعد الدمج وفحص ZIP ومطابقة SHA-256 مع سجل الأدلة؛ لا يُعد ذلك أرشفة دائمة خارج مدة CI أو مراجعة قانونية للتراخيص.
-- [x] تحديث خط الأساس التوثيقي بعد PR #827؛ اقتصر الطلب على ثلاثة ملفات Markdown داخل `SOVEREIGNTY-KIT/` ولم يغيّر مصدر Android أو هوية APK.
+- [x] تحديث خط الأساس التوثيقي بعد PR #827 عبر PR #828؛ اقتصر الطلب على ملفي Markdown داخل `SOVEREIGNTY-KIT/` ولم يغيّر مصدر Android أو هوية APK.
 - [ ] اختبار استعادة بيانات كامل من نسخة خارجية على جهاز منفصل.
+- [ ] استكمال تدقيق LICENSE/NOTICE لجميع المكونات الـ146 ومطابقة ملفات الإشعارات مع APK Release الفعلي.
+- [ ] اعتماد طريقة لتضمين/إتاحة إشعارات التراخيص للمكتبات التي تصل إلى التطبيق؛ لم يُجر أي تعديل Android في هذه الدفعة.
 
 ## 8. قاعدة تحديث سجل الأدلة
 
@@ -127,3 +133,10 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 مدمجة �
 3. اربط كل نتيجة CI برقم التشغيل وcommit SHA.
 4. افصل بين نتائج JVM والمحاكي والجهاز الحقيقي.
 5. لا تنقل بندًا من «غير مثبت» إلى «مؤكد» دون دليل قابل لإعادة الفحص.
+
+## 9. فحص أولي لتراخيص مكونات Release — 2026-12-28
+
+- مصدر التحقق: `checker-qual/LICENSE.txt` عند الوسم الرسمي `checker-framework-3.43.0` في مستودع `typetools/checker-framework`. يحدد الملف بوضوح صاحب إشعار حقوق النشر ونص MIT.
+- أثر شجرة التبعيات `anwar-android-release-dependency-graph`، artifact ID `18018867751`، ZIP SHA-256: `73a94b544667f05b79405258d553b2dcc282e2d66b740ff0ef3c293a4ad71e3c`. يظهر `checker-qual:3.43.0` في compile وruntime classpaths؛ وفي runtime يظهر تابعًا لـGuava 33.3.1-android ضمن AndroidX JavaScriptEngine.
+- أثر APK Debug `anwar-android-debug-apk`، artifact ID `18018289621`، ZIP SHA-256: `7e746fc0b8145a40e67f662c06ab5454ce124ebeaab6a65a55aaff9f4b210e4a`. SHA-256 للـAPK المستخرج: `83113828233b8d5910f52c352f59e317141d5a60712548a9cb73eaabe80d7810`. ظهرت descriptors لأصناف Checker Framework في `classes6.dex` و`classes7.dex`، ولم يظهر ملف LICENSE/NOTICE في أرشيف APK المفحوص.
+- النتيجة: ثبت وجود مكونات Checker Framework في APK Debug، وثبت نص MIT الصحيح في المصدر. لا يُحسم الامتثال القانوني من هذا الفحص وحده؛ يجب فحص APK Release المنشور، وتحديد هل إشعارات التراخيص متاحة ضمن الحزمة أو وسيلة توزيعها، ثم إكمال المراجعة لبقية المكونات. لم يتغير كود التطبيق أو ملفات البناء أو التوقيع.

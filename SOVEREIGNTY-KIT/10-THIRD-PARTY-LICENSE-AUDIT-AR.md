@@ -1,0 +1,42 @@
+# 10 — تدقيق تراخيص المكونات الخارجية
+
+## النطاق والنتيجة
+
+هذا تقرير فحص أولي لمخرجات SBOM وشجرة تبعيات Release وAPK Debug المتاح من تشغيل ما بعد الدمج. لا يمثل رأيًا قانونيًا نهائيًا، ولا يثبت بمفرده حالة APK Release المنشور.
+
+- SBOM CycloneDX 1.6: 146 مكونًا؛ 145 مصنفًا Apache-2.0 ومكون واحد MIT.
+- المكون MIT الوحيد في SBOM: `org.checkerframework:checker-qual:3.43.0`.
+- فحص SBOM أظهر نص MIT عامًا يحوي `<year>` و`<copyright holders>`. هذا النص المولد لا يطابق إشعار المصدر الرسمي.
+- المصدر الرسمي عند الوسم `checker-framework-3.43.0`، الملف `checker-qual/LICENSE.txt`، يذكر: `Copyright 2004-present by the Checker Framework developers` ويورد نص MIT كاملًا.
+- شجرة `release-runtime-classpath.txt` تُظهر `checker-qual:3.43.0` ضمن runtime graph عبر `androidx.javascriptengine:javascriptengine:1.1.1` ثم Guava `33.3.1-android`.
+- APK Debug المفحوص يحتوي descriptors لأصناف `org.checkerframework` في `classes6.dex` و`classes7.dex`. لم يظهر في أرشيف APK أي ملف `META-INF/LICENSE` أو `META-INF/NOTICE` أو ملف ترخيص واضح.
+
+## الأدلة القابلة لإعادة الفحص
+
+| الدليل | القيمة |
+|---|---|
+| SBOM post-merge artifact | `18019835359` |
+| SBOM ZIP SHA-256 | `12e8c73dbb62a34793d25df106a358350dd06b784df872f917384adbe539ea90` |
+| Dependency graph artifact | `18018867751` |
+| Dependency graph ZIP SHA-256 | `73a94b544667f05b79405258d553b2dcc282e2d66b740ff0ef3c293a4ad71e3c` |
+| APK Debug artifact | `18018289621` |
+| APK Debug ZIP SHA-256 | `7e746fc0b8145a40e67f662c06ab5454ce124ebeaab6a65a55aaff9f4b210e4a` |
+| APK Debug extracted SHA-256 | `83113828233b8d5910f52c352f59e317141d5a60712548a9cb73eaabe80d7810` |
+| Source license tag | `typetools/checker-framework@checker-framework-3.43.0` |
+| Source license file | `checker-qual/LICENSE.txt` |
+
+## التفسير وحدود الإثبات
+
+1. وجود حقول القالب داخل نص SBOM لا يثبت أن صاحب المشروع الأصلي لم يحدد إشعار حقوق النشر؛ ملف المصدر الرسمي يحدده صراحة.
+2. ظهور أصناف Checker Framework داخل APK Debug يثبت أن هذه الأصناف دخلت ذلك البناء، لكنه لا يغني عن فحص APK Release الفعلي.
+3. عدم ظهور ملف ترخيص في أرشيف APK Debug يحدد فجوة تستحق المعالجة والتحقق. لا نستنتج وحده أن جميع التزامات التوزيع غير مستوفاة؛ فقد توجد آلية إشعارات منفصلة لم يثبتها هذا الفحص.
+4. لم تتم بعد مراجعة LICENSE/NOTICE لكل المكونات الـ146، ولا مطابقة جميع الإشعارات مع محتوى APK Release.
+5. لم يُجر أي تغيير في Kotlin أو Manifest أو Gradle أو workflows أو هوية التطبيق أو مفاتيح التوقيع في هذه الدفعة.
+
+## الإجراءات التالية
+
+- فحص APK Release المنشور واستخراج محتوياته وبصمته ومقارنة مكونات runtime الفعلية مع SBOM.
+- جرد LICENSE وNOTICE الأصليين للمكونات الـ146، مع توثيق اسم كل مكوّن وإصداره والترخيص وصاحب الإشعار ومصدر النص.
+- تحديد آلية واضحة داخل التطبيق أو ضمن حزمة التوزيع لإتاحة إشعارات التراخيص المطلوبة.
+- أي تعديل Android مطلوب لإضافة شاشة/موارد إشعارات يُعرض في طلب مستقل قبل تنفيذه؛ هذا التقرير لا يغيّر التطبيق.
+- إبقاء حالة التدقيق «أولي/غير مكتمل» إلى أن تتوافر أدلة Release وإشعارات التوزيع ومراجعة بقية المكونات.
