@@ -62,7 +62,31 @@ internal class AndroidNativeNotebookRepository(
                 throw error
             }
             try {
-                val parsed = codec.decodeNotes(fileState.plaintext)
+                val parsed = try {
+                    codec.decodeNotes(fileState.plaintext)
+                } catch (primaryError: Exception) {
+                    NativeShadowLedger.record(appContext, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+                    if (!fileState.recoveredFromBackup) {
+                        val backupState = runCatching {
+                            NativeEncryptedFileStore.readBackup(
+                                appContext, NOTEBOOK_FILE, getAuthBoundKeystoreKey()
+                            )
+                        }.getOrNull()
+                        if (backupState != null) {
+                            try {
+                                val backupNotes = codec.decodeNotes(backupState.plaintext)
+                                return NativeNotebookLoadResult(
+                                    notes = backupNotes,
+                                    writable = false,
+                                    message = "تعذّر التحقق من محتوى الملف الرئيسي، فعرضنا النسخة المشفرة السابقة للقراءة فقط. لم نكتب فوق أي سجل."
+                                )
+                            } finally {
+                                backupState.plaintext.fill(0)
+                            }
+                        }
+                    }
+                    throw IllegalStateException("تعذّر التحقق من محتوى سجل المفكرة المشفر.", primaryError)
+                }
                 if (fileState.recoveredFromBackup) {
                     return NativeNotebookLoadResult(
                         notes = parsed,
@@ -159,7 +183,6 @@ internal class AndroidNativeNotebookRepository(
             )
         }
         var plain: ByteArray? = null
-        var existingPlain: ByteArray? = null
         var verifiedPlain: ByteArray? = null
         return try {
             val current = load()
@@ -172,23 +195,6 @@ internal class AndroidNativeNotebookRepository(
 
             val plainBytes = codec.encodeNotes(notes)
             plain = plainBytes
-            val currentFile = NativeEncryptedFileStore.read(
-                appContext, NOTEBOOK_FILE, getAuthBoundKeystoreKey()
-            )
-            if (currentFile?.recoveredFromBackup == true) {
-                existingPlain = currentFile.plaintext
-                return NativeNotebookSaveResult(
-                    saved = false,
-                    message = "استعدنا نسخة احتياطية مشفرة. أبقيناها للقراءة فقط ولم نكتب فوقها."
-                )
-            }
-            if (currentFile != null) {
-                existingPlain = currentFile.plaintext
-                codec.decodeNotes(existingPlain!!)
-            } else if (preferences.getString(FILE_STORAGE_MARKER_KEY, null) == FILE_STORAGE_MARKER_VALUE) {
-                throw IllegalStateException("ملف سجل المفكرة الموسع غير موجود؛ لم نستخدم نسخة أقدم.")
-            }
-
             NativeEncryptedFileStore.write(
                 appContext, NOTEBOOK_FILE, plainBytes, getAuthBoundKeystoreKey()
             )
@@ -219,7 +225,6 @@ internal class AndroidNativeNotebookRepository(
             )
         } finally {
             plain?.fill(0)
-            existingPlain?.fill(0)
             verifiedPlain?.fill(0)
         }
     }

@@ -48,6 +48,22 @@ internal object NativeEncryptedFileStore {
         return documentFile(context, name).exists() || backupFile(context, name).exists()
     }
 
+    fun readBackup(context: Context, name: String, key: SecretKey): ReadResult? {
+        validateName(name)
+        val backup = backupFile(context, name)
+        if (!backup.exists()) return null
+        return ReadResult(decryptFile(backup, key), recoveredFromBackup = true)
+    }
+
+    fun readBackupText(context: Context, name: String): String? {
+        val result = readBackup(context, name, getOrCreateKey()) ?: return null
+        return try {
+            String(result.plaintext, StandardCharsets.UTF_8)
+        } finally {
+            result.plaintext.fill(0)
+        }
+    }
+
     fun read(context: Context, name: String, key: SecretKey): ReadResult? {
         validateName(name)
         val primary = documentFile(context, name)
