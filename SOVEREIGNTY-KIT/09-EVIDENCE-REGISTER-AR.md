@@ -1,0 +1,93 @@
+# 09 — سجل الأدلة والحالة التشغيلية
+
+## 1. خط الأساس الذي جرى فحصه
+
+| العنصر | القيمة |
+|---|---|
+| المستودع | `byan80543-tech/mofakira-anouar` |
+| الفرع الذهبي | `stable/native-golden` |
+| الالتزام الحالي وقت الجرد | `2b603000a5a5a74b8a7e4ffe12c26edabd14c5c0` |
+| Git tree | `c801d9cb142bf266e68070be72c846dd546ed41c` |
+| دمج حزمة الوثائق الأولى | PR #821 |
+| وقت الدمج | 2026-12-28 02:41:37 UTC |
+| إصدار Android في المصدر | 0.10.56 |
+| versionCode | 75 |
+| applicationId | `com.anwar.mofakira` |
+
+PR #821 مدمج في الفرع الذهبي. هذا الدمج أضاف وثائق فقط؛ لم يغيّر ملفات Kotlin أو Gradle أو Manifest.
+
+## 2. بصمات ملفات المصدر المرجعية
+
+هذه SHA هي Git blob SHA للملفات عند الالتزام أعلاه، وتساعد على إعادة التحقق من أن الوثيقة تستند إلى المصدر نفسه.
+
+| الملف | Blob SHA |
+|---|---|
+| `android/app/src/main/AndroidManifest.xml` | `34246246ff87e8783e45ab7235e4bafb332d496a` |
+| `android/app/build.gradle.kts` | `aa163496592791c1f9741b93cfcec9fea6b6595c` |
+| `android/build.gradle.kts` | `bdec9686b824a0f150486a9517d9f41539706c81` |
+| `android/settings.gradle.kts` | `1538b1052fe1b5325f73bdb4317d55ccf7a62612` |
+| `AndroidNativeNotebookRepository.kt` | `ef031c18abaeea82bbe28a5e5756cb49e74411ad` |
+| `NativeNotebookCodec.kt` | `c7e8d10e7a63f03700302adb7c20e8286c098c80` |
+| `NativeNotebookDomain.kt` | `ab28fee450ddfe63c421b867f14a5313b3c356ad` |
+| `AnwarEncryptedStore.kt` | `ff4ab509b08d794a4c3a57cc793d6cc1a608cc1b` |
+| `NativeWritingStore.kt` | `ac1081197b3eb39e52d4a47495e8ce557cf66dd2` |
+| `NativePrayerSettingsVault.kt` | `4d5ef3f99dc9f322479ef985eb0ebd06f25a4003` |
+| `NativeProsodyClockStore.kt` | `b9a9246877ed41b05046b25be1883bc130c7d976` |
+| `NativeShadowLedger.kt` | `d930c1e1882ce18b0e291abd364bbef0960ec1ff` |
+| `AppUpdateManager.kt` | `4b07ba8e3c46da6fe06324e03fb7d3ce1ad15947` |
+| `NativeProsodyRuntime.kt` | `947ef11ce00bc9aec6b668fc35325fe34b305a8b` |
+| `AnwarAndroidPalette.kt` | `b432d9401c886206411a3603563347b2740c6779` |
+| `build-anwar-android.yml` | `cee9cd5acfedf7826dab19967e6e3fef19036629` |
+| `android-release.yml` | `1354e94f95c61fa1711095ad5bfc296ecccc91fe` |
+
+## 3. حقائق ثبتت من المصدر
+
+- Manifest يحدد `NativeAppGateActivity` بوصفه مدخل Launcher.
+- هوية الإنتاج `com.anwar.mofakira`، ونسخة المصدر 0.10.56 / 75.
+- Gradle يبني واجهات Compose، ويستخدم Java 17، ويولّد أصول العروض والأذكار والأذان.
+- `NativeProsodyRuntime` يستخدم `androidx.javascriptengine.JavaScriptSandbox`؛ لم يظهر استدعاء WebView في ملف runtime الذي فُحص.
+- دفتر الكتابة يستخدم سجلًا رئيسيًا ونسخة احتياطية مشفرين، مع Android Keystore وAES-GCM ومراجعة قراءة بعد الحفظ.
+- مخزن المحرر يستخدم namespace مشفرًا وAAD مرتبطًا باسم namespace.
+- اسم ملف تفضيلات الدفتر المشترك `anwar_native_notebook_v1`، ومفتاح الوضع الليلي `night_mode`.
+- مخطط السبحة المشفر يتضمن العداد والذكر المختار والأذكار المخصصة والمخفية وسرعة العد.
+- إعدادات الصلاة والأذكار والسبحة والتذكير وساعة العروض لها مخازن محلية محددة موثقة في ملف خزنة البيانات.
+- Manifest يمنع Android Auto Backup، وملفات قواعد النسخ تستبعد بيانات التطبيق من cloud backup وdevice transfer.
+- لا توجد Room أو SQLite كاعتمادية مباشرة في ملف Gradle الذي جرى فحصه.
+- يملك التطبيق INTERNET وACCESS_NETWORK_STATE وصلاحيات تشغيل وتحديث؛ لذلك لا تصف التطبيق كله بأنه بلا شبكة. يجب ربط كل اتصال بغرضه ومصدره.
+
+## 4. حالة CI والنشر
+
+- Workflow البناء: `.github/workflows/build-anwar-android.yml`، workflow ID: 425136865.
+- Workflow النشر: `.github/workflows/android-release.yml`، workflow ID: 427129099.
+- PR #820 لإصلاح تشغيل النشر اليدوي كان مفتوحًا وقت الجرد؛ لا نعلن أن إصلاحه مدمج.
+- تشغيل النشر رقم 52211354215 (run #541) ارتبط بدمج PR #821 وانتهى `failure`. استعلام الوظائف أعاد `total_count=0` و`jobs=[]`. لا نستنتج من ذلك أن اختبار Android أو بناء APK فشل؛ لا توجد وظائف معروضة في هذا التشغيل.
+- لم يظهر تشغيل Build Anwar Android Companion على التزام الوثائق؛ تغييرات PR #821 كانت وثائق فقط ولا تمس مسارات بناء Android.
+- لذلك لا توجد في هذا السجل نتيجة CI جديدة تثبت بناء APK أو اختبارات المحاكي بعد دمج الوثائق.
+
+## 5. حالة إعدادات حماية المستودع
+
+قراءة GitHub Branch API أظهرت `protected=false` لفرع `stable/native-golden` في وقت الفحص. هذه ملاحظة تشغيلية مهمة: حماية الفرع غير مفعلة في الإعدادات المقروءة. فعّل قواعد الحماية يدويًا من إعدادات GitHub كما هو موضح في `07-LEGAL-AND-KEYS-AR.md`.
+
+## 6. اختلافات ووثائق أقدم
+
+ملف `android/README.md` يحتوي في مقدمته أرقام إصدار تاريخية 0.10.11 / 30، وهي لا تطابق ملفات Gradle الحالية 0.10.56 / 75. عند الاختلاف، اعتمد `android/app/build.gradle.kts` وسير CI في الالتزام المرجعي، ثم حدّث README الأصلي في طلب منفصل بعد مراجعة كامل تاريخه.
+
+## 7. ما لم يثبت بعد
+
+- [ ] نجاح بناء Release موقع من الفرع الذهبي بعد دمج إصلاح PR #820.
+- [ ] نجاح التحديث داخل التطبيق من إصدار إنتاجي سابق إلى إصدار جديد على هاتف فعلي.
+- [ ] وجود نسختين خارجيتين مستقلتين من keystore المشفر وإمكانية استعادتهما.
+- [ ] مطابقة شهادة keystore المستعاد مع APK رسمي سبق نشره.
+- [ ] تفعيل Branch Protection/Ruleset للفرع الذهبي.
+- [ ] SBOM كامل للتبعيات العابرة ونصوص تراخيصها.
+- [ ] جرد كل مفاتيح تفضيلات الواجهة في `anwar_native_notebook_v1` ومعانيها.
+- [ ] اختبار استعادة بيانات كامل من نسخة خارجية على جهاز منفصل.
+
+## 8. قاعدة تحديث سجل الأدلة
+
+عند كل إصدار جديد:
+1. حدّث الالتزام المرجعي ورقم التطبيق.
+2. حدّث بصمات الملفات التي تغيرت فقط.
+3. اربط كل نتيجة CI برقم التشغيل وcommit SHA.
+4. افصل بين نتائج JVM والمحاكي والجهاز الحقيقي.
+5. لا تنقل بندًا من «غير مثبت» إلى «مؤكد» دون دليل قابل لإعادة الفحص.
