@@ -22,7 +22,7 @@ concurrency:
 jobs:
   ios-targets:
     name: Compile Kotlin/Native iOS targets
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - name: Check out source
