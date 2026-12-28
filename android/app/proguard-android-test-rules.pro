@@ -2,3 +2,4 @@
 -keep class kotlin.** { *; }
 -keep class androidx.test.** { *; }
 -keep class androidx.tracing.** { *; }
+-keep class com.anwar.mofakira.NativeCoreBridgeInstrumentedTest { *; }
