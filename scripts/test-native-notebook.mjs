@@ -88,10 +88,12 @@ assert.match(privateCard, /بطاقة عمل محفوظ؛ المحتوى مخف�
   'the accessibility description does not expose private text');
 assert.match(privateCard, /showEditor\(note\)/,
   'opening a card remains the path that reveals its text after notebook authentication');
-assert.match(notebookRepository, /val encrypted = encryptState\(plainBytes\)/,
-  'the notebook record is encrypted before being stored');
-assert.match(notebookRepository, /val verified = decryptState\(saved\)/,
-  'encrypted state is verified by read-back after saving');
+assert.match(notebookRepository, /NativeEncryptedFileStore\.write\([\s\S]*?NOTEBOOK_FILE[\s\S]*?getAuthBoundKeystoreKey\(\)/,
+  'the notebook record is encrypted to the app-private document file');
+assert.match(notebookRepository, /NativeEncryptedFileStore\.read\([\s\S]*?NOTEBOOK_FILE[\s\S]*?getAuthBoundKeystoreKey\(\)/,
+  'the encrypted notebook file is verified by authenticated read-back');
+assert.match(notebookRepository, /FILE_STORAGE_MARKER_KEY/,
+  'the file-store migration is recorded to prevent stale preference fallback');
 
 assert.match(activity, /card\.setOnLongClickListener[\s\S]*?togglePin\(note\)[\s\S]*?showHistory\(note\)[\s\S]*?confirmDelete\(note\)/,
   "pin, history and delete remain available in a contextual card menu");

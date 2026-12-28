@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
-  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, fileStore, notebook
+  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, fileStore, notebookRepository, notebook
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -25,6 +25,7 @@ const [
   read("docs/ANDROID-NATIVE-EDITOR-PARITY-MAP.md"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeEncryptedFileStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
 ]);
 
@@ -232,8 +233,8 @@ assert.match(notebook, /updateEditorDock\(imeVisibleFromInsets \|\| obscuredHeig
 assert.match(notebook, /dock\.visibility = if \(imeVisible\) View\.GONE else View\.VISIBLE/);
 assert.match(notebook, /compactDock\.visibility = if \(imeVisible\) View\.VISIBLE else View\.GONE/);
 assert.match(notebook, /ViewCompat\.requestApplyInsets\(editorRoot\)/);
-assert.match(notebook, /NativeEncryptedFileStore\.write\(appContext, NOTEBOOK_FILE/);
-assert.match(notebook, /FILE_STORAGE_MARKER_KEY/);
+assert.match(notebookRepository, /NativeEncryptedFileStore\.write\([\s\S]*?NOTEBOOK_FILE/);
+assert.match(notebookRepository, /FILE_STORAGE_MARKER_KEY/);
 assert.doesNotMatch(notebook, /maxLines = 100|LengthFilter\(MAX_CONTENT_LENGTH\)/,
   "the primary editor does not cap the writing body by line count or input length");
 for (const label of [
