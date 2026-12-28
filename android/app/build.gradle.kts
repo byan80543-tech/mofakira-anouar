@@ -44,6 +44,20 @@ android {
                 "proguard-rules.pro"
             )
         }
+        create("hardened") {
+            // Isolated R8 validation variant: never used for public updates.
+            initWith(getByName("release"))
+            applicationIdSuffix = ".hardened"
+            versionNameSuffix = "-hardened"
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
