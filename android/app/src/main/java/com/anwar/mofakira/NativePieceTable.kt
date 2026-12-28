@@ -41,8 +41,8 @@ internal class NativePieceTable(initialText: String = "") {
         requireBoundary(start)
         requireBoundary(end)
         if (start == end) return
-        val endIndex = splitAt(end)
         val startIndex = splitAt(start)
+        val endIndex = splitAt(end)
         repeat(endIndex - startIndex) { pieces.removeAt(startIndex) }
         coalesceAround(startIndex)
     }
