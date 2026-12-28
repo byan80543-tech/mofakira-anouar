@@ -10,6 +10,9 @@ android {
         buildConfig = true
     }
     compileSdk = 36
+    // The Android Gradle Plugin creates instrumentation tasks only for this
+    // selected target build type. CI switches it to "hardened" for the R8 run.
+    testBuildType = providers.gradleProperty("androidTestBuildType").orElse("debug").get()
     defaultConfig {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
@@ -232,4 +235,13 @@ tasks.named("preBuild").configure {
     dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
+}
+
+
+// Keep the isolated R8 APK archive deterministic across clean worktrees.
+tasks.withType<org.gradle.api.tasks.bundling.AbstractArchiveTask>().configureEach {
+    if (name.contains("Hardened", ignoreCase = true)) {
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
 }
