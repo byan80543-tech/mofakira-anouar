@@ -83,9 +83,14 @@ const notebookDomain = read("android/app/src/main/java/com/anwar/mofakira/Native
 const sharedNoteId = read("android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NoteId.kt");
 assert.match(notebookDomain, /internal typealias NoteId = com\.anwar\.shared\.core\.NoteId/);
 assert.match(sharedNoteId, /@JvmInline[\s\S]*?value class NoteId/);
-assert.match(notebookDomain, /data class NativeNotebookNote[\s\S]*?val id: NoteId/);
-assert.match(notebookDomain, /data class NativeNotebookHistoryVersion/);
-assert.match(notebookDomain, /val links: List<NoteId>/);
+const sharedNotebookModels = read("android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt");
+assert.match(notebookDomain, /internal typealias NativeNotebookNote = com\.anwar\.shared\.core\.NativeNotebookNote/);
+assert.match(notebookDomain, /internal typealias NativeNotebookHistoryVersion = com\.anwar\.shared\.core\.NativeNotebookHistoryVersion/);
+assert.match(notebookDomain, /internal typealias VerifiedNativeArchive = com\.anwar\.shared\.core\.VerifiedNativeArchive/);
+assert.match(sharedNotebookModels, /data class NativeNotebookNote[\s\S]*?val id: NoteId[\s\S]*?val links: List<NoteId>/);
+assert.match(sharedNotebookModels, /data class NativeNotebookHistoryVersion/);
+assert.match(sharedNotebookModels, /data class VerifiedNativeArchive/);
+assert.match(sharedNotebookModels, /object NativeNotebookLimits[\s\S]*?const val MAX_HISTORY = 15/);
 assert.doesNotMatch(notebook, /private data class (?:Note|HistoryVersion)\(/,
   "the Activity must not own the notebook domain models");
 assert.match(notebookCodec, /\.put\("id", note\.id\.value\)/);
