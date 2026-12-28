@@ -1332,8 +1332,8 @@ class NativeNotebookActivity : FragmentActivity() {
                 saveEncryptedStateAsync {
                     if (draftChanged && previousDraft != null) {
                         runCatching { NativeWritingStore.restoreSnapshot(this, previousDraft) }
-                    } else if (draftChanged && archive.writingDraftSnapshot != null) {
-                        runCatching { NativeWritingStore.removeSnapshot(this, archive.writingDraftSnapshot) }
+                    } else if (draftChanged && archiveWritingDraftSnapshot != null) {
+                        runCatching { NativeWritingStore.removeSnapshot(this, archiveWritingDraftSnapshot) }
                     }
                     storageMessage = error.message
                         ?: "تعذّرت استعادة مسودة المحرر؛ احتفظنا بالأرشيف الأصلي."
