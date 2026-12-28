@@ -32,6 +32,11 @@ class NativeSecurityRuntimeInstrumentedTest {
     fun encryptedWritingDraftIsOpaqueAndTamperEvident() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
         preferences.edit().remove(WRITING_NAMESPACE).commit()
+        NativeEncryptedFileStore.remove(context, WRITING_NAMESPACE)
+        val draftFile = java.io.File(
+            java.io.File(context.filesDir, FILE_DIRECTORY),
+            "$WRITING_NAMESPACE.enc"
+        )
 
         try {
             val formats = listOf(
@@ -64,46 +69,49 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals("cream", restored.paperStyle)
             assertEquals("poem", restored.workType)
 
-            val envelope = requireNotNull(preferences.getString(WRITING_NAMESPACE, null))
-            assertFalse("Plaintext title must not be stored in the envelope.", envelope.contains(saved.title))
-            assertFalse("Plaintext content must not be stored in the envelope.", envelope.contains(saved.text))
+            assertTrue("The encrypted draft must be stored in its app-private file.", draftFile.exists())
+            val firstEncryptedFile = draftFile.readBytes()
+            assertTrue(firstEncryptedFile.size > 32)
+            val firstFileAsText = String(firstEncryptedFile, Charsets.UTF_8)
+            assertFalse("Plaintext title must not be stored in the encrypted file.", firstFileAsText.contains(saved.title))
+            assertFalse("Plaintext content must not be stored in the encrypted file.", firstFileAsText.contains(saved.text))
 
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            val key = keyStore.getKey(WRITING_KEY_ALIAS, null) as? SecretKey
+            val key = keyStore.getKey(FILE_KEY_ALIAS, null) as? SecretKey
             assertNotNull("The Android Keystore key must exist after the first encrypted write.", key)
             assertNull("The AES key must not be exportable as encoded key bytes.", key?.encoded)
 
-            val tamperedEnvelope = JSONObject(envelope)
-            val ciphertext = Base64.decode(
-                tamperedEnvelope.getString("ciphertext"),
-                Base64.NO_WRAP
-            )
-            assertTrue(ciphertext.size > 16)
-            ciphertext[ciphertext.lastIndex] = (ciphertext.last().toInt() xor 1).toByte()
-            tamperedEnvelope.put(
-                "ciphertext",
-                Base64.encodeToString(ciphertext, Base64.NO_WRAP)
-            )
-            val tamperedValue = tamperedEnvelope.toString()
+            // A second verified write rotates the first document into the encrypted recovery copy.
+            NativeWritingStore.save(context, "نسخة أحدث", "محتوى أحدث محفوظ محلياً")
+            val currentEncryptedFile = draftFile.readBytes()
+            assertTrue(currentEncryptedFile.size > 32)
 
-            assertTrue(preferences.edit().putString(WRITING_NAMESPACE, tamperedValue).commit())
-            assertThrows(Exception::class.java) {
-                NativeWritingStore.load(context)
+            val tamperedBytes = currentEncryptedFile.clone().apply {
+                this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte()
             }
-            assertEquals(
-                "A failed authenticated read must not erase or replace the damaged source envelope.",
-                tamperedValue,
-                preferences.getString(WRITING_NAMESPACE, null)
-            )
+            draftFile.writeBytes(tamperedBytes)
+
+            val recovered = NativeEncryptedFileStore.read(
+                context, WRITING_NAMESPACE, requireNotNull(key)
+            ) ?: throw IllegalStateException("The encrypted recovery copy should remain available.")
+            try {
+                assertTrue("A damaged primary must recover from the prior authenticated file.", recovered.recoveredFromBackup)
+                val recoveredDraft = NativeWritingStore.parseSnapshot(String(recovered.plaintext, Charsets.UTF_8))
+                assertEquals(saved.title, recoveredDraft.title)
+                assertEquals(saved.text, recoveredDraft.text)
+            } finally {
+                recovered.plaintext.fill(0)
+            }
+
             assertThrows(Exception::class.java) {
                 NativeWritingStore.save(context, "محاولة استبدال", "بيانات جديدة")
             }
-            assertEquals(
-                "Saving over an unreadable draft must remain blocked.",
-                tamperedValue,
-                preferences.getString(WRITING_NAMESPACE, null)
+            assertTrue(
+                "A failed authenticated write must leave the damaged primary byte-for-byte unchanged.",
+                tamperedBytes.contentEquals(draftFile.readBytes())
             )
         } finally {
+            NativeEncryptedFileStore.remove(context, WRITING_NAMESPACE)
             preferences.edit().remove(WRITING_NAMESPACE).commit()
         }
     }
@@ -221,6 +229,7 @@ class NativeSecurityRuntimeInstrumentedTest {
     companion object {
         private const val STORE_FILE = "anwar_encrypted_preferences_v1"
         private const val WRITING_NAMESPACE = "native-writing-draft-v1"
-        private const val WRITING_KEY_ALIAS = "anwar_private_preferences_aes_gcm_v1"
+        private const val FILE_DIRECTORY = "anwar-native-encrypted-documents"
+        private const val FILE_KEY_ALIAS = "anwar_native_document_files_aes_gcm_v1"
     }
 }
