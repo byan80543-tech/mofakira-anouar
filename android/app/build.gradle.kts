@@ -143,6 +143,12 @@ tasks.configureEach {
     }
 }
 
+androidComponents {
+    beforeVariants(selector().withBuildType("hardened")) { variantBuilder ->
+        variantBuilder.enableAndroidTest = true
+    }
+}
+
 // Android stages only the canonical prosody computation modules. The source
 // modules stay under build/ and are bundled into one headless engine asset;
 // no website page, HTML, CSS, or loose browser runtime is packaged.
