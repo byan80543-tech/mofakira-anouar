@@ -159,7 +159,7 @@ MAGIC = b"APK Sig Block 42"
 def inspect(path):
     data = open(path, "rb").read()
     lower = max(0, len(data) - (22 + 65535))
-    eocd = data.rfind(b"PK\\x05\\x06", lower)
+    eocd = data.rfind(b"PK\x05\x06", lower)
     if eocd < 0 or eocd + 22 > len(data):
         raise SystemExit(f"Missing ZIP EOCD in {path}")
     central_dir = struct.unpack_from("<I", data, eocd + 16)[0]
