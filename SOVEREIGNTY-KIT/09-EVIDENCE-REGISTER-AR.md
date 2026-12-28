@@ -6,7 +6,7 @@
 |---|---|
 | المستودع | `byan80543-tech/mofakira-anouar` |
 | الفرع الذهبي | `stable/native-golden` |
-| الالتزام الحالي وقت التحديث | `d7966f85cbbbfa9cdc4469e1322708219cf53289` (دمج PR #829؛ تحديث توثيقي فقط) |
+| الالتزام الحالي وقت التحديث | `40b57e73c510ad1d004174de6bd2549e8c6ee679` (دمج PR #830؛ تحديث توثيقي فقط) |
 | Git tree | غير مستخرج في هذه الدفعة |
 | دمج حزمة الوثائق الأولى | PR #821 |
 | دمج حزمة الوثائق الثانية | PR #822 |
@@ -27,6 +27,9 @@
 | وقت دمج PR #828 | 2026-12-28 03:57:14 UTC |
 | تقرير تدقيق التراخيص الأولي | PR #829 |
 | التزام دمج PR #829 | `d7966f85cbbbfa9cdc4469e1322708219cf53289` |
+| تحديث خط الأساس بعد PR #829 | PR #830 |
+| التزام دمج PR #830 | `40b57e73c510ad1d004174de6bd2549e8c6ee679` |
+| وقت دمج PR #830 | 2026-12-28 04:05:57 UTC |
 | وقت دمج PR #829 | 2026-12-28 04:01:56 UTC |
 | التزام دمج PR #826 | `e035b146e8564aa2e6ff420767d9931b2e2347e7` |
 | وقت دمج PR #826 | 2026-12-28 03:30:24 UTC |
@@ -36,7 +39,7 @@
 | versionCode | 75 |
 | applicationId | `com.anwar.mofakira` |
 
-PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 وPR #828 وPR #829 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release، وأضاف PR #826 توليد SBOM عبر init script مستقل وتحققًا من بنية المخرجات. لم يغيّر PR #826 Kotlin أو Manifest أو `android/app/build.gradle.kts` أو `android/build.gradle.kts` أو هوية التطبيق أو أرقام الإصدار أو أسرار التوقيع؛ ولم يضف اعتماديات إلى APK.
+PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 وPR #828 وPR #829 وPR #830 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release، وأضاف PR #826 توليد SBOM عبر init script مستقل وتحققًا من بنية المخرجات. لم يغيّر PR #826 Kotlin أو Manifest أو `android/app/build.gradle.kts` أو `android/build.gradle.kts` أو هوية التطبيق أو أرقام الإصدار أو أسرار التوقيع؛ ولم يضف اعتماديات إلى APK.
 
 ## 2. بصمات ملفات المصدر المرجعية
 
@@ -151,3 +154,9 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 وPR #827 وPR #828 و
 - GitHub Release الحالي المسجل هو `android-v0.10.56-b75`، منشور `2026-12-28 02:29:06 UTC`، ويحتوي `mofakira-anwar-release.apk` بحجم 14,871,142 bytes. بيانات وجود الأصل واسمه وحجمه لا تثبت محتواه؛ فحص APK Release وبصمته ومطابقة إشعاراته ما زالت خطوة مفتوحة.
 
 - بصمة GitHub الأصلية لملف APK في Release `android-v0.10.56-b75`: `sha256:e3528fc340809606a9f979da5799f18ff8d40bbb806d5094d63aefd225599e0b`، asset ID `955728259`. يشير tag إلى source commit `bc054f90e46c10c53e687bad1b2fe27db6e6e6da`. البصمة metadata من GitHub وليست ناتج فحص محلي لبايتات الملف.
+
+## 11. تحديث خط الأساس بعد PR #830
+
+- دُمج PR #830 في `stable/native-golden` عبر `40b57e73c510ad1d004174de6bd2549e8c6ee679` بتاريخ `2026-12-28 04:05:57 UTC`.
+- اقتصر PR #830 على تحديث ثلاثة ملفات Markdown داخل `SOVEREIGNTY-KIT/`؛ لم يتغير Kotlin أو Manifest أو Gradle أو workflows أو هوية التطبيق أو رقم الإصدار أو التوقيع.
+- يظل تدقيق LICENSE/NOTICE للمكونات الـ146 وفحص بايتات APK Release المنشور بندين مفتوحين؛ لم تُضف أدلة جديدة على فحص APK Release في PR #830.
