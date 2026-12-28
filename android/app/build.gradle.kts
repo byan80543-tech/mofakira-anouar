@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val releaseCertificateSha256 = providers.environmentVariable("ANWAR_RELEASE_CERT_SHA256")
+    .orNull.orEmpty().trim().lowercase()
+if (releaseCertificateSha256.isNotEmpty() &&
+    !Regex("^[0-9a-f]{64}$").matches(releaseCertificateSha256)
+) {
+    throw GradleException("ANWAR_RELEASE_CERT_SHA256 must be a 64-character SHA-256 fingerprint.")
+}
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -16,6 +24,7 @@ android {
         targetSdk = 35
         versionCode = 80
         versionName = "0.10.61"
+        buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -39,6 +48,7 @@ android {
         getByName("release") {
             // All public updates must retain this one private signing key forever.
             signingConfig = signingConfigs.getByName("release")
+            buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"$releaseCertificateSha256\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -46,6 +56,7 @@ android {
         }
         create("hardened") {
             // Isolated R8 validation variant: never used for public updates.
+            buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
             initWith(getByName("release"))
             applicationIdSuffix = ".hardened"
             versionNameSuffix = "-hardened"
@@ -98,6 +109,18 @@ dependencies {
 }
 
 
+val verifyReleaseSigningPin = tasks.register("verifyReleaseSigningPin") {
+    group = "verification"
+    description = "Require the official release certificate fingerprint to be embedded in production builds."
+    doLast {
+        if (!Regex("^[0-9a-f]{64}$").matches(releaseCertificateSha256)) {
+            throw GradleException(
+                "Production Release requires ANWAR_RELEASE_CERT_SHA256 from the persistent signing keystore."
+            )
+        }
+    }
+}
+
 // The Rust JNI core is packaged into Debug and the isolated hardened validation
 // variant. Public Release packaging remains unchanged in this integration stage.
 val nativeCoreRoot = rootProject.projectDir.resolve("native-core")
@@ -140,6 +163,9 @@ android.sourceSets.getByName("hardened").jniLibs.srcDir(nativeCoreJniLibs)
 tasks.configureEach {
     if (name == "preDebugBuild" || name == "preHardenedBuild") {
         dependsOn(buildNativeCoreForAndroid)
+    }
+    if (name == "preReleaseBuild") {
+        dependsOn(verifyReleaseSigningPin)
     }
 }
 
