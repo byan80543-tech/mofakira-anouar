@@ -47,6 +47,12 @@ class NativeRuntimeIntegrityGuardTest {
         assertFalse(
             NativeRuntimeIntegrityGuard.matchesFingerprint(
                 expected,
+                setOf(expected, "malformed")
+            )
+        )
+        assertFalse(
+            NativeRuntimeIntegrityGuard.matchesFingerprint(
+                expected,
                 setOf("a".repeat(64), "c".repeat(64))
             )
         )
