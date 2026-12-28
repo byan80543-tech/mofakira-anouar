@@ -99,6 +99,8 @@ dependencies {
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    // AndroidX Test Runner resolves Trace while starting instrumentation under R8.
+    androidTestImplementation("androidx.tracing:tracing:1.2.0")
 }
 
 
