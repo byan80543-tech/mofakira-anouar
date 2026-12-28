@@ -391,9 +391,10 @@ jobs:
       - name: Build the hardened APK twice in clean worktrees and compare SHA-256
         run: bash scripts/verify-reproducible-hardened-apk.sh
       - name: Upload reproducibility evidence
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: anwar-hardened-apk-reproducibility
-          path: android/app/build/reports/reproducibility/hardened-apk.txt
-          if-no-files-found: error
+          path: android/app/build/reports/reproducibility/*.txt
+          if-no-files-found: warn
           retention-days: 90
