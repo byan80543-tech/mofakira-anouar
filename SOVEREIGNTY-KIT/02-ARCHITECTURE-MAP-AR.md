@@ -1,77 +1,108 @@
 # 02 — خريطة معمار مفكرة أنوار الذهبية
 
-## 1. حدود النظام
+## 1. حدود المشروع ومجلداته
 
-المستودع `byan80543-tech/mofakira-anouar` يجمع أكثر من مسار برمجي، لكن حزمة السيادة هذه تركز على تطبيق Android الأصلي:
+المستودع يحتوي مسارات متعددة؛ هذا الدليل يشرح التطبيق الأصلي فقط وما يحتاجه للبناء:
 
-- `android/`: تطبيق Android الأصلي، Kotlin وواجهات Compose/Android وخدمات النظام.
-- `prosody/`: محرك العروض العربي المشترك وملفاته، ويُنتج منه بناء Android حزمة محلية خاصة بالمحرر والساعة.
-- `scripts/`: أدوات توليد أصول Android والتحقق واختبارات CI.
-- `assets/adhan/`: أصل صوت الأذان المحلي الذي يضمّنه بناء Android.
-- `official-adhkar.js`: المصدر المعتمد الذي يُولّد منه كتالوج الأذكار المحلي.
-- `anwarx-export.js` وملفات الأرشفة ذات الصلة: أجزاء من مسار توافق/تصدير الوثائق، ويجب تتبع الاستدعاءات الفعلية قبل أي تغيير.
+| المسار | المسؤولية |
+|---|---|
+| `android/app/src/main/java/com/anwar/mofakira/` | كود Kotlin للشاشات والتخزين والحماية |
+| `android/app/src/main/java/com/anwar/mofakira/alarm/` | حساب مواقيت الصلاة والجدولة والاستقبال |
+| `android/app/src/main/java/com/anwar/mofakira/playback/` | مشغل Media3 وفهرس الصوت والأذان |
+| `android/app/src/main/AndroidManifest.xml` | نقطة الدخول والأنشطة والخدمات والصلاحيات |
+| `android/app/src/main/res/` | الأيقونات والموارد وقواعد الاستبعاد من النسخ |
+| `android/app/src/main/assets/` | كتالوجات وخطوط وصوت وموارد محلية |
+| `android/app/src/test/` | اختبارات JVM |
+| `android/app/src/androidTest/` | اختبارات Android على جهاز/محاكي |
+| `prosody/` | مصدر محرك العروض المشترك |
+| `scripts/` | توليد الأصول واختبارات التحقق |
+| `assets/adhan/` | المصدر المعتمد لتسجيل الأذان المحلي |
+| `official-adhkar.js` | مصدر كتالوج الأذكار |
 
-لا يعني وجود هذه الملفات في مستودع واحد أن تخزين الويب وAndroid واحد. بيانات Android المحلية مستقلة عن بيانات المتصفح.
+عند خط الأساس، يوجد 71 ملف Kotlin ضمن مصدر Android الرئيسي، إضافة إلى ملفات الموارد والاختبارات.
 
-## 2. مدخل التطبيق ومسار الشاشة
+## 2. نقطة الدخول ومسار الواجهة
 
-من `android/app/src/main/AndroidManifest.xml`:
-- `NativeAppGateActivity` هو مدخل Launcher المعلن.
-- `MainActivity` و`NativePersonalWorkspaceActivity` و`NativeWritingActivity` من مكونات التطبيق الداخلية.
-- `NativeNotebookActivity` و`NativeLibraryActivity` و`NativePdfLibraryActivity` مسؤولة عن مساحات الدفتر والمكتبة.
-- `NativePrayerActivity` و`NativeAdhkarActivity` و`NativeTasbihActivity` تغطي خدمات الصلاة والأذكار والسبحة.
-- `NativeProsodyClockActivity` واجهة الساعة العروضية.
-- `NativeAudioActivity` و`NativeRadioQuickLaunchActivity` من مسارات الصوت والتشغيل السريع.
+من Manifest:
+- `NativeAppGateActivity`: مدخل Launcher المعلن، مع استبعاد من Recents وnoHistory.
+- `MainActivity`: يفتح `NativeHomeScreen` ويوجه المستخدم إلى الأنشطة الأصلية.
+- `NativePersonalWorkspaceActivity`: مساحة المستخدم.
+- `NativeNotebookActivity`: الدفتر والأعمال والنسخ المشفرة والأرشفة.
+- `NativeWritingActivity`: محرر الكتابة ومسودته المنفصلة.
+- `NativeLibraryActivity` و`NativePdfLibraryActivity`: المكتبة وقارئ PDF.
+- `NativePrayerActivity` و`NativeAdhkarActivity` و`NativeTasbihActivity`: الصلاة والأذكار والسبحة.
+- `NativeAudioActivity` و`NativeRadioQuickLaunchActivity`: واجهة الصوت والتشغيل السريع.
+- `NativeProsodyClockActivity`: ساعة العروض.
+- `ReligiousGateActivity`: بوابة الخدمات الدينية.
 
-هذا فهرس مكونات من Manifest، وليس وصفًا كاملًا لتدفق كل شاشة. يجب مراجعة ملفات Kotlin الفعلية قبل نقل أي وظيفة أو تغيير مسؤولياتها.
+كل الأنشطة الداخلية في Manifest غير exported، عدا مدخل Launcher والخدمة الإعلامية المعلنة وفق احتياج Media3.
 
-## 3. الخدمات الخلفية
+## 3. الخدمات ومستقبلات النظام
 
-يعلن Manifest أيضًا:
-- `NativeMediaService`: خدمة Media3 لجلسة الوسائط والتشغيل.
-- `AdhanPlaybackService`: خدمة تشغيل الأذان.
-- `PrayerAlarmReceiver` و`BootReceiver`: استقبال أحداث المنبه وإعادة الجدولة المرتبطة بها.
-- `NativeLocalReminderRescheduleReceiver`: إعادة جدولة التذكيرات المحلية بعد أحداث النظام.
+| المكوّن | الوظيفة |
+|---|---|
+| `playback.NativeMediaService` | خدمة Media3 وجلسة الوسائط والتشغيل الخلفي |
+| `playback.AdhanPlaybackService` | تشغيل الأذان المحلي في خدمة مستقلة |
+| `alarm.PrayerAlarmReceiver` | استقبال حدث منبه الصلاة |
+| `alarm.BootReceiver` | إعادة الجدولة بعد الإقلاع أو تغيير الوقت/المنطقة أو تحديث التطبيق |
+| `NativeLocalReminderRescheduleReceiver` | إعادة جدولة التذكير المحلي |
 
-لا تغيّر exported أو permissions أو foregroundServiceType أو مسارات إعادة الجدولة دون مراجعة أمنية واختبار على Android فعلي.
+يجب مراجعة Manifest وخدمة النظام قبل تغيير `exported` أو الصلاحيات أو أنواع foreground service.
 
-## 4. طبقات التخزين والحماية
+## 4. طبقات منطق التطبيق
 
-التصميم المعتمد يفصل بين:
-1. واجهات Android الأصلية.
-2. منطق التطبيق وطبقة الوصول إلى البيانات.
-3. تخزين التطبيق المحلي.
-4. مفاتيح التشفير المحمية بواسطة Android Keystore.
-5. خدمات النظام مثل Media3 وWorkManager وAlarmManager بحسب الميزة.
+- **واجهة Android:** Activities وCompose وViews، مثل `MainActivity` و`NativeHomeScreen` و`NativeNotebookActivity`.
+- **منطق المجال:** `NativeNotebookDomain` و`NativeWritingClassifier` و`NativeUpdateNoticePolicy` وسياسات الحماية.
+- **طبقة الحالة:** `NativeNotebookViewModel` و`NativeWritingViewModel`.
+- **المستودعات:** `AndroidNativeNotebookRepository` و`NativeWritingRepository`.
+- **التخزين:** `NativeNotebookCodec` و`NativeWritingStore` و`AnwarEncryptedStore` ومخازن الخصائص المشفرة المتخصصة.
+- **خدمات النظام:** Android Keystore وDownloadManager وFileProvider وMedia3 وWorkManager وAlarmManager.
 
-يجب التحقق من اسم كل مخزن وملف ومفتاح من كود المصدر قبل كتابة مخطط حقول نهائي. لا تُستنتج أسماء جداول أو أعمدة غير موجودة. حتى تاريخ هذه الدفعة، لم يُنجز جرد كامل لكل مفاتيح التخزين ومخططات البيانات؛ لذلك يبقى هذا القسم خريطة مستوى عالٍ.
+## 5. مسار دفتر الكتابة
 
-## 5. مسار محرك العروض
+1. تفتح `NativeNotebookActivity` الدفتر.
+2. `NativeNotebookViewModel` ينسق التحميل والحفظ.
+3. `AndroidNativeNotebookRepository` يقرأ السجل الرئيسي والنسخة الاحتياطية من SharedPreferences.
+4. `NativeNotebookCodec` يتحقق من JSON ويحوّله إلى نماذج مجال.
+5. تُفك البيانات بواسطة مفتاح Android Keystore وتُمحى مصفوفات البايتات المؤقتة بعد الاستخدام.
+6. قبل استبدال السجل، يثبت النظام نسخة احتياطية مشفرة ويتحقق من قراءتها؛ ثم يكتب الرئيسي ويعيد فكّه للتحقق.
+7. إذا تعذر التحقق من الرئيسي، يمكن عرض النسخة الاحتياطية بوضع القراءة فقط، دون الكتابة فوق البيانات.
 
-يحتفظ المصدر المعتمد لمحرك العروض في `prosody/`. مهام Gradle في `android/app/build.gradle.kts`:
-- تجمع ملفات JavaScript المطلوبة من المحرك.
-- تنفذ `scripts/build-native-prosody-bundle.mjs`.
-- تصدّر كتالوج الساعة العروضية بواسطة `scripts/export-native-prosody-clock-catalog.mjs`.
-- تجهز الأصول الناتجة داخل APK.
+## 6. مسار محرر الكتابة
 
-لا تنسخ محركًا ثانيًا يدويًا ولا تعدّل ملف الناتج بدل مصدره المعتمد.
+- `NativeWritingActivity` واجهة التحرير.
+- `NativeWritingRepository` ينسق عمليات التحميل والحفظ.
+- `NativeWritingStore` يتحقق من المسودة ويحوّلها إلى JSON.
+- `AnwarEncryptedStore` يشفر كل مساحة باسم namespace مستقل، ويربط اسمها ببيانات المصادقة AAD، ثم يتحقق من القراءة بعد الكتابة.
+- `NativeWritingClassifier` يصنف نوع العمل.
+- `NativeWritingCsv` و`NativeEpubExporter` يدعمان التصدير.
+- `NativeProsodyRuntime` يستخدم `androidx.javascriptengine.JavaScriptSandbox` لتشغيل محرك العروض المحلي. هذا ليس WebView ولا صفحة موقع معروضة. مصدر المحرك في `prosody/` ويُضمّن كأصل محلي بواسطة Gradle.
 
-## 6. مسار الأذكار والأذان
+## 7. مسار الصلاة والأذان
 
-- كتالوج الأذكار يُولّد من `official-adhkar.js` بواسطة `scripts/generate-native-adhkar-catalog.mjs`.
-- ملف الأذان المحلي يُنسخ من `assets/adhan/beautiful-adhan.ogg` إلى أصول Android أثناء البناء.
-- إعدادات الصلاة والتنبيهات والصوت يجب أن تبقى محلية وفق تصميم Android الأصلي.
-- لا تفترض أن كل وظيفة في التطبيق بلا شبكة؛ افحص الوظيفة وسير عملها قبل توثيق حدود الاتصال.
+- `PrayerSettings` يقرأ ويكتب إعدادات الصلاة عبر `PrayerSettingsVault`.
+- `NativePrayerSettingsVault` يخزن JSON مشفرًا في SharedPreferences مع Android Keystore.
+- `alarm.LocalPrayerCalculator` و`PrayerCalendarRepository` و`PrayerAlarmScheduler` و`PrayerAlarmReceiver` تنفذ الحساب والجدولة والتسليم.
+- `playback.AdhanPlaybackService` يشغّل التسجيل المحلي من موارد التطبيق؛ راجع `assets/adhan/beautiful-adhan.ogg`.
+- لا تخلط بين منبه الصلاة وخدمة الوسائط العامة؛ لكل منهما دورة حياة واختبارات.
 
-## 7. نقاط يجب إكمالها في الخريطة التفصيلية
+## 8. مسار الصوت والقرآن
 
-- [ ] جرد جميع حزم Kotlin حسب المجلد والمسؤولية.
-- [ ] ربط كل شاشة بملف Activity/Composable/Controller الفعلي.
-- [ ] جرد ملفات التخزين ومفاتيح SharedPreferences وDataStore/SQLite إن وجدت.
-- [ ] توثيق مخططات البيانات الفعلية وإصداراتها وترحيلاتها.
-- [ ] رسم تدفق إنشاء العمل وحفظه وتشفيره وفتحه وتصديره واستعادته.
-- [ ] رسم تدفق تحديث APK من اكتشاف الإصدار حتى تحقق SHA-256 وفتح مثبت Android.
-- [ ] توثيق الحدود الشبكية لكل ميزة ومصادرها.
-- [ ] توثيق نقاط الربط بين AnouarX وتطبيق المفكرة دون دمج هويتيهما.
+- `NativeMediaService` يستخدم Media3 ExoPlayer وMediaSession.
+- `NativeMediaCatalog` و`VoiceCatalog` يقدمان فهارس المحتوى.
+- `OfflineQuranCatalog` يحدد الأصول الصوتية المضمّنة ومساراتها المحلية.
+- `ApprovedRedirectHttpDataSource` و`OfflineQuranPlaybackPolicy` يطبقان ضوابط المصدر/التشغيل؛ افحص السياسة قبل تغيير مصادر الصوت.
+- خدمة الأذان المنفصلة تعتمد على تسجيل محلي موثّق داخل APK.
 
-**قاعدة:** كل تفصيل يضاف إلى الخريطة النهائية يجب أن يرتبط بمسار ملف أو رمز أو اختبار. هذه النسخة خريطة أولية صادقة وليست ادعاءً بجرد كل سطر.
+## 9. بيانات المستخدم ومخازنها
+
+التطبيق لا يعلن Room أو SQLite كاعتمادية مباشرة في `android/app/build.gradle.kts` عند خط الأساس. تخزين الميزات التي جرى جردها يستخدم SharedPreferences محلية، مع تشفير Android Keystore في المخازن الحساسة. التفاصيل والأسماء والحقول في [خزنة البيانات](03-DATA-VAULT-AR.md).
+
+## 10. نقاط يجب أن تبقى مرتبطة بالمصدر
+
+- لا تنقل مسؤولية ميزة اعتمادًا على اسم الشاشة فقط؛ تتبع الاستدعاءات والمستودع والاختبار.
+- لا تعدّل ملفات الأصول المولّدة بدل المصدر المعتمد.
+- لا تفترض أن وجود INTERNET permission يعني أن كل بيانات المستخدم تُرسل؛ راجع المستهلك الفعلي للشبكة.
+- لا تفترض أن التطبيق كله بلا اتصال؛ التحديث وبعض كتالوجات/مصادر الصوت قد تستخدم الشبكة، بينما بيانات الكتابة والتخزين المحلية مستقلة.
+- لا تخلط تخزين الويب وAndroid أو أرشيف AnouarX مع نسخة إنقاذ خزنة المفكرة.
+- يجب تحديث الخريطة عند إضافة Activity أو Service أو مخزن أو migration جديد.
