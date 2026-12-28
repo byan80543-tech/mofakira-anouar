@@ -36,6 +36,7 @@ PR #821 مدمج في الفرع الذهبي. هذا الدمج أضاف وثا
 | `NativeShadowLedger.kt` | `d930c1e1882ce18b0e291abd364bbef0960ec1ff` |
 | `AppUpdateManager.kt` | `4b07ba8e3c46da6fe06324e03fb7d3ce1ad15947` |
 | `NativeProsodyRuntime.kt` | `947ef11ce00bc9aec6b668fc35325fe34b305a8b` |
+| `AnwarAndroidPalette.kt` | `b432d9401c886206411a3603563347b2740c6779` |
 | `build-anwar-android.yml` | `cee9cd5acfedf7826dab19967e6e3fef19036629` |
 | `android-release.yml` | `1354e94f95c61fa1711095ad5bfc296ecccc91fe` |
 
@@ -47,6 +48,8 @@ PR #821 مدمج في الفرع الذهبي. هذا الدمج أضاف وثا
 - `NativeProsodyRuntime` يستخدم `androidx.javascriptengine.JavaScriptSandbox`؛ لم يظهر استدعاء WebView في ملف runtime الذي فُحص.
 - دفتر الكتابة يستخدم سجلًا رئيسيًا ونسخة احتياطية مشفرين، مع Android Keystore وAES-GCM ومراجعة قراءة بعد الحفظ.
 - مخزن المحرر يستخدم namespace مشفرًا وAAD مرتبطًا باسم namespace.
+- اسم ملف تفضيلات الدفتر المشترك `anwar_native_notebook_v1`، ومفتاح الوضع الليلي `night_mode`.
+- مخطط السبحة المشفر يتضمن العداد والذكر المختار والأذكار المخصصة والمخفية وسرعة العد.
 - إعدادات الصلاة والأذكار والسبحة والتذكير وساعة العروض لها مخازن محلية محددة موثقة في ملف خزنة البيانات.
 - Manifest يمنع Android Auto Backup، وملفات قواعد النسخ تستبعد بيانات التطبيق من cloud backup وdevice transfer.
 - لا توجد Room أو SQLite كاعتمادية مباشرة في ملف Gradle الذي جرى فحصه.
@@ -77,7 +80,7 @@ PR #821 مدمج في الفرع الذهبي. هذا الدمج أضاف وثا
 - [ ] مطابقة شهادة keystore المستعاد مع APK رسمي سبق نشره.
 - [ ] تفعيل Branch Protection/Ruleset للفرع الذهبي.
 - [ ] SBOM كامل للتبعيات العابرة ونصوص تراخيصها.
-- [ ] جرد كل ملفات Android الخاصة ومخططات تفضيلات الواجهة وقيم `AnwarUiPreferences.PREFERENCES_NAME`.
+- [ ] جرد كل مفاتيح تفضيلات الواجهة في `anwar_native_notebook_v1` ومعانيها.
 - [ ] اختبار استعادة بيانات كامل من نسخة خارجية على جهاز منفصل.
 
 ## 8. قاعدة تحديث سجل الأدلة
