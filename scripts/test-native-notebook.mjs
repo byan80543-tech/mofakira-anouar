@@ -9,6 +9,7 @@ const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebo
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
 const notebookRepository = read('android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt');
+const encryptedFileStore = read('android/app/src/main/java/com/anwar/mofakira/NativeEncryptedFileStore.kt');
 const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const gradle = read('android/app/build.gradle.kts');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
@@ -303,9 +304,16 @@ assert.match(notebookRepository, /backupReadBack/);
 assert.match(notebookRepository, /val verifiedBackup = decryptAuthBoundState\(backupReadBack\)/);
 assert.match(notebookRepository, /verifiedBackup\.contentEquals\(backupPlain\)/);
 assert.match(notebookRepository, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
-assert.match(notebookRepository, /val saved = NativeEncryptedFileStore\.read\(/);
-assert.match(notebookRepository, /verifiedPlain!!\.contentEquals\(plainBytes\)/,
-  'the newly committed encrypted file is decrypted and compared');
+assert.match(notebookRepository, /codec\.decodeNotes\(plainBytes\)/,
+  'the newly encoded notebook payload is validated before storage');
+assert.match(encryptedFileStore, /val pendingCheck = decryptFile\(pending, key\)/,
+  'the staged encrypted file is authenticated before atomic promotion');
+assert.match(encryptedFileStore, /pendingCheck\.contentEquals\(plaintext\)/,
+  'the staged encrypted payload must decode to the exact requested bytes');
+assert.match(encryptedFileStore, /Os\.rename\(primary\.absolutePath, backup\.absolutePath\)/,
+  'the previous authenticated file becomes the recovery copy without a full-file copy');
+assert.doesNotMatch(notebookRepository, /val saved = NativeEncryptedFileStore\.read\(/,
+  'a duplicate full-document decrypt after a successful verified promotion is avoided');
 assert.doesNotMatch(notebookRepository, /primaryMayHaveChanged/,
   'the file-backed path relies on atomic replacement and a recovery copy rather than SharedPreferences rollback');
 assert.match(notebookRepository, /writable = false/);
