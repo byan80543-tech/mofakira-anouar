@@ -30,8 +30,23 @@ export SOURCE_DATE_EPOCH="$(git -C "$ROOT" show -s --format=%ct "$COMMIT")"
 build_one() {
   local worktree="$1"
   local destination="$2"
-  gradle -p "$worktree/android" clean :app:assembleHardened \
-    --no-build-cache --no-configuration-cache --no-daemon --console=plain
+  local build_log="$TEMP_ROOT/$(basename "$worktree").gradle.log"
+  local attempt
+  for attempt in 1 2 3 4; do
+    if gradle -p "$worktree/android" clean :app:assembleHardened \
+      --no-build-cache --no-configuration-cache --no-daemon --max-workers=2 --console=plain \
+      > "$build_log" 2>&1; then
+      cat "$build_log"
+      break
+    fi
+    if grep -q "Received status code 429 from server" "$build_log" && [[ "$attempt" -lt 4 ]]; then
+      echo "Maven Central rate-limited the clean build (HTTP 429); retry $attempt/3 after backoff."
+      sleep $((attempt * 20))
+      continue
+    fi
+    cat "$build_log" >&2
+    return 1
+  done
   local apk
   apk="$(find "$worktree/android/app/build/outputs/apk/hardened" -maxdepth 1 -type f -name '*.apk' -print -quit)"
   if [[ -z "$apk" || ! -f "$apk" ]]; then
