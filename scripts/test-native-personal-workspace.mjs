@@ -82,7 +82,7 @@ assert.match(notebookCodec, /\.put\("links", JSONArray\(version\.links\.map \{ i
 const notebookDomain = read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt");
 const sharedNoteId = read("android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NoteId.kt");
 assert.match(notebookDomain, /internal typealias NoteId = com\.anwar\.shared\.core\.NoteId/);
-assert.match(sharedNoteId, /data class NoteId/);
+assert.match(sharedNoteId, /class NoteId private constructor/);
 const sharedNotebookModels = read("android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt");
 assert.match(notebookDomain, /internal typealias NativeNotebookNote = com\.anwar\.shared\.core\.NativeNotebookNote/);
 assert.match(notebookDomain, /internal typealias NativeNotebookHistoryVersion = com\.anwar\.shared\.core\.NativeNotebookHistoryVersion/);
