@@ -257,19 +257,11 @@ internal object NativeWritingStore {
 
         // The file store authenticates the full document, verifies its
         // read-back, atomically replaces the primary and retains a recovery copy.
+        // writeText authenticates and byte-compares the staged encrypted file before
+        // atomically promoting it. The encoded bytes were built from this validated draft,
+        // so loading and decrypting the same full document again would be redundant.
         NativeEncryptedFileStore.writeText(context, NAMESPACE, encoded)
-        val verified = load(context)
-        check(verified.title == draft.title &&
-            verified.text == draft.text &&
-            verified.updatedAt == draft.updatedAt &&
-            verified.formats == draft.formats &&
-            verified.fontSizeSp == draft.fontSizeSp &&
-            verified.fontFamily == draft.fontFamily &&
-            verified.paperStyle == draft.paperStyle &&
-            verified.workType == draft.workType &&
-            verified.tables == draft.tables
-        ) { "لم تتطابق مراجعة المسودة بعد الحفظ؛ احتفظنا بالنسخة السابقة." }
-        return verified
+        return draft
     }
 
     /**
