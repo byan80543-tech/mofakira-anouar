@@ -550,7 +550,7 @@ class NativeWritingActivity : ComponentActivity() {
                 if (!loading) {
                     // A single large insertion is treated as a bulk-paste transaction.
                     // Secondary full-document scans sleep while Android inserts the text.
-                    if (count - before >= BULK_INSERT_DORMANCY_THRESHOLD) {
+                    if (count >= BULK_INSERT_DORMANCY_THRESHOLD && count > before) {
                         enterSecondaryEditorDormancy(reviveAfterPaste = true)
                     }
                     markChanged()
