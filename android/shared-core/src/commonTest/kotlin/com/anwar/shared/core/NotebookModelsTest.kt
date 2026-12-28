@@ -27,7 +27,7 @@ class NotebookModelsTest {
 
         assertEquals(source, note.id)
         assertEquals(listOf(related), note.links)
-        assertEquals("قصيدة", note.copy(title = "نص").title)
+        assertEquals("نص", note.copy(title = "نص").title)
         assertEquals(note.id, note.copy(title = "نص").id)
     }
 
