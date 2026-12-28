@@ -181,7 +181,7 @@ jobs:
       - name: Verify native Android separation from website UI and assets
         run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
-        run: gradle -p android assembleDebug testDebugUnitTest
+        run: gradle -p android assembleDebug testDebugUnitTest :shared-core:jvmTest
       - name: Install Android API 35 emulator image for runtime security tests
         run: |
           yes | sdkmanager --licenses >/dev/null
