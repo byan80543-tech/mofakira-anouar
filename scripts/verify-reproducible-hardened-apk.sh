@@ -54,7 +54,7 @@ entry_hashes() {
     local digest
     digest="$(unzip -p "$apk" "$entry" | sha256sum | awk '{print $1}')"
     printf '%s  %s\\n' "$digest" "$entry"
-  done < <(unzip -Z1 "$apk" | LC_ALL=C sort)
+  done < <(unzip -Z1 "$apk" | LC_ALL=C sort) > "$output"
 }
 
 entry_hashes "$APK_A" "$TEMP_ROOT/a.entries"
