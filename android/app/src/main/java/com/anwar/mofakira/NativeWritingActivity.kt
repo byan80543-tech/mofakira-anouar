@@ -156,6 +156,7 @@ class NativeWritingActivity : ComponentActivity() {
         if (secondaryEditorWorkDormant && !exitRequested && !isFinishing && !isDestroyed) {
             secondaryEditorWorkDormant = false
             scheduleProsodyAvailabilityUpdate(0L)
+            if (dirty && !saving) scheduleAutoSave()
         }
     }
 
@@ -775,6 +776,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun scheduleAutoSave() {
         mainHandler.removeCallbacks(autoSaveRunnable)
+        if (secondaryEditorWorkDormant || exitRequested) return
         mainHandler.postDelayed(autoSaveRunnable, 750L)
         scheduleProsodyAvailabilityUpdate()
     }
@@ -788,6 +790,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun enterSecondaryEditorDormancy(reviveAfterPaste: Boolean) {
         secondaryEditorWorkDormant = true
+        mainHandler.removeCallbacks(autoSaveRunnable)
         mainHandler.removeCallbacks(prosodyAvailabilityRunnable)
         mainHandler.removeCallbacks(wakeSecondaryEditorWorkRunnable)
         if (reviveAfterPaste && !exitRequested) {
@@ -3078,6 +3081,7 @@ class NativeWritingActivity : ComponentActivity() {
         if (secondaryEditorWorkDormant && !exitRequested) {
             secondaryEditorWorkDormant = false
             scheduleProsodyAvailabilityUpdate(0L)
+            if (dirty && !saving) scheduleAutoSave()
         }
         updateSensitiveLock()
     }
