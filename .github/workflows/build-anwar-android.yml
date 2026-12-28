@@ -80,6 +80,26 @@ jobs:
             printf 'source_commit=%s\n' "$(git rev-parse HEAD)"
             printf 'generated_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > "$REPORT_DIR/metadata.txt"
+      - name: Generate CycloneDX SBOM for Android Release dependencies
+        run: gradle -p android :app:cyclonedxDirectBom --init-script "$GITHUB_WORKSPACE/SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle" --console=plain
+      - name: Validate CycloneDX Release SBOM structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          SBOM="android/app/build/reports/cyclonedx-direct/bom.json"
+          node - "$SBOM" <<'NODE'
+          const fs = require("node:fs");
+          const path = process.argv[2];
+          const bom = JSON.parse(fs.readFileSync(path, "utf8"));
+          if (bom.bomFormat !== "CycloneDX" || !bom.specVersion || !Array.isArray(bom.components) || bom.components.length === 0) {
+            throw new Error(`Invalid or empty CycloneDX SBOM: ${path}`);
+          }
+          const missingIdentity = bom.components.filter((component) => !component.name || !component.version);
+          if (missingIdentity.length) {
+            throw new Error(`SBOM components missing name/version: ${missingIdentity.length}`);
+          }
+          console.log(`CycloneDX ${bom.specVersion}: ${bom.components.length} components; project=${bom.metadata?.component?.name ?? "unknown"}`);
+          NODE
       - name: Verify all native Android windows, exported gateways and isolated adhan security
         run: node scripts/test-android-full-surface-security.mjs
       - name: Verify official native support, ownership identity, and contact destinations
@@ -245,4 +265,14 @@ jobs:
           name: anwar-android-release-dependency-graph
           path: android/app/build/reports/sovereignty-dependencies/
           if-no-files-found: warn
+          retention-days: 90
+      - name: Upload CycloneDX Release SBOM
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-android-release-sbom
+          path: |
+            android/app/build/reports/cyclonedx-direct/bom.json
+            android/app/build/reports/cyclonedx-direct/bom.xml
+          if-no-files-found: error
           retention-days: 90

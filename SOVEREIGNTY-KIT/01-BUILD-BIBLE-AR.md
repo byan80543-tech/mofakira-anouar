@@ -6,7 +6,7 @@
 |---|---|
 | المستودع | `byan80543-tech/mofakira-anouar` |
 | الفرع المرجعي | `stable/native-golden` |
-| الالتزام المرجعي | `2b603000a5a5a74b8a7e4ffe12c26edabd14c5c0` |
+| الالتزام المرجعي | `47386fbbba6e2ddb67ee7e985fe8aac035bd95ce` |
 | Android source | `android/` |
 | applicationId الإنتاجي | `com.anwar.mofakira` |
 | versionName | `0.10.56` |
@@ -21,6 +21,7 @@
 - JDK: Java 17 (Temurin في CI).
 - Node.js: 22.
 - Gradle: 8.13 في CI.
+- CycloneDX Gradle plugin: 3.6.1 عبر init script مستقل لتوليد SBOM فقط؛ لا يضاف إلى اعتماديات تطبيق Android.
 - Android Gradle Plugin: 8.13.2.
 - Kotlin Android وCompose plugins: 2.3.21.
 - Android SDK Platform: 36.
@@ -102,6 +103,14 @@ gradle -p android :app:connectedDebugAndroidTest
 
 الخطوات الأخيرة تُشغّل اختبارات الجهاز على محاكي Android API 35 بعد إقلاعه. المرجع النهائي لترتيب CI هو ملف Workflow نفسه، فقد تتغير القائمة مع كل تحديث.
 
+لتوليد قائمة مكونات CycloneDX لتبعيات Release فقط، بعد تهيئة Java وGradle والاتصال بمستودعات Gradle:
+
+```sh
+gradle -p android :app:cyclonedxDirectBom --init-script SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle --console=plain
+```
+
+المخرجات JSON وXML في `android/app/build/reports/cyclonedx-direct/`. يستخدم الملف الإصدارات المثبتة في init script، ويضم `releaseCompileClasspath` و`releaseRuntimeClasspath` فقط، ويُفشل التوليد عند وجود تبعية غير محلولة. لا تُعد أسماء التراخيص المستخرجة بديلًا عن المراجعة القانونية لملفات LICENSE/NOTICE.
+
 ## 6. أصول تُولّد أثناء البناء
 
 تُنتج مهام Gradle الأصول التالية من مصادرها المعتمدة:
@@ -126,9 +135,9 @@ gradle -p android :app:connectedDebugAndroidTest
 ## 8. حالة مسار النشر عند هذا التوثيق
 
 - Workflow النشر: `.github/workflows/android-release.yml`.
-- PR #820 لإصلاح تشغيل النشر اليدوي ما زال مفتوحًا عند مراجعة 2026-12-28؛ لم نعتبره مدمجًا.
-- تشغيل Workflow رقم 52211354215 (run #541) على دمج الوثائق #821 انتهى بالفشل، وأظهر endpoint الوظائف صفر jobs. هذا ليس اختبار Android فاشلًا ولا دليلًا على فشل بناء APK؛ لكنه يعني أن هذا التشغيل لا يثبت نجاح النشر اليدوي.
-- لا تطلب من المالك تنفيذ نشر إنتاجي يدوي قبل دمج PR #820 أو إصلاح مكافئ، ثم التحقق من تشغيل ناجح فعليًا.
+- بقي PR #820 الأصلي مسارًا منفصلًا؛ نُقل إصلاح مدخل النشر اليدوي إلى الفرع الذهبي عبر PR #824 (merge commit `4099964bfdd8171a83c9e3974a9b668101eb07ac`).
+- فحوص PR #824 (quality `52213196062` وAndroid `52213196085`) نجحت، كما انتهى بناء ما بعد الدمج #824 رقم `52213821192` بنتيجة `success`.
+- الإصدار المنشور الظاهر عند المراجعة لا يزال `0.10.56 / 75`؛ لا تُنشئ إصدارًا جديدًا بسبب تغييرات الوثائق أو تقارير CI فقط.
 - دمج وثائق فقط لا يشغّل بالضرورة بناء Android؛ مسارات CI محددة بملفات Android ومصادرها.
 
 ## 9. تشغيل التطبيق على جهاز حقيقي
