@@ -43,7 +43,7 @@ pub extern "system" fn Java_com_anwar_mofakira_NativeCoreBridge_nativeAbiVersion
     _env: *mut c_void,
     _instance: *mut c_void,
 ) -> i32 {
-    ffi_guard(PANIC_ERROR, anouar_secure_core_abi_version)
+    ffi_guard(PANIC_ERROR, || anouar_secure_core_abi_version())
 }
 
 /// JNI entry point for
