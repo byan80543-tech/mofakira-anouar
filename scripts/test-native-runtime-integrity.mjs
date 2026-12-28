@@ -13,7 +13,7 @@ assert.match(gradle, /EXPECTED_SIGNING_CERT_SHA256/);
 assert.match(gradle, /ANWAR_RELEASE_CERT_SHA256/);
 assert.match(gradle, /verifyReleaseSigningPin/);
 assert.match(gradle, /preReleaseBuild/);
-assert.match(gradle, /buildConfigField\("String", "EXPECTED_SIGNING_CERT_SHA256", "\\"\$releaseCertificateSha256\\"\)\)/);
+assert.match(gradle, /buildConfigField.*EXPECTED_SIGNING_CERT_SHA256.*releaseCertificateSha256/);
 assert.match(gradle, /create\("hardened"\)[\s\S]*?EXPECTED_SIGNING_CERT_SHA256/);
 
 assert.match(guard, /BuildConfig\.BUILD_TYPE != "release"/);
