@@ -22,6 +22,9 @@
 | APK Debug artifact | `18018289621` |
 | APK Debug ZIP SHA-256 | `7e746fc0b8145a40e67f662c06ab5454ce124ebeaab6a65a55aaff9f4b210e4a` |
 | APK Debug extracted SHA-256 | `83113828233b8d5910f52c352f59e317141d5a60712548a9cb73eaabe80d7810` |
+| APK Release GitHub asset ID | `955728259` |
+| APK Release GitHub SHA-256 digest | `e3528fc340809606a9f979da5799f18ff8d40bbb806d5094d63aefd225599e0b` |
+| APK Release source commit (tag target) | `bc054f90e46c10c53e687bad1b2fe27db6e6e6da` |
 | Source license tag | `typetools/checker-framework@checker-framework-3.43.0` |
 | Source license file | `checker-qual/LICENSE.txt` |
 
@@ -40,3 +43,7 @@
 - تحديد آلية واضحة داخل التطبيق أو ضمن حزمة التوزيع لإتاحة إشعارات التراخيص المطلوبة.
 - أي تعديل Android مطلوب لإضافة شاشة/موارد إشعارات يُعرض في طلب مستقل قبل تنفيذه؛ هذا التقرير لا يغيّر التطبيق.
 - إبقاء حالة التدقيق «أولي/غير مكتمل» إلى أن تتوافر أدلة Release وإشعارات التوزيع ومراجعة بقية المكونات.
+
+## حالة APK Release المنشور
+
+GitHub Release `android-v0.10.56-b75` منشور بتاريخ `2026-12-28 02:29:06 UTC` ويعرض أصلًا باسم `mofakira-anwar-release.apk` وحجم `14,871,142` bytes، asset ID `955728259`، وبصمة SHA-256 التي يعلنها GitHub: `e3528fc340809606a9f979da5799f18ff8d40bbb806d5094d63aefd225599e0b`. يشير tag إلى source commit `bc054f90e46c10c53e687bad1b2fe27db6e6e6da`. جرى التحقق من بيانات الإصدار الوصفية والبصمة المعلنة، لكن لم تتوافر في هذه الدفعة بايتات ملف APK نفسه لفحص ZIP/Dex ومطابقة البصمة محليًا. لذلك تظل جميع نتائج فحص APK Debug أدلة خاصة ببناء Debug فقط، ولا تُنسب إلى APK Release. يلزم تنزيل الأصل المنشور وفحصه مباشرة قبل تقرير حالة إشعارات التراخيص في الإصدار العام.
