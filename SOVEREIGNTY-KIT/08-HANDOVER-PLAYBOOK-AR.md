@@ -21,7 +21,7 @@
 4. تشغيل `gradle -p android assembleDebug testDebugUnitTest`.
 5. تشغيل محاكي API 35 ثم `gradle -p android :app:connectedDebugAndroidTest`.
 6. حفظ سجل البناء وcommit SHA وبصمة APK Debug.
-7. استخراج SBOM لنطاق Release بالأمر `gradle -p android :app:cyclonedxDirectBom --init-script SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle --console=plain`، ثم التحقق من وجود JSON وXML وأن ملف JSON يحمل `bomFormat=CycloneDX` وقائمة مكونات غير فارغة. راجع بيانات التراخيص لكل مكوّن؛ لا تساوِ غياب metadata بإثبات عدم وجود ترخيص.
+7. استخراج SBOM لنطاق Release بالأمر `gradle -p android :app:cyclonedxDirectBom --init-script "$PWD/SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle" --console=plain`، ثم التحقق من وجود JSON وXML وأن ملف JSON يحمل `bomFormat=CycloneDX` وقائمة مكونات غير فارغة. راجع بيانات التراخيص لكل مكوّن؛ لا تساوِ غياب metadata بإثبات عدم وجود ترخيص.
 
 إذا تعذر البناء النظيف، لا يبدأ المبرمج تغيير الميزات قبل توثيق سبب الفشل وإصلاح إعداد البيئة.
 
