@@ -53,7 +53,7 @@ entry_hashes() {
     [[ "$entry" == */ ]] && continue
     local digest
     digest="$(unzip -p "$apk" "$entry" | sha256sum | awk '{print $1}')"
-    printf '%s  %s\\n' "$digest" "$entry"
+    printf '%s  %s\n' "$digest" "$entry"
   done < <(unzip -Z1 "$apk" | LC_ALL=C sort) > "$output"
 }
 
@@ -62,16 +62,16 @@ entry_hashes "$APK_B" "$TEMP_ROOT/b.entries"
 diff -u "$TEMP_ROOT/a.entries" "$TEMP_ROOT/b.entries" > "$ENTRY_DIFF" || true
 
 {
-  printf 'commit=%s\\n' "$COMMIT"
-  printf 'source_date_epoch=%s\\n' "$SOURCE_DATE_EPOCH"
-  printf 'artifact=a.apk\\nsha256=%s\\n' "$HASH_A"
-  printf 'artifact=b.apk\\nsha256=%s\\n' "$HASH_B"
+  printf 'commit=%s\n' "$COMMIT"
+  printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
+  printf 'artifact=a.apk\nsha256=%s\n' "$HASH_A"
+  printf 'artifact=b.apk\nsha256=%s\n' "$HASH_B"
   if cmp -s "$TEMP_ROOT/a.entries" "$TEMP_ROOT/b.entries"; then
-    printf 'entry_contents=identical\\n'
-    printf 'difference=zip_container_metadata_or_signing_block\\n'
+    printf 'entry_contents=identical\n'
+    printf 'difference=zip_container_metadata_or_signing_block\n'
   else
-    printf 'entry_contents=differ\\n'
-    printf 'entry_diff=%s\\n' "$ENTRY_DIFF"
+    printf 'entry_contents=differ\n'
+    printf 'entry_diff=%s\n' "$ENTRY_DIFF"
   fi
 } | tee "$REPORT"
 
