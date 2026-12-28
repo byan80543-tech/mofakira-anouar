@@ -56,8 +56,9 @@ android {
         }
         create("hardened") {
             // Isolated R8 validation variant: never used for public updates.
-            buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
             initWith(getByName("release"))
+            // Keep the production certificate pin out of this non-production variant.
+            buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
             applicationIdSuffix = ".hardened"
             versionNameSuffix = "-hardened"
             signingConfig = signingConfigs.getByName("debug")
