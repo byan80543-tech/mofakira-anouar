@@ -58,7 +58,7 @@
 - GitHub Actions في سير Android: checkout، setup-node، setup-java، setup-android، setup-gradle؛ المراجع مثبتة على commit SHA داخل workflow.
 - بيئة البناء الموثقة: Gradle 8.13، JDK 17، Node.js 22، Android SDK Platform 36.
 - أوامر استخراج الشجرة المحلولة لإصدار الإنتاج: `gradle -p android :app:dependencies --configuration releaseCompileClasspath --console=plain` و`gradle -p android :app:dependencies --configuration releaseRuntimeClasspath --console=plain`.
-- أمر SBOM لنطاق إصدار Android: `gradle -p android :app:cyclonedxDirectBom --init-script SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle --console=plain`. ينتج JSON وXML في `android/app/build/reports/cyclonedx-direct/`، ويضم فقط `releaseCompileClasspath` و`releaseRuntimeClasspath`، مع إيقاف المهمة عند تعذر حل تبعية.
+- أمر SBOM لنطاق إصدار Android: `gradle -p android :app:cyclonedxDirectBom --init-script "$PWD/SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle" --console=plain`. ينتج JSON وXML في `android/app/build/reports/cyclonedx-direct/`، ويضم فقط `releaseCompileClasspath` و`releaseRuntimeClasspath`، مع إيقاف المهمة عند تعذر حل تبعية.
 - أدوات Node في `scripts/` لتجميع محرك العروض وتوليد كتالوج العروض والأذكار وتشغيل اختبارات القبول.
 
 ## 6. بدائل يمكن تقييمها عند الضرورة
