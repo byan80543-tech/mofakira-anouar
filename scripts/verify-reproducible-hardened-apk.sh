@@ -14,9 +14,18 @@ ZIP_META_DIFF="$ROOT/android/app/build/reports/reproducibility/hardened-apk-zip-
 
 for required_rule in \
   '-keep class androidx.tracing.** { *; }' \
-  '-keep class kotlin.LazyKt { *; }'; do
+  '-keep class kotlin.** { *; }'; do
   if ! grep -Fq -- "$required_rule" "$ROOT/android/app/proguard-rules.pro"; then
-    echo "R8 instrumentation runtime keep rule is missing: $required_rule" >&2
+    echo "Hardened app R8 runtime keep rule is missing: $required_rule" >&2
+    exit 1
+  fi
+done
+for required_rule in \
+  '-keep class kotlin.** { *; }' \
+  '-keep class androidx.test.** { *; }' \
+  '-keep class androidx.tracing.** { *; }'; do
+  if ! grep -Fq -- "$required_rule" "$ROOT/android/app/proguard-android-test-rules.pro"; then
+    echo "Hardened test APK R8 runtime keep rule is missing: $required_rule" >&2
     exit 1
   fi
 done
