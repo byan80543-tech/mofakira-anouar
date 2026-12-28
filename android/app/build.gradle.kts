@@ -18,6 +18,9 @@ android {
         buildConfig = true
     }
     compileSdk = 36
+    ndkVersion = "27.2.12479018"
+    // CI selects the hardened target when running the isolated R8 instrumentation suite.
+    testBuildType = providers.gradleProperty("androidTestBuildType").orElse("debug").get()
     defaultConfig {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
