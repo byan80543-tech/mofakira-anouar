@@ -75,14 +75,17 @@ internal object NativeRuntimeIntegrityGuard {
     internal fun matchesFingerprint(expected: String, actualFingerprints: Set<String>): Boolean {
         val normalizedExpected = normalizeFingerprint(expected)
         if (normalizedExpected.isEmpty()) return false
-        val expectedBytes = normalizedExpected.toByteArray(Charsets.US_ASCII)
-        return actualFingerprints.any { candidate ->
-            val normalizedCandidate = normalizeFingerprint(candidate)
-            normalizedCandidate.isNotEmpty() && MessageDigest.isEqual(
-                expectedBytes,
-                normalizedCandidate.toByteArray(Charsets.US_ASCII)
-            )
-        }
+        val normalizedActual = actualFingerprints
+            .map(::normalizeFingerprint)
+            .filter(String::isNotEmpty)
+            .toSet()
+        // This app is distributed with one persistent signer. Reject an
+        // unexpected additional signer instead of accepting any matching member.
+        if (normalizedActual.size != 1) return false
+        return MessageDigest.isEqual(
+            normalizedExpected.toByteArray(Charsets.US_ASCII),
+            normalizedActual.single().toByteArray(Charsets.US_ASCII)
+        )
     }
 
     @Suppress("DEPRECATION")
