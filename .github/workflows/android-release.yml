@@ -2,12 +2,12 @@ name: Publish Anwar Android Update
 
 on:
   workflow_dispatch:
-  inputs:
-    publish:
-      description: "Publish the verified Golden Android update"
-      required: true
-      type: boolean
-      default: false
+    inputs:
+      publish:
+        description: "Publish the verified Golden Android update"
+        required: true
+        type: boolean
+        default: false
   workflow_run:
     workflows:
       - Build Anwar Android Companion
