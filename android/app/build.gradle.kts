@@ -112,7 +112,6 @@ val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
             "-t", "x86",
             "-o", outputDirectory.absolutePath,
             "build",
-            "--manifest-path", nativeCoreRoot.resolve("Cargo.toml").absolutePath,
             "--release",
             "--locked"
         )
