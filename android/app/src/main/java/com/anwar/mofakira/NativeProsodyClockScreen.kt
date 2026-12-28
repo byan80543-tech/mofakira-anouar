@@ -542,6 +542,10 @@ internal class NativeProsodyDialView(
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("serif", Typeface.NORMAL)
     }
+    private val stationGuidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
     private val stationFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stationStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -717,7 +721,15 @@ internal class NativeProsodyDialView(
         val numberRadius = radius * 0.755f
         val bubbleRadius = radius * 0.083f
         stationSymbolPaint.textSize = (radius * 0.14f).coerceAtLeast(dp(10f))
-        stationLetterPaint.textSize = (radius * 0.105f).coerceAtLeast(dp(10f))
+        stationLetterPaint.textSize = (radius * 0.135f).coerceAtLeast(dp(12f))
+
+        // A fine guide ring gives the Arabic station letters their own clear track.
+        // It is a visual guide only: station centres, clock motion and hand geometry stay unchanged.
+        val letterTrackRadius = radius * 0.90f
+        stationGuidePaint.color = AnwarAndroidPalette.Outline
+        stationGuidePaint.alpha = 150
+        stationGuidePaint.strokeWidth = dp(0.8f)
+        canvas.drawCircle(cx, cy, letterTrackRadius, stationGuidePaint)
         displayedStations.forEachIndexed { stationIndex, station ->
             val angle = Math.toRadians(stationIndex * 30.0 - 90.0)
             val directionX = cos(angle).toFloat()
@@ -742,8 +754,8 @@ internal class NativeProsodyDialView(
             val symbolY = y - (stationSymbolPaint.fontMetrics.ascent + stationSymbolPaint.fontMetrics.descent) / 2f
             canvas.drawText(station.symbol, x, symbolY, stationSymbolPaint)
 
-            // Keep the matching vocalized Arabic letter just outside its station.
-            val letterRadius = numberRadius + bubbleRadius + radius * 0.115f
+            // Place the matching vocalized Arabic letter on the fine outer guide ring.
+            val letterRadius = letterTrackRadius
             val letterX = cx + directionX * letterRadius
             val letterY = cy + directionY * letterRadius
             stationLetterPaint.color = if (active) {
