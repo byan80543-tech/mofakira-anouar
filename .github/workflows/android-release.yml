@@ -2,6 +2,12 @@ name: Publish Anwar Android Update
 
 on:
   workflow_dispatch:
+  inputs:
+    publish:
+      description: "Publish the verified Golden Android update"
+      required: true
+      type: boolean
+      default: false
   workflow_run:
     workflows:
       - Build Anwar Android Companion
@@ -24,6 +30,7 @@ jobs:
       github.repository == 'byan80543-tech/mofakira-anouar' &&
       (
         (github.event_name == 'workflow_dispatch' &&
+         github.event.inputs.publish == 'true' &&
          github.ref == 'refs/heads/stable/native-golden') ||
         (github.event_name == 'workflow_run' &&
          github.event.workflow_run.conclusion == 'success' &&
@@ -77,9 +84,8 @@ jobs:
           LAST_RELEASE_SHA="$(git rev-list -n 1 "$LAST_TAG")"
 
           if ! git merge-base --is-ancestor "$LAST_RELEASE_SHA" "$CURRENT_SHA"; then
-            echo "build=true" >> "$GITHUB_OUTPUT"
-            echo "The current verified source is not a descendant of the last release; rebuild is required." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            echo "::error::The verified source commit is not descended from the latest published Android release. Refusing to publish from a stale or unrelated history."
+            exit 1
           fi
 
           if git diff --quiet "$LAST_RELEASE_SHA" "$CURRENT_SHA" -- \
@@ -100,9 +106,62 @@ jobs:
             echo "Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-  verify-android-signing:
+  validate-release-source:
     needs: detect-release-changes
     if: needs.detect-release-changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      version_code: ${{ steps.version.outputs.version_code }}
+      version_name: ${{ steps.version.outputs.version_name }}
+    steps:
+      - name: Check out the exact verified Golden source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Validate package identity and version before signing or building
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
+          VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/app/build.gradle.kts)"
+          if [[ ! "$VERSION_CODE" =~ ^[0-9]+$ || -z "$VERSION_NAME" ]]; then
+            echo "::error::Could not read a valid Android versionCode/versionName from the verified source."
+            exit 1
+          fi
+          grep -Fq 'applicationId = "com.anwar.mofakira"' android/app/build.gradle.kts || {
+            echo "::error::The Android application ID does not match the installed Golden application."
+            exit 1
+          }
+          TAG="android-v${VERSION_NAME}-b${VERSION_CODE}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Android release $TAG already exists; refusing to rebuild or overwrite it."
+            exit 1
+          fi
+          MAX_CODE="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '[.[] | select(.tagName | startswith("android-v")) | .tagName | capture("-b(?<code>[0-9]+)$").code | tonumber] | max // 0')"
+          if [[ ! "$MAX_CODE" =~ ^[0-9]+$ ]] || (( 10#$VERSION_CODE <= 10#$MAX_CODE )); then
+            echo "::error::Source versionCode $VERSION_CODE must be greater than the highest published Android versionCode $MAX_CODE."
+            exit 1
+          fi
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Verified Android release source"
+            echo "- Source version: $VERSION_NAME (versionCode $VERSION_CODE)"
+            echo "- Package identity: com.anwar.mofakira"
+            echo "- Existing release collision: none"
+            echo "- Highest published versionCode: $MAX_CODE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify-android-signing:
+    needs:
+      - detect-release-changes
+      - validate-release-source
+    if: needs.detect-release-changes.outputs.build == 'true' && needs.validate-release-source.result == 'success'
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.signing.outputs.ready }}
@@ -129,9 +188,11 @@ jobs:
   publish-android-release:
     needs:
       - detect-release-changes
+      - validate-release-source
       - verify-android-signing
     if: >-
       needs.detect-release-changes.outputs.build == 'true' &&
+      needs.validate-release-source.result == 'success' &&
       needs.verify-android-signing.outputs.ready == 'true'
     permissions:
       contents: write
@@ -219,7 +280,36 @@ jobs:
       - name: Build the signed production APK
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: gradle -p android :app:assembleRelease
+
+      - name: Verify APK signature and preserve the published signing identity
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/current-certificate.txt"
+          LAST_ANDROID_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // ""')"
+          if [[ -n "$LAST_ANDROID_TAG" ]]; then
+            mkdir -p "$RUNNER_TEMP/previous-release"
+            gh release download "$LAST_ANDROID_TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern "mofakira-anwar-release.apk" --dir "$RUNNER_TEMP/previous-release"
+            PREVIOUS_APK="$RUNNER_TEMP/previous-release/mofakira-anwar-release.apk"
+            test -s "$PREVIOUS_APK"
+            "$APKSIGNER" verify --verbose --print-certs "$PREVIOUS_APK" > "$RUNNER_TEMP/previous-certificate.txt"
+            CURRENT_CERT="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/current-certificate.txt" | head -n 1)"
+            PREVIOUS_CERT="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/previous-certificate.txt" | head -n 1)"
+            if [[ -z "$CURRENT_CERT" || -z "$PREVIOUS_CERT" || "$CURRENT_CERT" != "$PREVIOUS_CERT" ]]; then
+              echo "::error::The new APK signing certificate does not match the currently published Golden app. Publishing is blocked."
+              exit 1
+            fi
+            echo "PASS: current APK certificate matches the previously published Golden app."
+          fi
 
       - name: Prepare APK and verified update metadata
         id: package
@@ -288,6 +378,7 @@ jobs:
       - name: Publish the update release
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           gh release create "${{ steps.package.outputs.tag }}" \
             "$RUNNER_TEMP/anwar-release/mofakira-anwar-release.apk" \
@@ -296,4 +387,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "مفكرة أنوار ${{ steps.package.outputs.version_name }}" \
             --notes "تحديث رسمي لمفكرة أنوار. رقم البناء ${{ steps.package.outputs.version_code }}." \
+            --target "$SOURCE_COMMIT" \
             --latest

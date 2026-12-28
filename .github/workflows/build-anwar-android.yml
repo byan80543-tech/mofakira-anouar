@@ -16,6 +16,7 @@ on:
       - "scripts/test-*.mjs"
       - "scripts/test-android-*.mjs"
       - ".github/workflows/build-anwar-android.yml"
+      - ".github/workflows/android-release.yml"
   push:
     branches: [main, stable/native-golden]
     paths:
@@ -31,6 +32,7 @@ on:
       - "scripts/test-*.mjs"
       - "scripts/test-android-*.mjs"
       - ".github/workflows/build-anwar-android.yml"
+      - ".github/workflows/android-release.yml"
 permissions:
   contents: read
 
