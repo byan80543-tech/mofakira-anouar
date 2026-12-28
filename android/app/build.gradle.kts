@@ -56,6 +56,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            testProguardFiles += file("proguard-android-test-rules.pro")
         }
         create("hardened") {
             // Isolated R8 validation variant: never used for public updates.
