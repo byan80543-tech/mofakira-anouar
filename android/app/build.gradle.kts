@@ -119,8 +119,13 @@ val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
 }
 
 android.sourceSets.getByName("debug").jniLibs.srcDir(nativeCoreJniLibs)
-tasks.named("preDebugBuild").configure {
-    dependsOn(buildNativeCoreForDebug)
+// Android Gradle Plugin may register variant lifecycle tasks after this
+// script has begun configuring. Match lazily so the Debug task is wired
+// regardless of plugin registration order, without resolving a missing task.
+tasks.configureEach {
+    if (name == "preDebugBuild") {
+        dependsOn(buildNativeCoreForDebug)
+    }
 }
 
 // Android stages only the canonical prosody computation modules. The source
