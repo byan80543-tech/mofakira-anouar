@@ -132,6 +132,16 @@ if [[ "$ENTRY_CONTENTS_IDENTICAL" != true || "$ZIP_METADATA_IDENTICAL" != true |
   echo "Hardened APK payload, ZIP metadata, or signing identity is not reproducible." >&2
   echo "Entry-content diff: $ENTRY_DIFF" >&2
   echo "ZIP-metadata diff: $ZIP_META_DIFF" >&2
+  if [[ "$ENTRY_CONTENTS_IDENTICAL" != true ]]; then
+    echo "::group::First ZIP entry payload differences"
+    sed -n '1,80p' "$ENTRY_DIFF" || true
+    echo "::endgroup::"
+  fi
+  if [[ "$ZIP_METADATA_IDENTICAL" != true ]]; then
+    echo "::group::First ZIP metadata differences"
+    sed -n '1,80p' "$ZIP_META_DIFF" || true
+    echo "::endgroup::"
+  fi
   exit 1
 fi
 
