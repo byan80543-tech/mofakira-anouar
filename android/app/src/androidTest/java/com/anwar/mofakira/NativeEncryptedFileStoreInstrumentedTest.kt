@@ -26,6 +26,7 @@ class NativeEncryptedFileStoreInstrumentedTest {
 
             NativeEncryptedFileStore.writeText(context, name, second)
             assertEquals(second, NativeEncryptedFileStore.readText(context, name))
+            assertEquals(first, NativeEncryptedFileStore.readBackupText(context, name))
 
             val primary = File(
                 File(context.filesDir, "anwar-native-encrypted-documents"),
