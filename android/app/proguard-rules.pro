@@ -1,6 +1,5 @@
 # JNI methods are resolved by their exact class and method names at runtime.
-# Keep the bridge stable when Release minification is enabled in a later,
-# separately validated security-hardening milestone.
--keep class com.anwar.mofakira.NativeCoreBridge {
-    native <methods>;
-}
+# Keep the complete bridge and companion API available to minified instrumentation
+# tests and future production integration; native symbol names must remain exact.
+-keep class com.anwar.mofakira.NativeCoreBridge { *; }
+-keep class com.anwar.mofakira.NativeCoreBridge$Companion { *; }
