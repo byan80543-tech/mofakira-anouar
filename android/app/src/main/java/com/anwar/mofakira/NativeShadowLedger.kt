@@ -40,7 +40,12 @@ internal enum class NativeShadowSignal(
     EXTERNAL_DOCUMENT_REJECTED("external-document-rejected", "document", "warning"),
     PRAYER_SETTINGS_REJECTED("prayer-settings-rejected", "adhan", "critical"),
     PRAYER_SCHEDULE_REJECTED("prayer-schedule-rejected", "adhan", "warning"),
-    PRAYER_PLAYBACK_REJECTED("prayer-playback-rejected", "adhan", "critical")
+    PRAYER_PLAYBACK_REJECTED("prayer-playback-rejected", "adhan", "critical"),
+    APP_SIGNATURE_PIN_MISSING("app-signature-pin-missing", "runtime-integrity", "critical"),
+    APP_SIGNATURE_UNAVAILABLE("app-signature-unavailable", "runtime-integrity", "critical"),
+    APP_SIGNATURE_MISMATCH("app-signature-mismatch", "runtime-integrity", "critical"),
+    RELEASE_DEBUGGABLE("release-debuggable", "runtime-integrity", "critical"),
+    RELEASE_DEBUGGER_ATTACHED("release-debugger-attached", "runtime-integrity", "warning")
 }
 
 internal enum class NativeShadowLedgerStatus {
