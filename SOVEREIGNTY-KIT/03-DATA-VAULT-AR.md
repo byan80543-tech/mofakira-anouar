@@ -15,7 +15,8 @@
 
 **المصدر:** `AndroidNativeNotebookRepository.kt` و`NativeNotebookCodec.kt` و`NativeNotebookDomain.kt`.
 
-- ملف SharedPreferences: يستخدم `AnwarUiPreferences.PREFERENCES_NAME` (يجب إكمال جرد تعريف هذا الثابت في مراجعة لاحقة).
+- ملف SharedPreferences: `anwar_native_notebook_v1` (الثابت `AnwarUiPreferences.PREFERENCES_NAME` في `AnwarAndroidPalette.kt`).
+- مفتاح واجهة موثق في هذا الملف: `night_mode`. يجب تحديث سجل الحقول إذا أضيفت تفضيلات واجهة جديدة.
 - السجل الرئيسي: `notes_primary_v1`.
 - النسخة الاحتياطية: `notes_backup_v1`.
 - مفاتيح ترحيل مؤقتة: `notes_key_migration_old_primary_v2` و`notes_key_migration_old_backup_v2`.
@@ -179,8 +180,7 @@
 
 ## 13. فجوات الجرد
 
-- [ ] تحديد القيمة الفعلية لثابت `AnwarUiPreferences.PREFERENCES_NAME` ومخطط تفضيلات الواجهة.
-- [ ] إكمال schema الداخلي لغلاف السبحة المشفر من encode/decode.
+- [ ] جرد كل مفاتيح تفضيلات الواجهة داخل `anwar_native_notebook_v1` وتوثيق معناها.
 - [ ] جرد جميع الملفات الخاصة في `filesDir` وcache والكتب المستوردة.
 - [ ] توثيق كل migration تاريخي وإصدار المصدر والهدف.
 - [ ] تنفيذ اختبار استعادة كامل من نسخة خارجية على جهاز مستقل.
