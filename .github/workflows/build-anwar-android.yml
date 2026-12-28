@@ -81,7 +81,7 @@ jobs:
             printf 'generated_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > "$REPORT_DIR/metadata.txt"
       - name: Generate CycloneDX SBOM for Android Release dependencies
-        run: gradle -p android :app:cyclonedxDirectBom --init-script SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle --console=plain
+        run: gradle -p android :app:cyclonedxDirectBom --init-script "$GITHUB_WORKSPACE/SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle" --console=plain
       - name: Validate CycloneDX Release SBOM structure
         shell: bash
         run: |
