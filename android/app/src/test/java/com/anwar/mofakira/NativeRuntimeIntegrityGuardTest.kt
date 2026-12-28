@@ -35,7 +35,13 @@ class NativeRuntimeIntegrityGuardTest {
         assertTrue(
             NativeRuntimeIntegrityGuard.matchesFingerprint(
                 expected,
-                setOf("a".repeat(64), expected.uppercase())
+                setOf(expected.uppercase())
+            )
+        )
+        assertFalse(
+            NativeRuntimeIntegrityGuard.matchesFingerprint(
+                expected,
+                setOf(expected, "a".repeat(64))
             )
         )
         assertFalse(
