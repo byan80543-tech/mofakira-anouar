@@ -39,6 +39,10 @@ android {
         getByName("release") {
             // All public updates must retain this one private signing key forever.
             signingConfig = signingConfigs.getByName("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     compileOptions {
@@ -78,6 +82,51 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
 }
 
+
+// The Rust JNI core is packaged into Debug only during this integration
+// milestone. Release builds remain unchanged until native device validation,
+// compatibility review, and the security migration plan are complete.
+val nativeCoreRoot = rootProject.projectDir.resolve("native-core")
+val nativeCoreJniLibs = layout.buildDirectory.dir("generated/native-core-jniLibs")
+val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
+    group = "build"
+    description = "Build the isolated Rust JNI core for all supported Android ABIs."
+    inputs.file(nativeCoreRoot.resolve("Cargo.toml"))
+    inputs.file(nativeCoreRoot.resolve("Cargo.lock"))
+    inputs.file(nativeCoreRoot.resolve("rust-toolchain.toml"))
+    inputs.dir(nativeCoreRoot.resolve("src"))
+    outputs.dir(nativeCoreJniLibs)
+    workingDir(nativeCoreRoot)
+    environment(
+        "CARGO_TARGET_DIR",
+        layout.buildDirectory.dir("native-core-target").get().asFile.absolutePath
+    )
+    doFirst {
+        val outputDirectory = nativeCoreJniLibs.get().asFile
+        outputDirectory.mkdirs()
+        commandLine(
+            "cargo", "ndk",
+            "-t", "arm64-v8a",
+            "-t", "armeabi-v7a",
+            "-t", "x86_64",
+            "-t", "x86",
+            "-o", outputDirectory.absolutePath,
+            "build",
+            "--release",
+            "--locked"
+        )
+    }
+}
+
+android.sourceSets.getByName("debug").jniLibs.srcDir(nativeCoreJniLibs)
+// Android Gradle Plugin may register variant lifecycle tasks after this
+// script has begun configuring. Match lazily so the Debug task is wired
+// regardless of plugin registration order, without resolving a missing task.
+tasks.configureEach {
+    if (name == "preDebugBuild") {
+        dependsOn(buildNativeCoreForDebug)
+    }
+}
 
 // Android stages only the canonical prosody computation modules. The source
 // modules stay under build/ and are bundled into one headless engine asset;
