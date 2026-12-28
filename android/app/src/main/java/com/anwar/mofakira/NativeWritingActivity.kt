@@ -1972,6 +1972,18 @@ class NativeWritingActivity : ComponentActivity() {
             visibility = View.GONE
         }
         header.addView(backToCategories)
+        val closeCenter = TextView(this).apply {
+            text = "إغلاق  ×"
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = ripple(AnwarAndroidPalette.PrimaryContainer, 9)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "إغلاق مركز الأدوات والعودة إلى صفحة الكتابة"
+        }
+        header.addView(closeCenter)
         shell.addView(header)
 
         val count = TextView(this).apply {
@@ -2137,10 +2149,27 @@ class NativeWritingActivity : ComponentActivity() {
             .create()
         render()
         dialog?.show()
-        dialog?.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.96f).toInt(),
-            (resources.displayMetrics.heightPixels * 0.82f).toInt()
-        )
+        dialog?.window?.apply {
+            setLayout(
+                (resources.displayMetrics.widthPixels * 0.96f).toInt(),
+                (resources.displayMetrics.heightPixels * 0.82f).toInt()
+            )
+            // The tool-center dialog owns a separate window. Resize that window
+            // for Android's IME and explicitly open the system keyboard for search.
+            setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            )
+        }
+        dialog?.setCancelable(true)
+        dialog?.setOnDismissListener { inAppKeyboard.dismiss() }
+        closeCenter.setOnClickListener { dialog?.dismiss() }
+        search.requestFocus()
+        search.post {
+            if (dialog?.isShowing == true && !isFinishing && !isDestroyed) {
+                inAppKeyboard.showFor(search)
+            }
+        }
     }
 
     private fun runNativeTool(tool: NativeWritingTool) {
