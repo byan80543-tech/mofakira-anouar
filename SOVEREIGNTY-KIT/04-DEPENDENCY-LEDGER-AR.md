@@ -2,7 +2,7 @@
 
 ## 1. قواعد هذا السجل
 
-الإصدارات أدناه مأخوذة من ملفات البناء عند الالتزام المرجعي `2b603000a5a5a74b8a7e4ffe12c26edabd14c5c0`. ترخيص المشروع upstream لا يُعد متحققًا نهائيًا إلا بعد حفظ ملف LICENSE/NOTICE المطابق للإصدار المستخدم. لا تستبدل مكتبة لمجرد وجود بديل؛ يجب اختبار توافقها وأثرها على بيانات التطبيق وسلوكه.
+الإصدارات أدناه أعيدت مطابقتها مع `android/app/build.gradle.kts` و`android/build.gradle.kts` في خط الأساس `4099964bfdd8171a83c9e3974a9b668101eb07ac`. ملف التطبيق هو مصدر الإصدارات المباشرة، وملف `android/build.gradle.kts` مصدر إصدارات إضافات Gradle؛ لا يوجد Version Catalog في مجلد `android/` الحالي. ترخيص المشروع upstream لا يُعد متحققًا نهائيًا إلا بعد حفظ ملف LICENSE/NOTICE المطابق للإصدار المستخدم. لا تستبدل مكتبة لمجرد وجود بديل؛ يجب اختبار توافقها وأثرها على بيانات التطبيق وسلوكه.
 
 ## 2. أدوات البناء
 
@@ -55,6 +55,8 @@
 
 - Gradle plugin repositories: Google، Maven Central، Gradle Plugin Portal.
 - GitHub Actions في سير Android: checkout، setup-node، setup-java، setup-android، setup-gradle؛ المراجع مثبتة على commit SHA داخل workflow.
+- بيئة البناء الموثقة: Gradle 8.13، JDK 17، Node.js 22، Android SDK Platform 36.
+- أوامر استخراج الشجرة المحلولة لإصدار الإنتاج: `gradle -p android :app:dependencies --configuration releaseCompileClasspath --console=plain` و`gradle -p android :app:dependencies --configuration releaseRuntimeClasspath --console=plain`.
 - أدوات Node في `scripts/` لتجميع محرك العروض وتوليد كتالوج العروض والأذكار وتشغيل اختبارات القبول.
 
 ## 6. بدائل يمكن تقييمها عند الضرورة
@@ -72,8 +74,8 @@
 - [x] استخراج الاعتماديات المباشرة من `android/app/build.gradle.kts`.
 - [x] استخراج إضافات البناء من `android/build.gradle.kts`.
 - [x] توثيق مستودعات Gradle وإصدارات CI.
-- [ ] استخراج شجرة الاعتماديات العابرة للإصدار Release.
-- [ ] توليد SBOM بصيغة SPDX أو CycloneDX لكل إصدار.
+- [ ] استخراج شجرة الاعتماديات العابرة للإصدار Release والتحقق من تقرير Gradle المحلول. أضيف توليد تقرير compile/runtime إلى CI في فرع PR #825؛ لا يعد مكتملاً قبل نجاح تشغيله وحفظ الـartifact.
+- [ ] توليد SBOM بصيغة SPDX أو CycloneDX لكل إصدار؛ تقرير `gradle dependencies` وحده ليس SBOM.
 - [ ] حفظ ملفات LICENSE وNOTICE المطابقة لكل اعتماد مباشر وعابر.
 - [ ] تسجيل رابط المصدر الأصلي وآخر إصدار معروف وحالة الصيانة.
 - [ ] فحص الثغرات وتسجيل تاريخ الفحص ونتيجته.

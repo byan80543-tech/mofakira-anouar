@@ -68,6 +68,18 @@ jobs:
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           gradle-version: "8.13"
+      - name: Resolve Android Release compile/runtime dependency graphs
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT_DIR="android/app/build/reports/sovereignty-dependencies"
+          mkdir -p "$REPORT_DIR"
+          gradle -p android :app:dependencies --configuration releaseCompileClasspath --console=plain > "$REPORT_DIR/release-compile-classpath.txt"
+          gradle -p android :app:dependencies --configuration releaseRuntimeClasspath --console=plain > "$REPORT_DIR/release-runtime-classpath.txt"
+          {
+            printf 'source_commit=%s\n' "$(git rev-parse HEAD)"
+            printf 'generated_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > "$REPORT_DIR/metadata.txt"
       - name: Verify all native Android windows, exported gateways and isolated adhan security
         run: node scripts/test-android-full-surface-security.mjs
       - name: Verify official native support, ownership identity, and contact destinations
@@ -226,3 +238,11 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Upload resolved Android Release dependency graphs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-android-release-dependency-graph
+          path: android/app/build/reports/sovereignty-dependencies/
+          if-no-files-found: warn
+          retention-days: 90
