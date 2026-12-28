@@ -16,7 +16,7 @@ const testProguard = read("../android/app/proguard-android-test-rules.pro");
 assert.match(testProguard, /-keep class kotlin\.\*\* \{ \*; \}/);
 assert.match(testProguard, /-keep class androidx\.test\.\*\* \{ \*; \}/);
 assert.match(testProguard, /NativeCoreBridgeInstrumentedTest/);
-assert.match(buildWorkflow, /android\\.testInstrumentationRunnerArguments\\.class=com\\.anwar\\.mofakira\\.NativeCoreBridgeInstrumentedTest/);
+assert.match(buildWorkflow, /android\.testInstrumentationRunnerArguments\.class=com\.anwar\.mofakira\.NativeCoreBridgeInstrumentedTest/);
 const debugProsodyHost = read("../android/app/src/debug/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
 const hardenedProsodyHost = read("../android/app/src/hardened/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
 const hardenedManifest = read("../android/app/src/hardened/AndroidManifest.xml");
