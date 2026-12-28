@@ -164,7 +164,7 @@ def inspect(path):
         raise SystemExit(f"Missing ZIP EOCD in {path}")
     central_dir = struct.unpack_from("<I", data, eocd + 16)[0]
     if central_dir < 24 or data[central_dir - 16:central_dir] != MAGIC:
-        return hashlib.sha256(data).hexdigest(), "none"
+        raise SystemExit(f"Missing APK Signing Block in {path}; v2/v3 signing evidence is required")
     size = struct.unpack_from("<Q", data, central_dir - 24)[0]
     start = central_dir - size - 8
     if start < 0 or struct.unpack_from("<Q", data, start)[0] != size:
