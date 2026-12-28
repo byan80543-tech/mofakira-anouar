@@ -134,6 +134,28 @@ assert.match(activity, /renderAnalysisResult/);
 assert.match(activity, /showWorkTypeMenu/);
 assert.match(activity, /NativeWritingClassifier\.resolve/);
 assert.match(activity, /private fun showToolCenter/);
+assert.ok(
+  activity.includes("SOFT_INPUT_STATE_ALWAYS_VISIBLE") &&
+    activity.includes("SOFT_INPUT_ADJUST_RESIZE"),
+  "the tool-center dialog resizes for the system IME and requests visible keyboard state"
+);
+assert.ok(
+  activity.includes("search.requestFocus()") &&
+    activity.includes("inAppKeyboard.showFor(search)"),
+  "opening the tool center explicitly focuses its search field and shows Android's keyboard"
+);
+assert.ok(
+  activity.includes('contentDescription = "إغلاق مركز الأدوات والعودة إلى صفحة الكتابة"'),
+  "the tool center exposes a persistent, explicit exit action"
+);
+assert.ok(
+  activity.includes("closeCenter.setOnClickListener { dialog?.dismiss() }"),
+  "the explicit exit action dismisses the tool center"
+);
+assert.ok(
+  activity.includes("dialog?.setOnDismissListener { inAppKeyboard.dismiss() }"),
+  "closing the tool center releases its IME focus cleanly"
+);
 assert.match(activity, /EXTRA_NOTEBOOK_HANDOFF/);
 assert.match(activity, /EXTRA_NOTEBOOK_RESULT_HTML/);
 assert.match(activity, /private fun finishNotebookHandoff\(requireDeviceReauth: Boolean = false\)/);
