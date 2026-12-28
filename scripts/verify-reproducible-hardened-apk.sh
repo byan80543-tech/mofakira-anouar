@@ -12,10 +12,14 @@ REPORT="$ROOT/android/app/build/reports/reproducibility/hardened-apk.txt"
 ENTRY_DIFF="$ROOT/android/app/build/reports/reproducibility/hardened-apk-entry-diff.txt"
 ZIP_META_DIFF="$ROOT/android/app/build/reports/reproducibility/hardened-apk-zip-metadata-diff.txt"
 
-if ! grep -Fq -- '-keep class androidx.tracing.** { *; }' "$ROOT/android/app/proguard-rules.pro"; then
-  echo "R8 must preserve AndroidX tracing names used by the instrumentation runner." >&2
-  exit 1
-fi
+for required_rule in \
+  '-keep class androidx.tracing.** { *; }' \
+  '-keep class kotlin.LazyKt { *; }'; do
+  if ! grep -Fq -- "$required_rule" "$ROOT/android/app/proguard-rules.pro"; then
+    echo "R8 instrumentation runtime keep rule is missing: $required_rule" >&2
+    exit 1
+  fi
+done
 
 rm -rf "$TEMP_ROOT"
 mkdir -p "$TEMP_ROOT" "$(dirname "$REPORT")"
