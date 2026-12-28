@@ -46,7 +46,10 @@ test("ساعة Android مبنية كأداة Views أصلية ذات قرص تف
   assert.match(screen, /canvas\.rotate\(rotationDegrees, cx, cy\)/u);
   assert.match(screen, /canvas\.drawText\(station\.symbol, x, symbolY, stationSymbolPaint\)/u);
   assert.match(screen, /canvas\.drawText\(station\.letter, letterX, letterBaseline, stationLetterPaint\)/u);
-  assert.match(screen, /val letterRadius = numberRadius \+ bubbleRadius \+ radius \* 0\.115f/u);
+  assert.match(screen, /val letterTrackRadius = radius \* 0\.90f/u);
+  assert.match(screen, /canvas\.drawCircle\(cx, cy, letterTrackRadius, stationGuidePaint\)/u);
+  assert.match(screen, /stationLetterPaint\.textSize = \(radius \* 0\.135f\)\.coerceAtLeast\(dp\(12f\)\)/u);
+  assert.match(screen, /val letterRadius = letterTrackRadius/u);
   assert.doesNotMatch(screen, /arabicNumber\(stationIndex \+ 1\)/u);
   assert.match(screen, /stations pairs its prosody symbol with the Arabic letter/u);
   assert.match(screen, /renderFootTokens\(state\.foot, state\.tick\.letterIndex\)/u);
