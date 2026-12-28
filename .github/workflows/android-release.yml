@@ -307,7 +307,7 @@ jobs:
             echo "::error::Release signing-pin evidence is incomplete."
             exit 1
           fi
-          EMBEDDED_CERT="$(sed -n 's/.*EXPECTED_SIGNING_CERT_SHA256 = "\\([0-9a-fA-F]*\\)".*/\\1/p' "$BUILD_CONFIG_FILE" | head -n 1 | tr '[:upper:]' '[:lower:]')"
+          EMBEDDED_CERT="$(sed -n 's/.*EXPECTED_SIGNING_CERT_SHA256 = "\([0-9a-fA-F]*\)".*/\1/p' "$BUILD_CONFIG_FILE" | head -n 1 | tr '[:upper:]' '[:lower:]')"
           if [[ "$CURRENT_CERT" != "$ANWAR_RELEASE_CERT_SHA256" || "$EMBEDDED_CERT" != "$ANWAR_RELEASE_CERT_SHA256" ]]; then
             echo "::error::The APK signer, persistent keystore certificate, and embedded runtime pin do not match."
             exit 1
