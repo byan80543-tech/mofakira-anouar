@@ -12,7 +12,8 @@ class NativePieceTableTest {
         val table = NativePieceTable(source)
         table.insert(0, "عنوان\n")
         table.insert(table.length, "\nتم")
-        table.replace(7, 12, "مفكرة")
+        val phraseStart = table.materialize().indexOf("بِسْمِ")
+        table.replace(phraseStart, phraseStart + "بِسْمِ".length, "مفكرة")
 
         val expected = "عنوان\nمفكرة اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nتم"
         assertEquals(expected, table.materialize())
