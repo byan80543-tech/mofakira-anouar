@@ -1988,9 +1988,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             minLines = 4
-            maxLines = 100
+            // The editor grows with the document inside its parent ScrollView.
+            // No line-count or length filter is installed on the writing body.
             setHorizontallyScrolling(false)
-            filters = arrayOf(InputFilter.LengthFilter(MAX_CONTENT_LENGTH))
             setLineSpacing(dp(3).toFloat(), 1.35f)
             setPadding(0, dp(5), 0, dp(32))
             background = if (selectedPaper == "plain") null else paperBackground(selectedPaper, 12)
@@ -2220,11 +2220,6 @@ class NativeNotebookActivity : FragmentActivity() {
                 onCompleted(false)
                 return
             }
-            if (body.length > MAX_CONTENT_LENGTH) {
-                bodyInput.error = "تجاوز المحتوى الحد المسموح"
-                onCompleted(false)
-                return
-            }
             val tags = try {
                 NativeKnowledgeSearch.parseTags(tagsInput.text?.toString().orEmpty())
             } catch (error: IllegalArgumentException) {
@@ -2234,11 +2229,6 @@ class NativeNotebookActivity : FragmentActivity() {
                 return
             }
             val richHtml = richHtmlFromEditor(bodyInput.text)
-            if (richHtml.length > MAX_RICH_HTML_LENGTH) {
-                Toast.makeText(this, "حجم تنسيق العمل كبير جدًا؛ اختصر التنسيق أو قسّم العمل.", Toast.LENGTH_LONG).show()
-                onCompleted(false)
-                return
-            }
 
             val previous = notes.toList()
             val changed = existing != null && (

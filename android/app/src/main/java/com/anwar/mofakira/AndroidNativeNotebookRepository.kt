@@ -52,6 +52,63 @@ internal class AndroidNativeNotebookRepository(
 
     override fun load(): NativeNotebookLoadResult {
         recoverInterruptedKeyMigration()
+
+        if (NativeEncryptedFileStore.hasFiles(appContext, NOTEBOOK_FILE)) {
+            val fileState = try {
+                NativeEncryptedFileStore.read(appContext, NOTEBOOK_FILE, getAuthBoundKeystoreKey())
+                    ?: throw IllegalStateException("ملف سجل المفكرة غير موجود.")
+            } catch (error: Exception) {
+                NativeShadowLedger.record(appContext, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+                throw error
+            }
+            try {
+                val parsed = try {
+                    codec.decodeNotes(fileState.plaintext)
+                } catch (primaryError: Exception) {
+                    NativeShadowLedger.record(appContext, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+                    if (!fileState.recoveredFromBackup) {
+                        val backupState = runCatching {
+                            NativeEncryptedFileStore.readBackup(
+                                appContext, NOTEBOOK_FILE, getAuthBoundKeystoreKey()
+                            )
+                        }.getOrNull()
+                        if (backupState != null) {
+                            try {
+                                val backupNotes = codec.decodeNotes(backupState.plaintext)
+                                return NativeNotebookLoadResult(
+                                    notes = backupNotes,
+                                    writable = false,
+                                    message = "تعذّر التحقق من محتوى الملف الرئيسي، فعرضنا النسخة المشفرة السابقة للقراءة فقط. لم نكتب فوق أي سجل."
+                                )
+                            } finally {
+                                backupState.plaintext.fill(0)
+                            }
+                        }
+                    }
+                    throw IllegalStateException("تعذّر التحقق من محتوى سجل المفكرة المشفر.", primaryError)
+                }
+                if (fileState.recoveredFromBackup) {
+                    return NativeNotebookLoadResult(
+                        notes = parsed,
+                        writable = false,
+                        message = "استعدنا نسخة المفكرة المشفرة السابقة بعد تعذر التحقق من الملف الرئيسي. عُرضت للقراءة فقط حمايةً للأعمال."
+                    )
+                }
+                markFileStoreActive()
+                return NativeNotebookLoadResult(parsed, writable = true)
+            } finally {
+                fileState.plaintext.fill(0)
+            }
+        }
+
+        // Once file-backed storage has been activated, a missing document must
+        // never cause an older SharedPreferences snapshot to replace newer work.
+        if (preferences.getString(FILE_STORAGE_MARKER_KEY, null) == FILE_STORAGE_MARKER_VALUE) {
+            throw IllegalStateException(
+                "ملف المفكرة المشفر غير موجود رغم تسجيل التخزين الموسع. أوقفنا الفتح كي لا نعرض نسخة قديمة أو نكتب فوق أعمال أحدث."
+            )
+        }
+
         val primary = preferences.getString(PRIMARY_KEY, null)
         if (primary != null) {
             try {
@@ -60,6 +117,18 @@ internal class AndroidNativeNotebookRepository(
                     val parsed = codec.decodeNotes(plain)
                     if (!isAuthBoundStateEnvelope(primary)) {
                         migrateLegacyNotebookRecords(primary, plain)
+                    }
+                    NativeEncryptedFileStore.write(appContext, NOTEBOOK_FILE, plain, getAuthBoundKeystoreKey())
+                    markFileStoreActive()
+                    val verified = NativeEncryptedFileStore.read(
+                        appContext, NOTEBOOK_FILE, getAuthBoundKeystoreKey()
+                    ) ?: throw IllegalStateException("لم نعثر على ملف المفكرة بعد ترحيل التخزين.")
+                    try {
+                        check(!verified.recoveredFromBackup && verified.plaintext.contentEquals(plain)) {
+                            "لم تتطابق مراجعة ترحيل سجل المفكرة إلى الملف المشفر."
+                        }
+                    } finally {
+                        verified.plaintext.fill(0)
                     }
                     return NativeNotebookLoadResult(parsed, writable = true)
                 } finally {
@@ -113,48 +182,33 @@ internal class AndroidNativeNotebookRepository(
                 message = "الحفظ متوقف حمايةً للسجل المشفر. لم نغيّر البيانات السابقة."
             )
         }
-        var oldPrimary: String? = null
-        var primaryMayHaveChanged = false
         var plain: ByteArray? = null
-        val decryptedBuffers = mutableListOf<ByteArray>()
+        var verifiedPlain: ByteArray? = null
         return try {
+            val current = load()
+            if (!current.writable) {
+                return NativeNotebookSaveResult(
+                    saved = false,
+                    message = current.message ?: "الحفظ متوقف لأن المتاح نسخة استرداد للقراءة فقط."
+                )
+            }
+
             val plainBytes = codec.encodeNotes(notes)
             plain = plainBytes
-            require(plainBytes.size <= NativeNotebookLimits.MAX_PLAINTEXT_BYTES) {
-                "بلغ دفتر الكتابة حد التخزين الآمن. احتفظ بنسخة من أعمالك قبل إضافة المزيد."
+            NativeEncryptedFileStore.write(
+                appContext, NOTEBOOK_FILE, plainBytes, getAuthBoundKeystoreKey()
+            )
+            markFileStoreActive()
+            val saved = NativeEncryptedFileStore.read(
+                appContext, NOTEBOOK_FILE, getAuthBoundKeystoreKey()
+            ) ?: throw IllegalStateException("لم نعثر على سجل المفكرة بعد الحفظ.")
+            verifiedPlain = saved.plaintext
+            check(!saved.recoveredFromBackup && verifiedPlain!!.contentEquals(plainBytes)) {
+                "لم تتطابق مراجعة السجل المشفر مع النص الأصلي."
             }
-
-            oldPrimary = preferences.getString(PRIMARY_KEY, null)
-            if (oldPrimary != null) {
-                val oldPlain = decryptState(oldPrimary).also { decryptedBuffers.add(it) }
-                codec.decodeNotes(oldPlain)
-                if (!preferences.edit().putString(BACKUP_KEY, oldPrimary).commit()) {
-                    throw IllegalStateException("تعذّر تثبيت النسخة الاحتياطية المشفرة.")
-                }
-                val backupReadBack = preferences.getString(BACKUP_KEY, null)
-                    ?: throw IllegalStateException("لم نعثر على النسخة الاحتياطية بعد حفظها.")
-                val verifiedBackup = decryptState(backupReadBack).also { decryptedBuffers.add(it) }
-                if (!verifiedBackup.contentEquals(oldPlain)) {
-                    throw IllegalStateException("لم تتطابق مراجعة النسخة الاحتياطية.")
-                }
-            }
-
-            val encrypted = encryptState(plainBytes)
-            primaryMayHaveChanged = true
-            if (!preferences.edit().putString(PRIMARY_KEY, encrypted).commit()) {
-                throw IllegalStateException("تعذّر تثبيت سجل الكتابة المشفر.")
-            }
-            val saved = preferences.getString(PRIMARY_KEY, null)
-                ?: throw IllegalStateException("لم نعثر على سجل الكتابة بعد الحفظ.")
-            val verified = decryptState(saved).also { decryptedBuffers.add(it) }
-            if (!verified.contentEquals(plainBytes)) {
-                throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع النص الأصلي.")
-            }
+            codec.decodeNotes(verifiedPlain!!)
             NativeNotebookSaveResult(saved = true, message = "")
         } catch (error: Exception) {
-            if (primaryMayHaveChanged && oldPrimary != null) {
-                runCatching { preferences.edit().putString(PRIMARY_KEY, oldPrimary).commit() }
-            }
             val authExpired = isUserAuthenticationExpired(error)
             val message = if (authExpired) {
                 "انتهت مهلة التحقق المؤقتة لمفتاح الخزنة. أعد التحقق ببصمة الجهاز أو PIN/النمط، ثم أعد الحفظ. بقيت النسخة السابقة كما هي."
@@ -171,7 +225,7 @@ internal class AndroidNativeNotebookRepository(
             )
         } finally {
             plain?.fill(0)
-            decryptedBuffers.forEach { it.fill(0) }
+            verifiedPlain?.fill(0)
         }
     }
 
@@ -180,7 +234,8 @@ internal class AndroidNativeNotebookRepository(
             PRIMARY_KEY,
             BACKUP_KEY,
             MIGRATION_OLD_PRIMARY_KEY,
-            MIGRATION_OLD_BACKUP_KEY
+            MIGRATION_OLD_BACKUP_KEY,
+            FILE_STORAGE_MARKER_KEY
         )
         val previous = keys.associateWith { preferences.getString(it, null) }
         val editor = preferences.edit()
@@ -195,6 +250,9 @@ internal class AndroidNativeNotebookRepository(
             rollback.commit()
             throw IllegalStateException("لم يكتمل تنظيف سجل المفكرة المشفر؛ لم نحذف مفاتيحه.")
         }
+        if (NativeEncryptedFileStore.hasFiles(appContext, NOTEBOOK_FILE)) {
+            NativeEncryptedFileStore.remove(appContext, NOTEBOOK_FILE)
+        }
     }
 
     override fun deleteNotebookKeystoreKeys(): Boolean = runCatching {
@@ -204,6 +262,15 @@ internal class AndroidNativeNotebookRepository(
         }
         listOf(KEY_ALIAS, LEGACY_KEY_ALIAS).none { keyStore.containsAlias(it) }
     }.getOrDefault(false)
+
+
+    private fun markFileStoreActive() {
+        if (preferences.getString(FILE_STORAGE_MARKER_KEY, null) != FILE_STORAGE_MARKER_VALUE &&
+            !preferences.edit().putString(FILE_STORAGE_MARKER_KEY, FILE_STORAGE_MARKER_VALUE).commit()
+        ) {
+            throw IllegalStateException("تعذّر تثبيت علامة التخزين الموسع؛ بقيت النسخة السابقة محفوظة.")
+        }
+    }
 
     private fun parseNotes(plain: ByteArray): List<NativeNotebookNote> =
         codec.decodeNotes(plain)
@@ -230,7 +297,14 @@ internal class AndroidNativeNotebookRepository(
 
         val primary = preferences.getString(PRIMARY_KEY, null)
         val backup = preferences.getString(BACKUP_KEY, null)
-        val hasStoredRecords = primary != null || backup != null
+        val hasFileBackedRecords = NativeEncryptedFileStore.hasFiles(appContext, NOTEBOOK_FILE) ||
+            preferences.getString(FILE_STORAGE_MARKER_KEY, null) == FILE_STORAGE_MARKER_VALUE
+        val hasStoredRecords = primary != null || backup != null || hasFileBackedRecords
+        if (hasFileBackedRecords) {
+            throw IllegalStateException(
+                "ملفات المفكرة المشفرة موجودة لكن مفتاح Android Keystore الأصلي غير متاح. لم ننشئ مفتاحاً بديلاً ولم نكتب فوق الملفات."
+            )
+        }
         val hasV2Records = isAuthBoundStateEnvelope(primary) || isAuthBoundStateEnvelope(backup)
         if (hasV2Records) {
             throw IllegalStateException(
@@ -552,6 +626,9 @@ internal class AndroidNativeNotebookRepository(
     companion object {
         private const val PRIMARY_KEY = "notes_primary_v1"
         private const val BACKUP_KEY = "notes_backup_v1"
+        private const val NOTEBOOK_FILE = "native-notebook-main-v1"
+        private const val FILE_STORAGE_MARKER_KEY = "notes_file_store_backend_v1"
+        private const val FILE_STORAGE_MARKER_VALUE = "active"
         private const val KEY_ALIAS = "anwar_mofakira_notebook_aes_gcm_v2"
         private const val LEGACY_KEY_ALIAS = "anwar_mofakira_notebook_aes_gcm_v1"
         private const val MIGRATION_OLD_PRIMARY_KEY = "notes_key_migration_old_primary_v2"

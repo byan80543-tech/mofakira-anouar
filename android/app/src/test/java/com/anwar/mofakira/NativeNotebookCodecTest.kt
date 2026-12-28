@@ -220,6 +220,23 @@ class NativeNotebookCodecTest {
     }
 
 
+
+    @Test
+    fun localCodecRoundTripsBodyLargerThanFormerEditorCeiling() {
+        val longBody = "ن".repeat(500_000)
+        val note = sampleNotes().first().copy(
+            text = longBody,
+            richHtml = "<div>$longBody</div>",
+            history = emptyList()
+        )
+
+        val encoded = codec().encodeNotes(listOf(note))
+        val decoded = codec().decodeNotes(encoded).single()
+
+        assertEquals(longBody, decoded.text)
+        assertEquals("<div>$longBody</div>", decoded.richHtml)
+    }
+
     private fun assertNotesExactly(
         expected: List<NativeNotebookNote>,
         actual: List<NativeNotebookNote>

@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
-  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, notebook
+  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, fileStore, notebookRepository, notebook
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -24,6 +24,8 @@ const [
   read(".github/workflows/build-anwar-android.yml"),
   read("docs/ANDROID-NATIVE-EDITOR-PARITY-MAP.md"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeEncryptedFileStore.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
 ]);
 
@@ -174,10 +176,23 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 // Encrypted draft stores work type, format spans and page settings and verifies
 // the exact content after authenticated read-back.
 assert.match(store, /native-writing-draft-v1/);
-assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/);
-assert.match(store, /AnwarEncryptedStore\.write\(context, NAMESPACE, encoded\)/);
+assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/,
+  "legacy drafts are read for one-time verified migration");
+assert.match(store, /NativeEncryptedFileStore\.writeText\(context, NAMESPACE, encoded\)/,
+  "new drafts are stored in the app-private encrypted document file");
+assert.match(store, /private fun readStoredSnapshot\(context: Context\)/);
+assert.match(fileStore, /CipherOutputStream/);
+assert.match(fileStore, /CipherInputStream/);
+assert.match(fileStore, /Os\.rename/);
+assert.match(fileStore, /recoveredFromBackup/);
+assert.match(fileStore, /private fun getOrCreateKey\(context: Context\)/);
+assert.match(fileStore, /encryptedFilesRemain/);
+assert.match(fileStore, /لم ننشئ مفتاحاً بديلاً/);
+assert.doesNotMatch(fileStore, /MAX_PLAINTEXT_BYTES|MAX_TEXT_CHARS|2 \* 1024 \* 1024/);
 assert.match(store, /val verified = load\(context\)/);
-assert.match(store, /MAX_TEXT_CHARS = 50_000/);
+assert.match(store, /MAX_TEXT_CHARS = Int\.MAX_VALUE/);
+assert.doesNotMatch(store, /text\.length <= MAX_TEXT_CHARS/,
+  "draft text has no app-defined character-count ceiling");
 assert.match(store, /data class NativeWritingTable/);
 assert.match(store, /readTables\(document\.optJSONArray\("tables"\)\)/);
 assert.match(store, /verified\.tables == draft\.tables/);
@@ -221,6 +236,10 @@ assert.match(notebook, /updateEditorDock\(imeVisibleFromInsets \|\| obscuredHeig
 assert.match(notebook, /dock\.visibility = if \(imeVisible\) View\.GONE else View\.VISIBLE/);
 assert.match(notebook, /compactDock\.visibility = if \(imeVisible\) View\.VISIBLE else View\.GONE/);
 assert.match(notebook, /ViewCompat\.requestApplyInsets\(editorRoot\)/);
+assert.match(notebookRepository, /NativeEncryptedFileStore\.write\([\s\S]*?NOTEBOOK_FILE/);
+assert.match(notebookRepository, /FILE_STORAGE_MARKER_KEY/);
+assert.doesNotMatch(notebook, /maxLines = 100|LengthFilter\(MAX_CONTENT_LENGTH\)/,
+  "the primary editor does not cap the writing body by line count or input length");
 for (const label of [
   "الفقرات والمحاذاة", "الخط والحجم ولون الصفحة", "تسطير النص", "إمالة النص",
   "تغليظ النص", "إدراج وأدوات الكتابة", "نوع العمل", "إدراج بيت شعري",

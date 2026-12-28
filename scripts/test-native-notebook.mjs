@@ -88,10 +88,12 @@ assert.match(privateCard, /بطاقة عمل محفوظ؛ المحتوى مخف�
   'the accessibility description does not expose private text');
 assert.match(privateCard, /showEditor\(note\)/,
   'opening a card remains the path that reveals its text after notebook authentication');
-assert.match(notebookRepository, /val encrypted = encryptState\(plainBytes\)/,
-  'the notebook record is encrypted before being stored');
-assert.match(notebookRepository, /val verified = decryptState\(saved\)/,
-  'encrypted state is verified by read-back after saving');
+assert.match(notebookRepository, /NativeEncryptedFileStore\.write\([\s\S]*?NOTEBOOK_FILE[\s\S]*?getAuthBoundKeystoreKey\(\)/,
+  'the notebook record is encrypted to the app-private document file');
+assert.match(notebookRepository, /NativeEncryptedFileStore\.read\([\s\S]*?NOTEBOOK_FILE[\s\S]*?getAuthBoundKeystoreKey\(\)/,
+  'the encrypted notebook file is verified by authenticated read-back');
+assert.match(notebookRepository, /FILE_STORAGE_MARKER_KEY/,
+  'the file-store migration is recorded to prevent stale preference fallback');
 
 assert.match(activity, /card\.setOnLongClickListener[\s\S]*?togglePin\(note\)[\s\S]*?showHistory\(note\)[\s\S]*?confirmDelete\(note\)/,
   "pin, history and delete remain available in a contextual card menu");
@@ -293,16 +295,19 @@ assert.match(notebookRepository, /KeyGenParameterSpec/);
 assert.match(notebookRepository, /setRandomizedEncryptionRequired\(true\)/);
 assert.match(notebookRepository, /private fun encryptState/);
 assert.match(notebookRepository, /private fun decryptState/);
-assert.match(notebookRepository, /putString\(BACKUP_KEY, oldPrimary\)/,
-  'the previous encrypted record is backed up before replacing the primary record');
+assert.match(notebookRepository, /NativeEncryptedFileStore\.write\([\s\S]*?NOTEBOOK_FILE[\s\S]*?getAuthBoundKeystoreKey\(\)/,
+  'the primary notebook document is backed up and encrypted through the authenticated file store');
+assert.match(notebookRepository, /NativeEncryptedFileStore\.readBackup\(/,
+  'the previous encrypted document can be recovered after primary payload validation fails');
 assert.match(notebookRepository, /backupReadBack/);
-assert.match(notebookRepository, /val verifiedBackup = decryptState\(backupReadBack\)/);
-assert.match(notebookRepository, /verifiedBackup\.contentEquals\(oldPlain\)/);
+assert.match(notebookRepository, /val verifiedBackup = decryptAuthBoundState\(backupReadBack\)/);
+assert.match(notebookRepository, /verifiedBackup\.contentEquals\(backupPlain\)/);
 assert.match(notebookRepository, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
-assert.match(notebookRepository, /val verified = decryptState\(saved\)/);
-assert.match(notebookRepository, /verified\.contentEquals\(plainBytes\)/,
-  'the newly committed encrypted state is decrypted and compared');
-assert.match(notebookRepository, /primaryMayHaveChanged/);
+assert.match(notebookRepository, /val saved = NativeEncryptedFileStore\.read\(/);
+assert.match(notebookRepository, /verifiedPlain!!\.contentEquals\(plainBytes\)/,
+  'the newly committed encrypted file is decrypted and compared');
+assert.doesNotMatch(notebookRepository, /primaryMayHaveChanged/,
+  'the file-backed path relies on atomic replacement and a recovery copy rather than SharedPreferences rollback');
 assert.match(notebookRepository, /writable = false/);
 assert.match(notebookRepository, /بوضع القراءة فقط|للقراءة فقط/,
   'backup recovery is read-only and does not overwrite an unverified primary record');

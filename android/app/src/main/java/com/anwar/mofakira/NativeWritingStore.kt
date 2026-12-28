@@ -39,7 +39,7 @@ internal object NativeWritingStore {
         "foreground", "background", "relative-size", "alignment", "bullet", "indent", "quote"
     )
     const val MAX_TITLE_CHARS = 120
-    const val MAX_TEXT_CHARS = 50_000
+    const val MAX_TEXT_CHARS = Int.MAX_VALUE
     private const val MAX_FORMAT_SPANS = 5_000
     private const val MAX_TABLES = 48
     private const val MAX_TABLE_CELLS = 2_048
@@ -47,7 +47,7 @@ internal object NativeWritingStore {
 
     fun load(context: Context): NativeWritingDraft {
         val stored = try {
-            AnwarEncryptedStore.read(context, NAMESPACE)
+            readStoredSnapshot(context)
         } catch (error: Exception) {
             // Record only a fixed signal. The error message and private draft
             // content never enter the shadow ledger.
@@ -65,16 +65,44 @@ internal object NativeWritingStore {
 
     /** Returns the exact validated plaintext snapshot for an authenticated evacuation. */
     fun exportSnapshot(context: Context): String? {
-        val stored = AnwarEncryptedStore.read(context, NAMESPACE) ?: return null
+        val stored = readStoredSnapshot(context) ?: return null
         parseSnapshot(stored)
         return stored
     }
 
+
+    /**
+     * New drafts live in an authenticated app-private file instead of the
+     * small SharedPreferences envelope. Existing encrypted drafts are copied
+     * once, verified in the file store, and left intact as a migration fallback.
+     */
+    private fun removeStoredSnapshot(context: Context) {
+        if (NativeEncryptedFileStore.hasFiles(context, NAMESPACE)) {
+            NativeEncryptedFileStore.remove(context, NAMESPACE)
+        }
+        if (AnwarEncryptedStore.read(context, NAMESPACE) != null) {
+            AnwarEncryptedStore.remove(context, NAMESPACE)
+        }
+    }
+
+    private fun readStoredSnapshot(context: Context): String? {
+        val fileSnapshot = NativeEncryptedFileStore.readText(context, NAMESPACE)
+        if (fileSnapshot != null) return fileSnapshot
+        val legacySnapshot = AnwarEncryptedStore.read(context, NAMESPACE) ?: return null
+        NativeEncryptedFileStore.writeText(context, NAMESPACE, legacySnapshot)
+        check(NativeEncryptedFileStore.readText(context, NAMESPACE) == legacySnapshot) {
+            "لم تتطابق مراجعة ترحيل مسودة الكتابة إلى التخزين المحلي الموسع."
+        }
+        // The verified encrypted file and its rolling backup now own the
+        // current draft; remove only the exact legacy preference snapshot.
+        if (AnwarEncryptedStore.read(context, NAMESPACE) == legacySnapshot) {
+            AnwarEncryptedStore.remove(context, NAMESPACE)
+        }
+        return legacySnapshot
+    }
+
     /** Validates a portable draft snapshot without changing the current draft. */
     fun parseSnapshot(stored: String): NativeWritingDraft {
-        require(stored.toByteArray(Charsets.UTF_8).size <= 2 * 1024 * 1024) {
-            "حجم مسودة الكتابة يتجاوز الحد الآمن."
-        }
         val document = JSONObject(stored)
         require(document.optString("format") == FORMAT &&
             document.optInt("version", -1) == VERSION
@@ -87,9 +115,9 @@ internal object NativeWritingStore {
         val text = document.getString("text")
         val updatedAt = document.getLong("updatedAt")
         require(title.isNotBlank() && updatedAt >= 0L &&
-            title.length <= MAX_TITLE_CHARS && text.length <= MAX_TEXT_CHARS
+            title.length <= MAX_TITLE_CHARS
         ) {
-            "تجاوزت المسودة حدود القراءة الآمنة؛ لم نغيّر النسخة المحفوظة."
+            "بيانات المسودة أو عنوانها غير صالح؛ لم نغيّر النسخة المحفوظة."
         }
 
         val formats = readFormats(document.optJSONArray("formats"), text.length)
@@ -116,20 +144,20 @@ internal object NativeWritingStore {
         }
 
         val previous = try {
-            AnwarEncryptedStore.read(context, NAMESPACE)
+            readStoredSnapshot(context)
         } catch (error: Exception) {
             NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
             throw error
         }
         try {
-            AnwarEncryptedStore.write(context, NAMESPACE, snapshot)
-            check(AnwarEncryptedStore.read(context, NAMESPACE) == snapshot) {
+            NativeEncryptedFileStore.writeText(context, NAMESPACE, snapshot)
+            check(NativeEncryptedFileStore.readText(context, NAMESPACE) == snapshot) {
                 "لم تتطابق مراجعة مسودة الكتابة المستعادة."
             }
         } catch (error: Exception) {
             runCatching {
-                if (previous == null) AnwarEncryptedStore.remove(context, NAMESPACE)
-                else AnwarEncryptedStore.write(context, NAMESPACE, previous)
+                if (previous == null) NativeEncryptedFileStore.remove(context, NAMESPACE)
+                else NativeEncryptedFileStore.writeText(context, NAMESPACE, previous)
             }
             NativeShadowLedger.record(context, NativeShadowSignal.RESTORE_VERIFICATION_REJECTED)
             throw error
@@ -139,13 +167,13 @@ internal object NativeWritingStore {
     /** Removes only the exact snapshot that was verified in the AnouarX archive. */
     fun removeSnapshot(context: Context, expectedSnapshot: String?) {
         if (expectedSnapshot == null) return
-        val current = AnwarEncryptedStore.read(context, NAMESPACE)
+        val current = readStoredSnapshot(context)
             ?: throw IllegalStateException("لم نعثر على مسودة الكتابة الأصلية قبل إخلائها.")
         require(current == expectedSnapshot) {
             "تغيّرت مسودة الكتابة بعد إعداد الأرشيف؛ احتفظنا بها ولم نحذفها."
         }
-        AnwarEncryptedStore.remove(context, NAMESPACE)
-        check(AnwarEncryptedStore.read(context, NAMESPACE) == null) {
+        removeStoredSnapshot(context)
+        check(NativeEncryptedFileStore.readText(context, NAMESPACE) == null) {
             "لم يكتمل تنظيف مسودة الكتابة المحلية."
         }
     }
@@ -165,9 +193,6 @@ internal object NativeWritingStore {
         val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
             "عنوان المسودة أطول من الحد المسموح."
-        }
-        require(text.length <= MAX_TEXT_CHARS) {
-            "نص المسودة أطول من الحد الآمن للحفظ."
         }
         validateFormats(formats, text.length)
         validateTables(tables)
@@ -230,9 +255,9 @@ internal object NativeWritingStore {
             })
             .toString()
 
-        // AnwarEncryptedStore performs an authenticated AES-GCM write and
-        // read-back verification, rolling back the old envelope on failure.
-        AnwarEncryptedStore.write(context, NAMESPACE, encoded)
+        // The file store authenticates the full document, verifies its
+        // read-back, atomically replaces the primary and retains a recovery copy.
+        NativeEncryptedFileStore.writeText(context, NAMESPACE, encoded)
         val verified = load(context)
         check(verified.title == draft.title &&
             verified.text == draft.text &&
@@ -256,7 +281,7 @@ internal object NativeWritingStore {
             require(draft.text.isBlank() && draft.tables.isEmpty()) {
                 "لا يمكن حذف مسودة تحتوي على محتوى محفوظ."
             }
-            AnwarEncryptedStore.remove(context, NAMESPACE)
+            removeStoredSnapshot(context)
             return
         }
         save(
