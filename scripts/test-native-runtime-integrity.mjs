@@ -15,6 +15,12 @@ assert.match(gradle, /verifyReleaseSigningPin/);
 assert.match(gradle, /preReleaseBuild/);
 assert.match(gradle, /buildConfigField.*EXPECTED_SIGNING_CERT_SHA256.*releaseCertificateSha256/);
 assert.match(gradle, /create\("hardened"\)[\s\S]*?EXPECTED_SIGNING_CERT_SHA256/);
+const hardenedBuildType = gradle.match(/create\("hardened"\) \{([\s\S]*?)\n        \}/)?.[1] ?? "";
+assert.ok(
+  hardenedBuildType.indexOf('initWith(getByName("release"))') <
+    hardenedBuildType.indexOf('buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256"'),
+  "The hardened variant must override the Release signing pin after initWith."
+);
 
 assert.match(guard, /BuildConfig\.BUILD_TYPE != "release"/);
 assert.match(guard, /PackageManager\.GET_SIGNING_CERTIFICATES/);
