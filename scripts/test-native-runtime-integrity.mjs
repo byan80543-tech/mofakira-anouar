@@ -11,7 +11,10 @@ const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 
 const proguard = read("../android/app/proguard-rules.pro");
 assert.match(proguard, /-keep class androidx\.tracing\.\*\* \{ \*; \}/);
-assert.match(proguard, /-keep class kotlin\.LazyKt \{ \*; \}/);
+assert.match(proguard, /-keep class kotlin\.\*\* \{ \*; \}/);
+const testProguard = read("../android/app/proguard-android-test-rules.pro");
+assert.match(testProguard, /-keep class kotlin\.\*\* \{ \*; \}/);
+assert.match(testProguard, /-keep class androidx\.test\.\*\* \{ \*; \}/);
 const debugProsodyHost = read("../android/app/src/debug/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
 const hardenedProsodyHost = read("../android/app/src/hardened/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
 const hardenedManifest = read("../android/app/src/hardened/AndroidManifest.xml");
