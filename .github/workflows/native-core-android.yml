@@ -1,0 +1,116 @@
+name: Anouar Secure Core — Android NDK validation
+
+on:
+  pull_request:
+    paths:
+      - "android/native-core/**"
+      - ".github/workflows/native-core-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-core-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-and-android-ndk:
+    name: Rust checks and four-ABI NDK build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        working-directory: android/native-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.89.0 --profile minimal \
+            --component clippy --component rustfmt \
+            --target aarch64-linux-android \
+            --target armv7-linux-androideabi \
+            --target x86_64-linux-android \
+            --target i686-linux-android
+          rustup default 1.89.0
+          rustc --version
+          cargo --version
+
+      - name: Check formatting
+        working-directory: android/native-core
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy with warnings denied
+        working-directory: android/native-core
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Run native host tests
+        working-directory: android/native-core
+        run: cargo test --locked
+
+      - name: Install Android SDK and pinned NDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install NDK r27c
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          test -x "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+
+      - name: Install pinned cargo-ndk
+        run: cargo install cargo-ndk --version 3.5.4 --locked
+
+      - name: Cross-compile the JNI library for all Android ABIs
+        working-directory: android/native-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/anouar-jniLibs"
+          cargo ndk \
+            -t arm64-v8a \
+            -t armeabi-v7a \
+            -t x86_64 \
+            -t x86 \
+            -o "$OUT" \
+            build --release --locked
+
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            test -s "$OUT/$abi/libanouar_secure_core.so"
+          done
+
+      - name: Verify ELF architectures and JNI exports
+        working-directory: android/native-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          READelf="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          ROOT="$RUNNER_TEMP/anouar-jniLibs"
+
+          verify_elf() {
+            local abi="$1"
+            local machine="$2"
+            local library="$ROOT/$abi/libanouar_secure_core.so"
+            "$READelf" -h "$library" | grep -F "$machine" >/dev/null
+            "$READelf" --dyn-syms "$library" | grep -F "Java_com_anwar_mofakira_NativeCoreBridge_nativeAbiVersion" >/dev/null
+            "$READelf" --dyn-syms "$library" | grep -F "Java_com_anwar_mofakira_NativeCoreBridge_nativeSelfTest" >/dev/null
+            echo "PASS: $abi ($machine), both JNI exports present"
+          }
+
+          verify_elf arm64-v8a "AArch64"
+          verify_elf armeabi-v7a "ARM"
+          verify_elf x86_64 "X86-64"
+          verify_elf x86 "Intel 80386"
+
+      - name: Upload isolated native libraries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anouar-secure-core-android-ndk
+          path: ${{ runner.temp }}/anouar-jniLibs/
+          if-no-files-found: error
+          retention-days: 14
