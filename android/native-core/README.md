@@ -14,16 +14,21 @@ application in `android/app`. It is intentionally built as a Rust
 - FFI entry points catch Rust panics and convert them to explicit error codes.
 - CI runs formatting, Clippy with warnings denied, host unit tests, and NDK
   cross-compilation for all four Android ABIs.
-- The native build is isolated from the production APK and does not modify the
-  app's package identity, signing configuration, update flow, storage, or
-  encrypted vaults.
+- The native library is packaged into Debug only; Release remains unchanged.
+- A fail-safe Kotlin bridge and Android instrumentation tests verify the JNI
+  symbols on the emulator without making the application depend on the bridge.
+- The Android build workflow provisions the same pinned Rust toolchain, NDK,
+  and cargo-ndk versions used by the isolated native validation workflow.
+- No change is made to the app's package identity, signing configuration,
+  update flow, storage, or encrypted vaults.
 
 ## Explicit non-goals for this milestone
 
 This crate does **not** implement cryptography, replace Android Keystore,
 migrate existing encrypted data, load a native library in the production app,
 or claim resistance to reverse engineering. The JNI symbols are an ABI
-foundation only. No production Kotlin call site is enabled yet.
+foundation only. The Kotlin bridge is opt-in and is currently exercised only
+by Debug instrumentation tests; no production feature calls it.
 
 Cryptographic work must use maintained and independently reviewed
 implementations, documented algorithm parameters, known-answer test vectors,
@@ -50,21 +55,24 @@ The exported native methods are:
 - `nativeAbiVersion()`: returns ABI version `1`; negative means failure.
 - `nativeSelfTest()`: returns `0` on success; negative means failure.
 
-Do not call these methods until the generated shared library is packaged and
-availability has been verified. The production app must retain a safe,
-fully-tested Kotlin path until native integration has passed device tests.
+The Kotlin bridge loads the library explicitly and returns unavailable when
+the library cannot be loaded. The current app does not call it during normal
+startup or feature execution. Release builds do not package the library in
+this milestone, and all existing Kotlin functionality remains authoritative.
 
 ## Required gates before production integration
 
 1. Build all four Android ABIs in CI from the pinned Rust toolchain and NDK.
 2. Verify the exported JNI symbols and ELF machine type for every ABI.
-3. Add Kotlin/JNI integration tests, including missing-library and error paths.
-4. Exercise the bridge on emulator and physical ARM hardware.
-5. Run fuzz and boundary tests for every data-bearing FFI function.
-6. Add cryptographic primitives only in a separate reviewable change with
+3. Run Kotlin/JNI instrumentation tests on an Android emulator.
+4. Exercise the bridge on physical ARM hardware before enabling production use.
+5. Add missing-library, ABI-mismatch, and error-path tests.
+6. Run fuzz and boundary tests for every data-bearing FFI function.
+7. Add cryptographic primitives only in a separate reviewable change with
    official known-answer vectors and compatibility tests.
-7. Integrate Gradle packaging only after the isolated native build is green.
-8. Keep the Golden branch unchanged until all required checks pass and the
+8. Enable Release packaging only after device tests, compatibility review,
+   signing validation, and rollback design are complete.
+9. Keep the Golden branch unchanged until all required checks pass and the
    pull request is reviewed.
 
 ## Reproducibility
