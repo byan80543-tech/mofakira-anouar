@@ -1096,6 +1096,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun finishNotebookHandoff(requireDeviceReauth: Boolean = false) {
         if (!isNotebookHandoff() || isFinishing || isDestroyed || loading) return
+        keepSecondaryEditorDormantForExit()
         val result = Intent()
             .putExtra(EXTRA_NOTEBOOK_RESULT_TITLE, currentTitle())
             .putExtra(EXTRA_NOTEBOOK_RESULT_TEXT, bodyInput.text?.toString().orEmpty())
