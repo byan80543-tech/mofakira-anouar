@@ -96,6 +96,7 @@ val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
     inputs.file(nativeCoreRoot.resolve("rust-toolchain.toml"))
     inputs.dir(nativeCoreRoot.resolve("src"))
     outputs.dir(nativeCoreJniLibs)
+    workingDir(nativeCoreRoot)
     environment(
         "CARGO_TARGET_DIR",
         layout.buildDirectory.dir("native-core-target").get().asFile.absolutePath
