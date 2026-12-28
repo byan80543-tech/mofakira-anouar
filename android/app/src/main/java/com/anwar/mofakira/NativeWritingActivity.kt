@@ -724,6 +724,13 @@ class NativeWritingActivity : ComponentActivity() {
     private fun handleDraftSaveFailed(message: String) {
         if (isFinishing || isDestroyed) return
         saving = false
+        // A rejected exit-save must return the editor to an operable state.
+        // The original encrypted draft remains intact and the user can retry.
+        if (exitRequested) {
+            exitRequested = false
+            secondaryEditorWorkDormant = false
+            mainHandler.removeCallbacks(wakeSecondaryEditorWorkRunnable)
+        }
         lastSaveError = message
         lockWritingAfterSave = false
         safeEvacuationAfterSave = false
