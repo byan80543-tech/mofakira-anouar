@@ -263,7 +263,15 @@ jobs:
       - name: Run Android instrumentation tests for encrypted storage and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
       - name: Run Android instrumentation tests against the isolated R8 hardened variant
-        run: gradle -p android :app:connectedHardenedAndroidTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p android -PandroidTestBuildType=hardened :app:tasks --all --console=plain | tee "$RUNNER_TEMP/hardened-gradle-tasks.txt"
+          if ! grep -Fq "connectedHardenedAndroidTest" "$RUNNER_TEMP/hardened-gradle-tasks.txt"; then
+            echo "::error::The hardened instrumentation task was not registered for androidTestBuildType=hardened."
+            exit 1
+          fi
+          gradle -p android -PandroidTestBuildType=hardened :app:connectedHardenedAndroidTest
       - name: Upload hardened APK and R8 mapping evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
