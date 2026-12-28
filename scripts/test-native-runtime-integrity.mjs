@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const gradle = read("../android/app/build.gradle.kts");
+const guard = read("../android/app/src/main/java/com/anwar/mofakira/NativeRuntimeIntegrityGuard.kt");
+const application = read("../android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt");
+const ledger = read("../android/app/src/main/java/com/anwar/mofakira/NativeShadowLedger.kt");
+const release = read("../.github/workflows/android-release.yml");
+const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
+
+assert.match(gradle, /EXPECTED_SIGNING_CERT_SHA256/);
+assert.match(gradle, /ANWAR_RELEASE_CERT_SHA256/);
+assert.match(gradle, /verifyReleaseSigningPin/);
+assert.match(gradle, /preReleaseBuild/);
+assert.match(gradle, /buildConfigField\("String", "EXPECTED_SIGNING_CERT_SHA256", "\\"\$releaseCertificateSha256\\"\)\)/);
+assert.match(gradle, /create\("hardened"\)[\s\S]*?EXPECTED_SIGNING_CERT_SHA256/);
+
+assert.match(guard, /BuildConfig\.BUILD_TYPE != "release"/);
+assert.match(guard, /PackageManager\.GET_SIGNING_CERTIFICATES/);
+assert.match(guard, /MessageDigest\.isEqual/);
+assert.match(guard, /Debug\.isDebuggerConnected\(\)/);
+assert.match(guard, /Debug\.waitingForDebugger\(\)/);
+assert.match(guard, /SIGNATURE_MISMATCH/);
+assert.match(guard, /SIGNATURE_PIN_MISSING/);
+assert.doesNotMatch(guard, /https?:\/\//);
+
+assert.match(application, /verifyRuntimeIntegrity\(\)/);
+assert.match(application, /NativeRuntimeIntegrityGuard\.verify/);
+for (const signal of [
+  "APP_SIGNATURE_PIN_MISSING",
+  "APP_SIGNATURE_UNAVAILABLE",
+  "APP_SIGNATURE_MISMATCH",
+  "RELEASE_DEBUGGABLE",
+  "RELEASE_DEBUGGER_ATTACHED",
+]) {
+  assert.match(ledger, new RegExp(signal));
+}
+
+assert.match(release, /keytool -exportcert/);
+assert.match(release, /ANWAR_RELEASE_CERT_SHA256=/);
+assert.match(release, /EXPECTED_SIGNING_CERT_SHA256/);
+assert.match(release, /persistent release certificate, and embedded runtime pin match/);
+assert.match(buildWorkflow, /test-native-runtime-integrity\.mjs/);
+assert.match(buildWorkflow, /android-release\.yml/);
+
+console.log("Release runtime integrity pin wiring passed.");
