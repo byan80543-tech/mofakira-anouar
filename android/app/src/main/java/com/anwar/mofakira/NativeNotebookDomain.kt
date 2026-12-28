@@ -84,9 +84,9 @@ internal data class VerifiedNativeArchive(
 internal object NativeNotebookLimits {
     const val MAX_NOTES = 2500
     const val MAX_TITLE_LENGTH = 300
-    const val MAX_CONTENT_LENGTH = 450_000
-    const val MAX_RICH_HTML_LENGTH = 1_350_000
-    const val MAX_PLAINTEXT_BYTES = 6 * 1024 * 1024
+    const val MAX_CONTENT_LENGTH = Int.MAX_VALUE
+    const val MAX_RICH_HTML_LENGTH = Int.MAX_VALUE
+    const val MAX_PLAINTEXT_BYTES = Int.MAX_VALUE
     const val MAX_HISTORY = 15
     const val MAX_TAGS = 12
     const val MAX_TAG_LENGTH = 48
