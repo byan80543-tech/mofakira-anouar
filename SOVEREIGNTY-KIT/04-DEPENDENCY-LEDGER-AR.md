@@ -2,7 +2,7 @@
 
 ## 1. قواعد هذا السجل
 
-الإصدارات أدناه أعيدت مطابقتها مع `android/app/build.gradle.kts` و`android/build.gradle.kts` في خط الأساس `4099964bfdd8171a83c9e3974a9b668101eb07ac`. ملف التطبيق هو مصدر الإصدارات المباشرة، وملف `android/build.gradle.kts` مصدر إصدارات إضافات Gradle؛ لا يوجد Version Catalog في مجلد `android/` الحالي. ترخيص المشروع upstream لا يُعد متحققًا نهائيًا إلا بعد حفظ ملف LICENSE/NOTICE المطابق للإصدار المستخدم. لا تستبدل مكتبة لمجرد وجود بديل؛ يجب اختبار توافقها وأثرها على بيانات التطبيق وسلوكه.
+الإصدارات أدناه أعيدت مطابقتها مع `android/app/build.gradle.kts` و`android/build.gradle.kts` في خط الأساس `47386fbbba6e2ddb67ee7e985fe8aac035bd95ce`. ملف التطبيق هو مصدر الإصدارات المباشرة، وملف `android/build.gradle.kts` مصدر إصدارات إضافات Gradle؛ لا يوجد Version Catalog في مجلد `android/` الحالي. ترخيص المشروع upstream لا يُعد متحققًا نهائيًا إلا بعد حفظ ملف LICENSE/NOTICE المطابق للإصدار المستخدم. لا تستبدل مكتبة لمجرد وجود بديل؛ يجب اختبار توافقها وأثرها على بيانات التطبيق وسلوكه.
 
 ## 2. أدوات البناء
 
@@ -12,6 +12,7 @@
 | Kotlin Android Plugin | 2.3.21 | تجميع Kotlin | راجع Apache-2.0 من الإصدار |
 | Kotlin Compose Plugin | 2.3.21 | تكامل Compose | راجع Apache-2.0 من الإصدار |
 | Gradle | 8.13 في CI | تشغيل البناء | Apache-2.0؛ احفظ النص |
+| CycloneDX Gradle plugin | 3.6.1 عبر init script فقط | توليد SBOM لتبعيات Release، ولا يُحزم داخل APK | Apache-2.0؛ راجع `SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle` |
 | Eclipse Temurin JDK | 17 | بيئة Java | احفظ ترخيص توزيع Temurin |
 | Node.js | 22 | توليد الموارد والاختبارات | MIT؛ احفظ النص |
 | Android SDK Platform | 36 | واجهات البناء | شروط Android SDK |
@@ -57,6 +58,7 @@
 - GitHub Actions في سير Android: checkout، setup-node، setup-java، setup-android، setup-gradle؛ المراجع مثبتة على commit SHA داخل workflow.
 - بيئة البناء الموثقة: Gradle 8.13، JDK 17، Node.js 22، Android SDK Platform 36.
 - أوامر استخراج الشجرة المحلولة لإصدار الإنتاج: `gradle -p android :app:dependencies --configuration releaseCompileClasspath --console=plain` و`gradle -p android :app:dependencies --configuration releaseRuntimeClasspath --console=plain`.
+- أمر SBOM لنطاق إصدار Android: `gradle -p android :app:cyclonedxDirectBom --init-script SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle --console=plain`. ينتج JSON وXML في `android/app/build/reports/cyclonedx-direct/`، ويضم فقط `releaseCompileClasspath` و`releaseRuntimeClasspath`، مع إيقاف المهمة عند تعذر حل تبعية.
 - أدوات Node في `scripts/` لتجميع محرك العروض وتوليد كتالوج العروض والأذكار وتشغيل اختبارات القبول.
 
 ## 6. بدائل يمكن تقييمها عند الضرورة
@@ -74,8 +76,9 @@
 - [x] استخراج الاعتماديات المباشرة من `android/app/build.gradle.kts`.
 - [x] استخراج إضافات البناء من `android/build.gradle.kts`.
 - [x] توثيق مستودعات Gradle وإصدارات CI.
-- [ ] استخراج شجرة الاعتماديات العابرة للإصدار Release والتحقق من تقرير Gradle المحلول. أضيف توليد تقرير compile/runtime إلى CI في فرع PR #825؛ لا يعد مكتملاً قبل نجاح تشغيله وحفظ الـartifact.
-- [ ] توليد SBOM بصيغة SPDX أو CycloneDX لكل إصدار؛ تقرير `gradle dependencies` وحده ليس SBOM.
+- [x] استخراج شجرة الاعتماديات العابرة للإصدار Release والتحقق من تقرير Gradle المحلول في CI بعد PR #825.
+- [ ] إنتاج SBOM CycloneDX للتحقق من التبعيات الفعلية لنطاق Release؛ مسار التوليد مثبت في init script، وينتظر أول تشغيل CI ناجح وإرفاق artifact.
+- [ ] مراجعة بيانات التراخيص التي يستخرجها SBOM يدويًا، وتحديد الحزم التي لا تحتوي metadata كافيًا.
 - [ ] حفظ ملفات LICENSE وNOTICE المطابقة لكل اعتماد مباشر وعابر.
 - [ ] تسجيل رابط المصدر الأصلي وآخر إصدار معروف وحالة الصيانة.
 - [ ] فحص الثغرات وتسجيل تاريخ الفحص ونتيجته.
