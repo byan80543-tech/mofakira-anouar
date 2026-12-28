@@ -44,6 +44,20 @@ android {
                 "proguard-rules.pro"
             )
         }
+        create("hardened") {
+            // Isolated R8 validation variant: never used for public updates.
+            initWith(getByName("release"))
+            applicationIdSuffix = ".hardened"
+            versionNameSuffix = "-hardened"
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -84,14 +98,13 @@ dependencies {
 }
 
 
-// The Rust JNI core is packaged into Debug only during this integration
-// milestone. Release builds remain unchanged until native device validation,
-// compatibility review, and the security migration plan are complete.
+// The Rust JNI core is packaged into Debug and the isolated hardened validation
+// variant. Public Release packaging remains unchanged in this integration stage.
 val nativeCoreRoot = rootProject.projectDir.resolve("native-core")
 val nativeCoreJniLibs = layout.buildDirectory.dir("generated/native-core-jniLibs")
-val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
+val buildNativeCoreForAndroid = tasks.register<Exec>("buildNativeCoreForAndroid") {
     group = "build"
-    description = "Build the isolated Rust JNI core for all supported Android ABIs."
+    description = "Build the isolated Rust JNI core for Debug and hardened validation ABIs."
     inputs.file(nativeCoreRoot.resolve("Cargo.toml"))
     inputs.file(nativeCoreRoot.resolve("Cargo.lock"))
     inputs.file(nativeCoreRoot.resolve("rust-toolchain.toml"))
@@ -120,12 +133,21 @@ val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
 }
 
 android.sourceSets.getByName("debug").jniLibs.srcDir(nativeCoreJniLibs)
+android.sourceSets.getByName("hardened").jniLibs.srcDir(nativeCoreJniLibs)
 // Android Gradle Plugin may register variant lifecycle tasks after this
-// script has begun configuring. Match lazily so the Debug task is wired
-// regardless of plugin registration order, without resolving a missing task.
+// script has begun configuring. Match lazily so Debug and hardened tasks are
+// wired regardless of plugin registration order.
 tasks.configureEach {
-    if (name == "preDebugBuild") {
-        dependsOn(buildNativeCoreForDebug)
+    if (name == "preDebugBuild" || name == "preHardenedBuild") {
+        dependsOn(buildNativeCoreForAndroid)
+    }
+}
+
+// Keep a dedicated instrumentation target for R8/JNI validation without
+// changing the production Release build type.
+androidComponents {
+    beforeVariants(selector().withBuildType("hardened")) { variantBuilder ->
+        variantBuilder.enableAndroidTest = true
     }
 }
 
