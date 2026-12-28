@@ -47,7 +47,7 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 مدمجة في الفرع ال�
 | `AppUpdateManager.kt` | `4b07ba8e3c46da6fe06324e03fb7d3ce1ad15947` |
 | `NativeProsodyRuntime.kt` | `947ef11ce00bc9aec6b668fc35325fe34b305a8b` |
 | `AnwarAndroidPalette.kt` | `b432d9401c886206411a3603563347b2740c6779` |
-| `build-anwar-android.yml` | `cee9cd5acfedf7826dab19967e6e3fef19036629` |
+| `build-anwar-android.yml` | `90349090aaa949bd96ccf2db27e4a41d7f7271a2` |
 | `android-release.yml` | `b72821e7c4ace844c4cd7d6e15fcd9c3359857b7` (بعد PR #824) |
 
 ## 3. حقائق ثبتت من المصدر
@@ -81,7 +81,7 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 مدمجة في الفرع ال�
 - artifacts في تشغيل ما بعد الدمج: `anwar-android-instrumentation-report` (114,031 bytes؛ SHA-256 `0644de53920e200057df55c59cf0e3b1c076a10b80ee18d66540f8ff771c46fb`)، و`anwar-android-release-dependency-graph` (10,135 bytes؛ SHA-256 `19bee6e92c8616bca8cd271dcb1d8b6744dac5eebe3ab0d2334601c072d1d4a3`)، و`anwar-android-debug-apk` (18,391,794 bytes؛ SHA-256 `a36d1859814675e8d22f2a65eec4ad9e0377b32d38ed96bd5c12f47cb9aea294`). هذه artifacts CI مؤقتة بانتهاء صلاحياتها المبينة في GitHub.
 - شجرة التبعيات في artifact ما بعد الدمج تتضمن ملفي compile/runtime مع metadata؛ هي تقرير حلّ Gradle وليست SBOM أو إقرار ترخيص.
 - الإصدار العام الأحدث الظاهر في GitHub Releases هو `android-v0.10.56-b75`، نُشر في `2026-12-28 02:29:06 UTC`، ويضم `mofakira-anwar-release.apk` و`mofakira-anwar-update.json` و`anwar-release-keystore.jks.gpg`. رقم التطبيق في المصدر لا يزال 0.10.56 / 75.
-- المقارنة من tag `android-v0.10.56-b75` إلى merge commit #824 أظهرت 30 التزامًا متقدمًا، لكن الملفات المتغيرة اقتصرت على ملفات `SOVEREIGNTY-KIT/` العشرة و`.github/workflows/android-release.yml`؛ لم تتغير ملفات تطبيق Android. لذلك لا يقتضي هذا الإصلاح وحده إنشاء APK جديد أو إصدار بنفس versionCode، وسير النشر يحمي من تكرار tag الحالي.
+- المقارنة من tag `android-v0.10.56-b75` إلى merge commit #825 أظهرت 37 التزامًا متقدمًا، والملفات المتغيرة اقتصرت على `.github/workflows/android-release.yml` و`.github/workflows/build-anwar-android.yml` وملفات `SOVEREIGNTY-KIT/` العشرة؛ لم تتغير ملفات التطبيق أو هوية APK. لذلك لا تستلزم هذه الدفعات الوثائقية وCI إصدار APK جديدًا أو إعادة استخدام versionCode الحالي.
 
 ## 5. حالة إعدادات حماية المستودع
 
@@ -100,7 +100,7 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 مدمجة في الفرع ال�
 - [ ] حفظ نسختين احتياطيتين خارجيتين مستقلتين عن بعضهما وعن GitHub Releases، وإجراء استعادة اختبارية لكل منهما. وجود ملف `anwar-release-keystore.jks.gpg` ضمن أصول الإصدارات لا يثبت وجود نسختين مستقلتين.
 - [ ] مطابقة شهادة keystore بعد استعادة مستقلة مع شهادة APK رسمي سبق نشره.
 - [ ] تفعيل Branch Protection/Ruleset للفرع الذهبي.
-- [ ] إنتاج SBOM بصيغة CycloneDX للتبعيات الفعلية لنطاق Release. أُضيف مسار توليد مثبت الإصدار عبر `SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle` في دفعة PR #826؛ لا يُعد مكتملًا حتى ينجح CI وينتج artifact صالحًا غير فارغ.
+- [ ] إنتاج SBOM بصيغة CycloneDX للتبعيات الفعلية لنطاق Release. محاولة PR #826 الأولى فشلت لأن مسار init script النسبي حُسب من مجلد `android/`؛ صُحح إلى مسار مطلق في CI، وينتظر إعادة التشغيل وartifact صالحًا غير فارغ.
 - [ ] اختبار استعادة بيانات كامل من نسخة خارجية على جهاز منفصل.
 
 ## 8. قاعدة تحديث سجل الأدلة
