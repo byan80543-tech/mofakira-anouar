@@ -143,9 +143,30 @@ class NativeWritingActivity : ComponentActivity() {
     private val muted = AnwarAndroidPalette.Muted
     private val line = AnwarAndroidPalette.Outline
 
+    private var secondaryEditorWorkDormant = false
+    private var exitRequested = false
+
+    private val prosodyAvailabilityRunnable = Runnable {
+        if (!secondaryEditorWorkDormant && !exitRequested &&
+            !loading && !isFinishing && !isDestroyed
+        ) updateProsodyAvailability()
+    }
+
+    private val wakeSecondaryEditorWorkRunnable = Runnable {
+        if (secondaryEditorWorkDormant && !exitRequested && !isFinishing && !isDestroyed) {
+            secondaryEditorWorkDormant = false
+            scheduleProsodyAvailabilityUpdate(0L)
+            if (dirty && !saving) scheduleAutoSave()
+        }
+    }
+
     private val autoSaveRunnable = Runnable {
         if (!loading && dirty && !isFinishing && !isDestroyed) {
-            if (saving) scheduleAutoSave() else saveDraft()
+            when {
+                secondaryEditorWorkDormant && !exitRequested -> scheduleAutoSave()
+                saving -> scheduleAutoSave()
+                else -> saveDraft()
+            }
         }
     }
 
@@ -528,11 +549,23 @@ class NativeWritingActivity : ComponentActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (!loading) {
+                    // A single large insertion is treated as a bulk-paste transaction.
+                    // Secondary full-document scans sleep while Android inserts the text.
+                    if (count >= BULK_INSERT_DORMANCY_THRESHOLD && count > before) {
+                        enterSecondaryEditorDormancy(reviveAfterPaste = true)
+                    }
                     markChanged()
-                    updateProsodyAvailability()
+                    scheduleProsodyAvailabilityUpdate()
                 }
             }
-            override fun afterTextChanged(s: Editable?) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (secondaryEditorWorkDormant && !exitRequested) {
+                    mainHandler.removeCallbacks(wakeSecondaryEditorWorkRunnable)
+                    mainHandler.postDelayed(wakeSecondaryEditorWorkRunnable, BULK_INSERT_QUIET_WINDOW_MS)
+                } else {
+                    scheduleProsodyAvailabilityUpdate()
+                }
+            }
         })
     }
 
@@ -692,6 +725,13 @@ class NativeWritingActivity : ComponentActivity() {
     private fun handleDraftSaveFailed(message: String) {
         if (isFinishing || isDestroyed) return
         saving = false
+        // A rejected exit-save must return the editor to an operable state.
+        // The original encrypted draft remains intact and the user can retry.
+        if (exitRequested) {
+            exitRequested = false
+            secondaryEditorWorkDormant = false
+            mainHandler.removeCallbacks(wakeSecondaryEditorWorkRunnable)
+        }
         lastSaveError = message
         lockWritingAfterSave = false
         safeEvacuationAfterSave = false
@@ -736,8 +776,33 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun scheduleAutoSave() {
         mainHandler.removeCallbacks(autoSaveRunnable)
+        if (secondaryEditorWorkDormant || exitRequested) return
         mainHandler.postDelayed(autoSaveRunnable, 750L)
-        updateProsodyAvailability()
+        scheduleProsodyAvailabilityUpdate()
+    }
+
+    private fun scheduleProsodyAvailabilityUpdate(delayMs: Long = PROSODY_REFRESH_DEBOUNCE_MS) {
+        mainHandler.removeCallbacks(prosodyAvailabilityRunnable)
+        if (!secondaryEditorWorkDormant && !exitRequested) {
+            mainHandler.postDelayed(prosodyAvailabilityRunnable, delayMs)
+        }
+    }
+
+    private fun enterSecondaryEditorDormancy(reviveAfterPaste: Boolean) {
+        secondaryEditorWorkDormant = true
+        mainHandler.removeCallbacks(autoSaveRunnable)
+        mainHandler.removeCallbacks(prosodyAvailabilityRunnable)
+        mainHandler.removeCallbacks(wakeSecondaryEditorWorkRunnable)
+        if (reviveAfterPaste && !exitRequested) {
+            mainHandler.postDelayed(wakeSecondaryEditorWorkRunnable, BULK_INSERT_QUIET_WINDOW_MS)
+        }
+    }
+
+    private fun keepSecondaryEditorDormantForExit() {
+        exitRequested = true
+        secondaryEditorWorkDormant = true
+        mainHandler.removeCallbacks(prosodyAvailabilityRunnable)
+        mainHandler.removeCallbacks(wakeSecondaryEditorWorkRunnable)
     }
 
     private fun setStatus(message: String) {
@@ -977,6 +1042,7 @@ class NativeWritingActivity : ComponentActivity() {
             finishNotebookHandoff()
             return
         }
+        keepSecondaryEditorDormantForExit()
         mainHandler.removeCallbacks(autoSaveRunnable)
         if (saving) {
             saveAfterCurrent = true
@@ -1033,6 +1099,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun finishNotebookHandoff(requireDeviceReauth: Boolean = false) {
         if (!isNotebookHandoff() || isFinishing || isDestroyed || loading) return
+        keepSecondaryEditorDormantForExit()
         val result = Intent()
             .putExtra(EXTRA_NOTEBOOK_RESULT_TITLE, currentTitle())
             .putExtra(EXTRA_NOTEBOOK_RESULT_TEXT, bodyInput.text?.toString().orEmpty())
@@ -1053,6 +1120,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun updateProsodyAvailability() {
+        if (secondaryEditorWorkDormant || exitRequested) return
         if (!::learnButton.isInitialized || !::bodyInput.isInitialized) return
         val context = NativeWritingClassifier.resolve(
             bodyInput.text?.toString().orEmpty(),
@@ -3010,11 +3078,17 @@ class NativeWritingActivity : ComponentActivity() {
             launchWritingDeviceGate()
             return
         }
+        if (secondaryEditorWorkDormant && !exitRequested) {
+            secondaryEditorWorkDormant = false
+            scheduleProsodyAvailabilityUpdate(0L)
+            if (dirty && !saving) scheduleAutoSave()
+        }
         updateSensitiveLock()
     }
 
     override fun onPause() {
         sensitiveLock?.stop()
+        enterSecondaryEditorDormancy(reviveAfterPaste = false)
         super.onPause()
         if (::bodyInput.isInitialized && !loading && dirty && !saving && hasPersistableContent()) {
             saveDraft()
@@ -3034,6 +3108,9 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val BULK_INSERT_DORMANCY_THRESHOLD = 2_048
+        private const val BULK_INSERT_QUIET_WINDOW_MS = 900L
+        private const val PROSODY_REFRESH_DEBOUNCE_MS = 280L
         const val EXTRA_OPEN_TOOL_CENTER = "com.anwar.mofakira.extra.OPEN_TOOL_CENTER"
         private const val REQUEST_ANOUARX_EXPORT = 7390
         const val EXTRA_NOTEBOOK_HANDOFF = "com.anwar.mofakira.extra.NOTEBOOK_HANDOFF"
@@ -3052,6 +3129,8 @@ class NativeWritingActivity : ComponentActivity() {
         pendingAnouarXExport = null
         sensitiveLock?.stop()
         mainHandler.removeCallbacks(autoSaveRunnable)
+        mainHandler.removeCallbacks(prosodyAvailabilityRunnable)
+        mainHandler.removeCallbacks(wakeSecondaryEditorWorkRunnable)
         if (::prosodyRuntime.isInitialized) prosodyRuntime.destroy()
         inAppKeyboard.dispose()
         storageExecutor.shutdown()
