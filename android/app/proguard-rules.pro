@@ -4,3 +4,5 @@
 -keep class com.anwar.mofakira.NativeCoreBridge {
     native <methods>;
 }
+# AndroidX Test Runner loads Trace across the instrumentation/application classloader boundary.
+-keep class androidx.tracing.** { *; }
