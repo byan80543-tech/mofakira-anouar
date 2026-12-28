@@ -284,7 +284,10 @@ jobs:
             echo "::error::The hardened instrumentation task was not registered for androidTestBuildType=hardened."
             exit 1
           fi
-          gradle -p android -PandroidTestBuildType=hardened :app:connectedHardenedAndroidTest
+          # Run the focused R8/JNI ABI smoke suite; the complete app instrumentation suite runs on Debug above.
+          gradle -p android -PandroidTestBuildType=hardened \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeCoreBridgeInstrumentedTest \
+            :app:connectedHardenedAndroidTest
       - name: Upload hardened APK and R8 mapping evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
