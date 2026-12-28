@@ -18,6 +18,10 @@ fn ffi_guard<T: Copy>(fallback: T, operation: impl FnOnce() -> T) -> T {
     catch_unwind(AssertUnwindSafe(operation)).unwrap_or(fallback)
 }
 
+fn abi_version_value() -> i32 {
+    ABI_VERSION
+}
+
 fn self_test() -> i32 {
     if ABI_VERSION == 1 && core::mem::size_of::<i32>() == 4 {
         SELF_TEST_OK
@@ -29,7 +33,7 @@ fn self_test() -> i32 {
 /// Stable C ABI entry point used by native host tests and future FFI consumers.
 #[no_mangle]
 pub extern "C" fn anouar_secure_core_abi_version() -> i32 {
-    ffi_guard(PANIC_ERROR, || ABI_VERSION)
+    ffi_guard(PANIC_ERROR, abi_version_value)
 }
 
 /// JNI entry point for
@@ -43,7 +47,7 @@ pub extern "system" fn Java_com_anwar_mofakira_NativeCoreBridge_nativeAbiVersion
     _env: *mut c_void,
     _instance: *mut c_void,
 ) -> i32 {
-    ffi_guard(PANIC_ERROR, || anouar_secure_core_abi_version())
+    ffi_guard(PANIC_ERROR, abi_version_value)
 }
 
 /// JNI entry point for
