@@ -146,25 +146,64 @@ cmp -s "$TEMP_ROOT/a.entries" "$TEMP_ROOT/b.entries" && ENTRY_CONTENTS_IDENTICAL
 cmp -s "$TEMP_ROOT/a.zipmeta" "$TEMP_ROOT/b.zipmeta" && ZIP_METADATA_IDENTICAL=true
 [[ -n "$CERT_A" && "$CERT_A" == "$CERT_B" ]] && SIGNER_IDENTICAL=true
 
+# Compare the complete APK after removing only the Android Signing Block.
+# ZIP-entry equality alone does not prove that all bytes outside the signing
+# block (including the central directory and EOCD) are reproducible.
+python3 - "$APK_A" "$APK_B" > "$TEMP_ROOT/signing-block-comparison.txt" <<'PY'
+import hashlib
+import struct
+import sys
+
+MAGIC = b"APK Sig Block 42"
+
+def inspect(path):
+    data = open(path, "rb").read()
+    lower = max(0, len(data) - (22 + 65535))
+    eocd = data.rfind(b"PK\\x05\\x06", lower)
+    if eocd < 0 or eocd + 22 > len(data):
+        raise SystemExit(f"Missing ZIP EOCD in {path}")
+    central_dir = struct.unpack_from("<I", data, eocd + 16)[0]
+    if central_dir < 24 or data[central_dir - 16:central_dir] != MAGIC:
+        return hashlib.sha256(data).hexdigest(), "none"
+    size = struct.unpack_from("<Q", data, central_dir - 24)[0]
+    start = central_dir - size - 8
+    if start < 0 or struct.unpack_from("<Q", data, start)[0] != size:
+        raise SystemExit(f"Malformed APK Signing Block in {path}")
+    block = data[start:central_dir]
+    without_block = data[:start] + data[central_dir:]
+    return hashlib.sha256(without_block).hexdigest(), hashlib.sha256(block).hexdigest()
+
+for path in sys.argv[1:]:
+    print(*inspect(path))
+PY
+read -r STRIPPED_HASH_A SIGNING_BLOCK_HASH_A < <(sed -n '1p' "$TEMP_ROOT/signing-block-comparison.txt")
+read -r STRIPPED_HASH_B SIGNING_BLOCK_HASH_B < <(sed -n '2p' "$TEMP_ROOT/signing-block-comparison.txt")
+SIGNING_BLOCK_ONLY_DIFFERENCE=false
+[[ "$STRIPPED_HASH_A" == "$STRIPPED_HASH_B" ]] && SIGNING_BLOCK_ONLY_DIFFERENCE=true
+
 {
-  printf 'commit=%s\n' "$COMMIT"
-  printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
-  printf 'signed_apk_sha256_a=%s\n' "$HASH_A"
-  printf 'signed_apk_sha256_b=%s\n' "$HASH_B"
-  printf 'zip_entry_contents_identical=%s\n' "$ENTRY_CONTENTS_IDENTICAL"
-  printf 'zip_entry_metadata_identical=%s\n' "$ZIP_METADATA_IDENTICAL"
-  printf 'signer_certificate_sha256_a=%s\n' "$CERT_A"
-  printf 'signer_certificate_sha256_b=%s\n' "$CERT_B"
-  printf 'signer_certificate_identical=%s\n' "$SIGNER_IDENTICAL"
+  printf 'commit=%s\\n' "$COMMIT"
+  printf 'source_date_epoch=%s\\n' "$SOURCE_DATE_EPOCH"
+  printf 'signed_apk_sha256_a=%s\\n' "$HASH_A"
+  printf 'signed_apk_sha256_b=%s\\n' "$HASH_B"
+  printf 'zip_entry_contents_identical=%s\\n' "$ENTRY_CONTENTS_IDENTICAL"
+  printf 'zip_entry_metadata_identical=%s\\n' "$ZIP_METADATA_IDENTICAL"
+  printf 'signer_certificate_sha256_a=%s\\n' "$CERT_A"
+  printf 'signer_certificate_sha256_b=%s\\n' "$CERT_B"
+  printf 'signer_certificate_identical=%s\\n' "$SIGNER_IDENTICAL"
+  printf 'apk_without_signing_block_sha256_a=%s\\n' "$STRIPPED_HASH_A"
+  printf 'apk_without_signing_block_sha256_b=%s\\n' "$STRIPPED_HASH_B"
+  printf 'apk_signing_block_sha256_a=%s\\n' "$SIGNING_BLOCK_HASH_A"
+  printf 'apk_signing_block_sha256_b=%s\\n' "$SIGNING_BLOCK_HASH_B"
+  printf 'signing_block_only_difference=%s\\n' "$SIGNING_BLOCK_ONLY_DIFFERENCE"
   if [[ "$HASH_A" == "$HASH_B" ]]; then
-    printf 'signed_apk_bytes=identical\n'
+    printf 'signed_apk_bytes=identical\\n'
   else
-    printf 'signed_apk_bytes=differ\n'
-    printf 'signed_apk_difference=android_signature_block_or_container_bytes\n'
+    printf 'signed_apk_bytes=differ\\n'
   fi
 } | tee "$REPORT"
 
-if [[ "$ENTRY_CONTENTS_IDENTICAL" != true || "$ZIP_METADATA_IDENTICAL" != true || "$SIGNER_IDENTICAL" != true ]]; then
+if [[ "$ENTRY_CONTENTS_IDENTICAL" != true || "$ZIP_METADATA_IDENTICAL" != true || "$SIGNER_IDENTICAL" != true || "$SIGNING_BLOCK_ONLY_DIFFERENCE" != true ]]; then
   echo "Hardened APK payload, ZIP metadata, or signing identity is not reproducible." >&2
   echo "Entry-content diff: $ENTRY_DIFF" >&2
   echo "ZIP-metadata diff: $ZIP_META_DIFF" >&2
@@ -182,7 +221,7 @@ if [[ "$ENTRY_CONTENTS_IDENTICAL" != true || "$ZIP_METADATA_IDENTICAL" != true |
 fi
 
 if [[ "$HASH_A" != "$HASH_B" ]]; then
-  echo "PASS: unsigned APK payload and ZIP metadata are reproducible; signed APK hashes differ only in the Android signing container."
+  echo "PASS: every APK byte outside the Android Signing Block is reproducible."
 else
   echo "PASS: signed APK is byte-for-byte reproducible: $HASH_A"
 fi
