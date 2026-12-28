@@ -56,7 +56,7 @@ internal object NativeEncryptedFileStore {
     }
 
     fun readBackupText(context: Context, name: String): String? {
-        val result = readBackup(context, name, getOrCreateKey()) ?: return null
+        val result = readBackup(context, name, getOrCreateKey(context)) ?: return null
         return try {
             String(result.plaintext, StandardCharsets.UTF_8)
         } finally {
@@ -151,13 +151,14 @@ internal object NativeEncryptedFileStore {
         }
         pending.delete()
         backupPending.delete()
+        File(directory(context), "$name.restore-pending").delete()
         check(!primary.exists() && !backup.exists()) {
             "لم يكتمل تنظيف ملفات المستند المشفر."
         }
     }
 
     fun readText(context: Context, name: String): String? {
-        val result = read(context, name, getOrCreateKey())
+        val result = read(context, name, getOrCreateKey(context))
         if (result == null) return null
         return try {
             String(result.plaintext, StandardCharsets.UTF_8)
@@ -169,7 +170,7 @@ internal object NativeEncryptedFileStore {
     fun writeText(context: Context, name: String, text: String) {
         val bytes = text.toByteArray(StandardCharsets.UTF_8)
         try {
-            write(context, name, bytes, getOrCreateKey())
+            write(context, name, bytes, getOrCreateKey(context))
         } finally {
             bytes.fill(0)
         }
@@ -241,10 +242,23 @@ internal object NativeEncryptedFileStore {
         }
     }
 
-    private fun getOrCreateKey(): SecretKey {
+    private fun getOrCreateKey(context: Context): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
         if (existing != null) return existing
+
+        val directory = directory(context)
+        val encryptedFilesRemain = directory.listFiles()?.any { file ->
+            file.isFile && (
+                file.name.endsWith(".enc") ||
+                    file.name.endsWith(".pending") ||
+                    file.name.endsWith(".backup-pending") ||
+                    file.name.endsWith(".restore-pending")
+                )
+        } == true
+        check(!encryptedFilesRemain) {
+            "ملفات كتابة مشفرة موجودة لكن مفتاحها المحلي غير متاح. أوقفنا الفتح ولم ننشئ مفتاحاً بديلاً حتى لا نفقد إمكانية استردادها."
+        }
 
         val generator = KeyGenerator.getInstance(
             KeyProperties.KEY_ALGORITHM_AES,
