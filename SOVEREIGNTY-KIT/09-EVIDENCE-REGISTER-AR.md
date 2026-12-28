@@ -6,8 +6,8 @@
 |---|---|
 | المستودع | `byan80543-tech/mofakira-anouar` |
 | الفرع الذهبي | `stable/native-golden` |
-| الالتزام الحالي وقت التحديث | `47386fbbba6e2ddb67ee7e985fe8aac035bd95ce` (دمج PR #825) |
-| Git tree | `b9d879fa3cdb878275881bc1707fc99fdb315690` |
+| الالتزام الحالي وقت التحديث | `e035b146e8564aa2e6ff420767d9931b2e2347e7` (دمج PR #825) |
+| Git tree | `7fb551e8398ed7a87941d3ddde7181baa7232c15` |
 | دمج حزمة الوثائق الأولى | PR #821 |
 | دمج حزمة الوثائق الثانية | PR #822 |
 | دمج جرد البيانات وتحديث الأدلة | PR #823 |
@@ -18,13 +18,16 @@
 | دمج تقرير شجرتَي تبعيات Release | PR #825 |
 | التزام دمج PR #825 | `47386fbbba6e2ddb67ee7e985fe8aac035bd95ce` |
 | وقت دمج PR #825 | 2026-12-28 03:10:55 UTC |
+| دمج CycloneDX SBOM وتحديث دليل التسليم | PR #826 |
+| التزام دمج PR #826 | `e035b146e8564aa2e6ff420767d9931b2e2347e7` |
+| وقت دمج PR #826 | 2026-12-28 03:30:24 UTC |
 | الالتزام الناتج عن PR #822 | `8d1b3efb8945dce47133becc7dd32d7bb428b155` |
 | وقت الدمج | 2026-12-28 02:41:37 UTC |
 | إصدار Android في المصدر | 0.10.56 |
 | versionCode | 75 |
 | applicationId | `com.anwar.mofakira` |
 
-PR #821 وPR #822 وPR #823 وPR #824 وPR #825 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release إلى CI. لم يغيّر أي منهما Kotlin أو Manifest أو هوية التطبيق أو رقم الإصدار أو أسرار التوقيع؛ ولم يضف PR #825 اعتماديات إلى ملفات بناء التطبيق.
+PR #821 وPR #822 وPR #823 وPR #824 وPR #825 وPR #826 مدمجة في الفرع الذهبي. أصلح PR #824 موضع `workflow_dispatch.inputs.publish` في سير إصدار Android. أضاف PR #825 استخراج شجرتَي تبعيات Release، وأضاف PR #826 توليد SBOM عبر init script مستقل وتحققًا من بنية المخرجات. لم يغيّر PR #826 Kotlin أو Manifest أو `android/app/build.gradle.kts` أو `android/build.gradle.kts` أو هوية التطبيق أو أرقام الإصدار أو أسرار التوقيع؛ ولم يضف اعتماديات إلى APK.
 
 ## 2. بصمات ملفات المصدر المرجعية
 
@@ -47,7 +50,7 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 مدمجة في الفرع ال�
 | `AppUpdateManager.kt` | `4b07ba8e3c46da6fe06324e03fb7d3ce1ad15947` |
 | `NativeProsodyRuntime.kt` | `947ef11ce00bc9aec6b668fc35325fe34b305a8b` |
 | `AnwarAndroidPalette.kt` | `b432d9401c886206411a3603563347b2740c6779` |
-| `build-anwar-android.yml` | `90349090aaa949bd96ccf2db27e4a41d7f7271a2` |
+| `build-anwar-android.yml` | `2ff4f7f0f6a0d034fb6ecd3e253a75f8ae88e3a3` (بعد PR #826) |
 | `android-release.yml` | `b72821e7c4ace844c4cd7d6e15fcd9c3359857b7` (بعد PR #824) |
 
 ## 3. حقائق ثبتت من المصدر
@@ -78,10 +81,14 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 مدمجة في الفرع ال�
 - بعد دمج PR #824، انتهى تشغيل الفرع الذهبي رقم `52213821192` على commit `4099964bfdd8171a83c9e3974a9b668101eb07ac` بنتيجة `success`.
 - PR #825: فحص الجودة run `52214327184` انتهى `success`، وفحص Android run `52214327158` انتهى `success`. اكتملت خطوة استخراج `releaseCompileClasspath` و`releaseRuntimeClasspath` ورفعت الأثر.
 - بعد دمج PR #825، انتهى تشغيل الفرع الذهبي رقم `52214911906` على commit `47386fbbba6e2ddb67ee7e985fe8aac035bd95ce` بنتيجة `success` في 2026-12-28 03:15:11 UTC. اكتملت جميع خطوات الوظيفة `android-debug-apk`، بما فيها `assembleDebug testDebugUnitTest` وإقلاع محاكي Android API 35 وتشغيل `connectedDebugAndroidTest` ورفع APK وتقارير الاختبار وشجرتَي التبعيات.
+- PR #826: فحص الجودة رقم `52216590625` انتهى `success`، وبناء Android رقم `52216590729` انتهى `success` على رأس الطلب `2ab54fd6acd3d2aa90bf7be427a03bc235ee389c` قبل الدمج. اكتملت كل الخطوات بما فيها `assembleDebug testDebugUnitTest` ومحاكي API 35 واختبارات `connectedDebugAndroidTest` وتوليد SBOM والتحقق منه ورفعه.
+- SBOM artifact `anwar-android-release-sbom` (artifact ID `18018303591`) حجمه 168,597 bytes وبصمة ZIP SHA-256 `396293155501ab1bd8bfeb569d3b39c0818e8e49da51148d84ba91dcede2fcb6`؛ ينتهي احتفاظ GitHub به في `2027-03-28 03:24:14 UTC`. يحتوي `bom.json` و`bom.xml`، وصيغة JSON CycloneDX 1.6، وعدد 146 component فريدًا، مع license metadata لـ146/146 (145 Apache-2.0 وواحد MIT). توقيت توليد BOM `2026-12-28T03:25:47Z`.
+- artifact الفحص الآلي لتكامل Android في تشغيل PR #826: `anwar-android-instrumentation-report` (117,375 bytes؛ SHA-256 `4c01002d13b627c54a55c4148121202f1bf0d0769024719ccb29cda5621af901`).
+- بعد الدمج، بدأ تشغيل الفرع الذهبي رقم `52217344884` على merge commit #826؛ كانت آخر قراءة `in_progress` بعد نجاح توليد SBOM والتحقق منه، وقبل اكتمال بناء Debug واختبارات محاكي API 35. لا تسجّل نتيجة نهائية لهذا التشغيل قبل قراءة `conclusion`.
 - artifacts في تشغيل ما بعد الدمج: `anwar-android-instrumentation-report` (114,031 bytes؛ SHA-256 `0644de53920e200057df55c59cf0e3b1c076a10b80ee18d66540f8ff771c46fb`)، و`anwar-android-release-dependency-graph` (10,135 bytes؛ SHA-256 `19bee6e92c8616bca8cd271dcb1d8b6744dac5eebe3ab0d2334601c072d1d4a3`)، و`anwar-android-debug-apk` (18,391,794 bytes؛ SHA-256 `a36d1859814675e8d22f2a65eec4ad9e0377b32d38ed96bd5c12f47cb9aea294`). هذه artifacts CI مؤقتة بانتهاء صلاحياتها المبينة في GitHub.
 - شجرة التبعيات في artifact ما بعد الدمج تتضمن ملفي compile/runtime مع metadata؛ هي تقرير حلّ Gradle وليست SBOM أو إقرار ترخيص.
 - الإصدار العام الأحدث الظاهر في GitHub Releases هو `android-v0.10.56-b75`، نُشر في `2026-12-28 02:29:06 UTC`، ويضم `mofakira-anwar-release.apk` و`mofakira-anwar-update.json` و`anwar-release-keystore.jks.gpg`. رقم التطبيق في المصدر لا يزال 0.10.56 / 75.
-- المقارنة من tag `android-v0.10.56-b75` إلى merge commit #825 أظهرت 37 التزامًا متقدمًا، والملفات المتغيرة اقتصرت على `.github/workflows/android-release.yml` و`.github/workflows/build-anwar-android.yml` وملفات `SOVEREIGNTY-KIT/` العشرة؛ لم تتغير ملفات التطبيق أو هوية APK. لذلك لا تستلزم هذه الدفعات الوثائقية وCI إصدار APK جديدًا أو إعادة استخدام versionCode الحالي.
+- المقارنة من tag `android-v0.10.56-b75` إلى merge commit #826 أظهرت تقدم 15 التزامًا عن merge #825، والملفات المتغيرة ثمانية فقط: سير CI وملفات حزمة السيادة وinit script. لم تتغير مصادر التطبيق أو Manifest أو ملفات Gradle الخاصة ببناء التطبيق أو هوية APK، ولذلك لم ينتج عن PR #826 إصدار APK إنتاجي جديد.
 
 ## 5. حالة إعدادات حماية المستودع
 
@@ -100,7 +107,7 @@ PR #821 وPR #822 وPR #823 وPR #824 وPR #825 مدمجة في الفرع ال�
 - [ ] حفظ نسختين احتياطيتين خارجيتين مستقلتين عن بعضهما وعن GitHub Releases، وإجراء استعادة اختبارية لكل منهما. وجود ملف `anwar-release-keystore.jks.gpg` ضمن أصول الإصدارات لا يثبت وجود نسختين مستقلتين.
 - [ ] مطابقة شهادة keystore بعد استعادة مستقلة مع شهادة APK رسمي سبق نشره.
 - [ ] تفعيل Branch Protection/Ruleset للفرع الذهبي.
-- [ ] إنتاج SBOM بصيغة CycloneDX للتبعيات الفعلية لنطاق Release. محاولة PR #826 الأولى فشلت لأن مسار init script النسبي حُسب من مجلد `android/`؛ صُحح إلى مسار مطلق في CI، وينتظر إعادة التشغيل وartifact صالحًا غير فارغ.
+- [x] إنتاج SBOM بصيغة CycloneDX 1.6 للتبعيات الفعلية لنطاق Release، والتحقق من بنية JSON ورفع JSON/XML في artifact `anwar-android-release-sbom` عبر تشغيل PR #826 رقم `52216590729`.
 - [ ] اختبار استعادة بيانات كامل من نسخة خارجية على جهاز منفصل.
 
 ## 8. قاعدة تحديث سجل الأدلة
