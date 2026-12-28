@@ -1,0 +1,25 @@
+import org.cyclonedx.gradle.CyclonedxPlugin
+
+initscript {
+    repositories {
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath('org.cyclonedx.bom:org.cyclonedx.bom.gradle.plugin:3.6.1')
+    }
+}
+
+rootProject {
+    apply plugin: CyclonedxPlugin
+}
+
+gradle.projectsEvaluated {
+    rootProject.allprojects {
+        tasks.matching { it.name == 'cyclonedxDirectBom' }.configureEach {
+            includeConfigs = ['releaseCompileClasspath', 'releaseRuntimeClasspath']
+            testConfigs = []
+            includeLicenseText = true
+            failOnUnresolvedDependencies = true
+        }
+    }
+}
