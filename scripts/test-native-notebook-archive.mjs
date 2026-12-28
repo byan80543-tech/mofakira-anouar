@@ -14,7 +14,6 @@ const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebo
 const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const codec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
 const domain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
-const sharedNotebookModels = read('android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt');
 const test = read('scripts/test-native-notebook.mjs');
 const gradle = read('android/app/build.gradle.kts');
 const workflow = read('.github/workflows/build-anwar-android.yml');
@@ -189,7 +188,7 @@ for (const feature of [
 ]) {
   assert.ok(activity.includes(feature), 'Android portable archive/history includes ' + feature);
 }
-assert.match(sharedNotebookModels, /const val MAX_HISTORY = 15/);
+assert.match(domain, /const val MAX_HISTORY = 15/);
 assert.match(codec, /private fun decodeHistory\(/);
 assert.match(codec, /private fun encodeHistory\(/);
 assert.match(codec, /externalPwaPaper\(note\.paper\)/);
