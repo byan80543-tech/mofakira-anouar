@@ -550,6 +550,18 @@ internal class NativeProsodyDialView(
     private val stationStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
     }
+    // Individual gold medallions keep Arabic letters legible over the dial's
+    // minute marks without moving the stations or changing the clock geometry.
+    private val letterBadgeShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x26000000
+        style = Paint.Style.FILL
+    }
+    private val letterBadgeFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val letterBadgeStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+    }
     private val handShapePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
@@ -754,18 +766,48 @@ internal class NativeProsodyDialView(
             val symbolY = y - (stationSymbolPaint.fontMetrics.ascent + stationSymbolPaint.fontMetrics.descent) / 2f
             canvas.drawText(station.symbol, x, symbolY, stationSymbolPaint)
 
-            // Place the matching vocalized Arabic letter on the fine outer guide ring.
+            // Gold Android-native letter medallion: the soft warm face masks
+            // minute marks beneath it, while a dark bronze glyph keeps strong contrast.
+            // The station centre remains on the original outer track.
             val letterRadius = letterTrackRadius
             val letterX = cx + directionX * letterRadius
             val letterY = cy + directionY * letterRadius
-            stationLetterPaint.color = if (active) {
-                AnwarAndroidPalette.Tertiary
-            } else {
-                AnwarAndroidPalette.OnSurface
-            }
+            val badgeRadius = (radius * if (active) 0.086f else 0.078f).coerceAtLeast(dp(6f))
+
+            canvas.drawCircle(
+                letterX + dp(0.5f),
+                letterY + dp(1.2f),
+                badgeRadius + dp(0.4f),
+                letterBadgeShadowPaint
+            )
+
+            letterBadgeFillPaint.color = if (active) GOLD_BADGE_ACTIVE else GOLD_BADGE_SURFACE
+            canvas.drawCircle(letterX, letterY, badgeRadius, letterBadgeFillPaint)
+
+            letterBadgeStrokePaint.color = if (active) GOLD_BADGE_ACTIVE_STROKE else GOLD_BADGE_STROKE
+            letterBadgeStrokePaint.strokeWidth = if (active) dp(1.5f) else dp(1.1f)
+            canvas.drawCircle(letterX, letterY, badgeRadius, letterBadgeStrokePaint)
+
+            // A restrained inner highlight gives the gold surface a polished,
+            // tactile finish without reducing the glyph's contrast.
+            letterBadgeStrokePaint.color = if (active) GOLD_BADGE_HIGHLIGHT_ACTIVE else GOLD_BADGE_HIGHLIGHT
+            letterBadgeStrokePaint.strokeWidth = dp(0.65f)
+            canvas.drawArc(
+                letterX - badgeRadius * 0.68f,
+                letterY - badgeRadius * 0.68f,
+                letterX + badgeRadius * 0.68f,
+                letterY + badgeRadius * 0.68f,
+                205f,
+                125f,
+                false,
+                letterBadgeStrokePaint
+            )
+
+            stationLetterPaint.color = if (active) GOLD_BADGE_TEXT_ACTIVE else GOLD_BADGE_TEXT
+            stationLetterPaint.textSize = (radius * 0.145f).coerceAtLeast(dp(11f))
             stationLetterPaint.typeface = Typeface.create(
                 "serif",
-                if (active) Typeface.BOLD else Typeface.NORMAL
+                Typeface.BOLD
             )
             val letterBaseline = letterY -
                 (stationLetterPaint.fontMetrics.ascent + stationLetterPaint.fontMetrics.descent) / 2f
@@ -944,5 +986,15 @@ internal class NativeProsodyDialView(
         private val GREEN = AnwarAndroidPalette.Secondary
         private val GOLD = AnwarAndroidPalette.Tertiary
         private val GOLD_DARK = AnwarAndroidPalette.PrimaryDark
+
+        // Warm, high-contrast gold tuned for the small Arabic letter badges.
+        private val GOLD_BADGE_SURFACE = Color.rgb(255, 239, 199)
+        private val GOLD_BADGE_STROKE = Color.rgb(190, 137, 43)
+        private val GOLD_BADGE_TEXT = Color.rgb(91, 57, 13)
+        private val GOLD_BADGE_ACTIVE = Color.rgb(222, 166, 65)
+        private val GOLD_BADGE_ACTIVE_STROKE = Color.rgb(126, 78, 18)
+        private val GOLD_BADGE_TEXT_ACTIVE = Color.rgb(59, 37, 9)
+        private val GOLD_BADGE_HIGHLIGHT = Color.rgb(255, 250, 232)
+        private val GOLD_BADGE_HIGHLIGHT_ACTIVE = Color.rgb(255, 222, 151)
     }
 }
