@@ -10,6 +10,7 @@ android {
         buildConfig = true
     }
     compileSdk = 36
+    ndkVersion = "27.2.12479018"
     // The Android Gradle Plugin creates instrumentation tasks only for this
     // selected target build type. CI switches it to "hardened" for the R8 run.
     testBuildType = providers.gradleProperty("androidTestBuildType").orElse("debug").get()
