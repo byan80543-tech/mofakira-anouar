@@ -181,7 +181,7 @@ jobs:
       - name: Verify native Android separation from website UI and assets
         run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
-        run: gradle -p android assembleDebug testDebugUnitTest :shared-core:jvmTest
+        run: gradle -p android assembleDebug testDebugUnitTest assembleHardened testHardenedUnitTest :shared-core:jvmTest
       - name: Install Android API 35 emulator image for runtime security tests
         run: |
           yes | sdkmanager --licenses >/dev/null
@@ -262,6 +262,18 @@ jobs:
           adb shell input keyevent 82
       - name: Run Android instrumentation tests for encrypted storage and the isolated prosody engine
         run: gradle -p android :app:connectedDebugAndroidTest
+      - name: Run Android instrumentation tests against the isolated R8 hardened variant
+        run: gradle -p android :app:connectedHardenedAndroidTest
+      - name: Upload hardened APK and R8 mapping evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-android-hardened-r8-validation
+          path: |
+            android/app/build/outputs/apk/hardened/
+            android/app/build/outputs/mapping/hardened/mapping.txt
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Android instrumentation test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
