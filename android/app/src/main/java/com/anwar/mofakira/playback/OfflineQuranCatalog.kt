@@ -44,7 +44,6 @@ data class OfflineQuranBroadcastEntry(
 object OfflineQuranCatalog {
     private const val CATALOG_ASSET = "quran-library/catalog.json"
     private const val AUDIO_PREFIX = "quran-library/audio/"
-    private const val MIN_AUDIO_BYTES = 4_096L
     private const val MAX_MOROCCAN_RECITERS = 5
     private val idPattern = Regex("[a-z0-9][a-z0-9-]{1,63}")
     private val sha256Pattern = Regex("[a-fA-F0-9]{64}")
@@ -203,7 +202,7 @@ object OfflineQuranCatalog {
         if (!directory.exists() && !directory.mkdirs()) return null
         val target = File(directory, track.id + "." + extension).canonicalFile
         if (!target.path.startsWith(directory.path + File.separator)) return null
-        if (target.isFile && target.length() >= MIN_AUDIO_BYTES &&
+        if (target.isFile && target.length() >= 12L &&
             runCatching { isSupportedAudioFile(target, extension) && sha256(target) == track.sha256 }
                 .getOrDefault(false)
         ) return Uri.fromFile(target)
@@ -214,7 +213,6 @@ object OfflineQuranCatalog {
             context.assets.open(track.assetPath).use { input ->
                 temporary.outputStream().buffered().use { output -> input.copyTo(output) }
             }
-            require(temporary.length() >= MIN_AUDIO_BYTES) { "Bundled audio asset is too small" }
             require(isSupportedAudioFile(temporary, extension)) { "Unsupported or malformed audio file" }
             require(sha256(temporary) == track.sha256) { "Bundled audio asset hash mismatch" }
             if (target.exists() && !target.delete()) error("Unable to replace invalid cached audio")
@@ -250,7 +248,6 @@ object OfflineQuranCatalog {
                 total += count
                 digest.update(buffer, 0, count)
             }
-            require(total >= MIN_AUDIO_BYTES) { "Bundled audio asset is too small" }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
@@ -267,7 +264,7 @@ object OfflineQuranCatalog {
     }
 
     private fun isSupportedAudioFile(file: File, extension: String): Boolean {
-        if (!file.isFile || file.length() < MIN_AUDIO_BYTES) return false
+        if (!file.isFile || file.length() < 12L) return false
         val header = file.inputStream().buffered().use { readPrefix(it, 12) }
         return hasSupportedAudioSignature(extension, header)
     }
