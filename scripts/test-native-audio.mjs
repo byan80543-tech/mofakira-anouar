@@ -42,7 +42,7 @@ const radioStart = activity.indexOf("private fun renderRadio()");
 const radioEnd = activity.indexOf("private fun playAvailableQuranBroadcast(", radioStart);
 assert.ok(radioStart >= 0 && radioEnd > radioStart, "radio screen must be present");
 const radioScreen = activity.slice(radioStart, radioEnd);
-assert.match(radioScreen, /إذاعة أنوار المحلية للقرآن الكريم/);
+assert.match(activity, /if \(mode == MODE_RADIO\) "إذاعة أنوار المحلية للقرآن الكريم"/);
 assert.match(radioScreen, /يُتلى آناء الليل وأطراف النهار/);
 assert.match(radioScreen, /تشغيل إذاعة أنوار/);
 assert.doesNotMatch(radioScreen, /addAudioCardGrid|https?:\\/\\//,
