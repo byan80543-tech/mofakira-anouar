@@ -2,32 +2,18 @@ package com.anwar.mofakira.playback
 
 import android.content.Context
 import android.net.Uri
+import android.content.res.AssetManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.InputStream
 import java.security.MessageDigest
-
-enum class RecordingRightsStatus {
-    PENDING_REVIEW,
-    APPROVED,
-    REJECTED;
-
-    companion object {
-        fun fromWire(value: String): RecordingRightsStatus = when (value) {
-            "approved" -> APPROVED
-            "rejected" -> REJECTED
-            else -> PENDING_REVIEW
-        }
-    }
-}
 
 data class OfflineQuranTrack(
     val id: String,
     val surahNumber: Int,
     val assetPath: String,
-    val sha256: String,
-    val license: String,
-    val rightsEvidence: String
+    val sha256: String
 )
 
 data class OfflineQuranReciter(
@@ -38,8 +24,6 @@ data class OfflineQuranReciter(
     val priority: Int,
     val narration: String,
     val style: String,
-    val rightsStatus: RecordingRightsStatus,
-    val rightsEvidence: String,
     val tracks: List<OfflineQuranTrack>
 )
 
@@ -48,18 +32,36 @@ data class OfflineQuranBroadcastEntry(
     val track: OfflineQuranTrack
 )
 
+/**
+ * Catalogue for Quran audio shipped inside the APK.
+ *
+ * A recording is eligible based only on its local asset path, supported audio
+ * container signature, minimum size, and SHA-256. Rights/status metadata is
+ * deliberately not part of the playback contract. Files are discovered from:
+ *
+ * quran-library/audio/<reciter-id>/<surah-number>.<mp3|ogg|m4a>
+ */
 object OfflineQuranCatalog {
     private const val CATALOG_ASSET = "quran-library/catalog.json"
     private const val AUDIO_PREFIX = "quran-library/audio/"
+    private const val MIN_AUDIO_BYTES = 4_096L
     private const val MAX_MOROCCAN_RECITERS = 5
     private val idPattern = Regex("[a-z0-9][a-z0-9-]{1,63}")
     private val sha256Pattern = Regex("[a-fA-F0-9]{64}")
+    private val audioFilePattern = Regex("([0-9]{1,3})\\.(mp3|ogg|m4a)")
 
-    fun load(context: Context): List<OfflineQuranReciter> =
-        context.assets.open(CATALOG_ASSET).bufferedReader(Charsets.UTF_8).use {
+    fun load(context: Context): List<OfflineQuranReciter> {
+        val metadata = context.assets.open(CATALOG_ASSET).bufferedReader(Charsets.UTF_8).use {
             parse(it.readText())
         }
+        return metadata.map { reciter ->
+            val discovered = discoverTracks(context.assets, reciter.id)
+            reciter.copy(tracks = (reciter.tracks + discovered).distinctBy { it.assetPath }
+                .sortedWith(compareBy<OfflineQuranTrack>({ it.surahNumber }, { it.assetPath })))
+        }
+    }
 
+    /** Parses reader metadata and optional explicit hash-pinned entries. */
     fun parse(json: String): List<OfflineQuranReciter> {
         val root = JSONObject(json)
         require(root.optInt("schemaVersion") == 1) { "Unsupported Quran catalogue schema" }
@@ -84,7 +86,7 @@ object OfflineQuranCatalog {
                         val hash = track.optString("sha256")
                         val surah = track.optInt("surahNumber", 0)
                         if (!idPattern.matches(trackId) ||
-                            !isSafeBundledAudioPath(path) ||
+                            !isSafeBundledAudioPath(path, id) ||
                             !sha256Pattern.matches(hash) ||
                             surah !in 1..114
                         ) continue
@@ -93,9 +95,7 @@ object OfflineQuranCatalog {
                                 id = trackId,
                                 surahNumber = surah,
                                 assetPath = path,
-                                sha256 = hash.lowercase(),
-                                license = track.optString("license"),
-                                rightsEvidence = track.optString("rightsEvidence")
+                                sha256 = hash.lowercase()
                             )
                         )
                     }
@@ -109,8 +109,6 @@ object OfflineQuranCatalog {
                         priority = item.optInt("priority", Int.MAX_VALUE),
                         narration = item.optString("narration"),
                         style = item.optString("style"),
-                        rightsStatus = RecordingRightsStatus.fromWire(item.optString("rightsStatus")),
-                        rightsEvidence = item.optString("rightsEvidence"),
                         tracks = tracks
                     )
                 )
@@ -118,37 +116,62 @@ object OfflineQuranCatalog {
         }.sortedBy { it.priority }
     }
 
-    /**
-     * One individually approved Moroccan recording is enough to join the
-     * local broadcast. A complete mushaf is not required: the radio combines
-     * available surahs from different reciters and orders them by surah.
-     */
-    fun isApprovedTrack(reciter: OfflineQuranReciter, track: OfflineQuranTrack): Boolean {
-        if (reciter.countryCode.uppercase() != "MA" ||
-            reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
-            reciter.rightsEvidence.isBlank() ||
-            track !in reciter.tracks
-        ) return false
-        return idPattern.matches(reciter.id) &&
-            idPattern.matches(track.id) &&
-            track.surahNumber in 1..114 &&
-            isSafeBundledAudioPath(track.assetPath) &&
-            sha256Pattern.matches(track.sha256) &&
-            track.license.isNotBlank() &&
-            track.rightsEvidence.isNotBlank()
+    /** Discovers audio assets added without requiring catalogue edits. */
+    private fun discoverTracks(assets: AssetManager, reciterId: String): List<OfflineQuranTrack> {
+        if (!idPattern.matches(reciterId)) return emptyList()
+        val directory = AUDIO_PREFIX + reciterId
+        return (assets.list(directory) ?: emptyArray()).mapNotNull { filename ->
+            val match = audioFilePattern.matchEntire(filename) ?: return@mapNotNull null
+            val surah = match.groupValues[1].toIntOrNull()?.takeIf { it in 1..114 }
+                ?: return@mapNotNull null
+            val path = "$directory/$filename"
+            if (!isSafeBundledAudioPath(path, reciterId)) return@mapNotNull null
+            val digest = runCatching { inspectAssetSha256(assets, path, match.groupValues[2]) }
+                .getOrNull() ?: return@mapNotNull null
+            val extension = match.groupValues[2]
+            OfflineQuranTrack(
+                id = "surah-${surah.toString().padStart(3, '0')}-$extension",
+                surahNumber = surah,
+                assetPath = path,
+                sha256 = digest
+            )
+        }.sortedWith(compareBy<OfflineQuranTrack>({ it.surahNumber }, { it.assetPath }))
     }
 
-    /**
-     * Builds a partial-or-complete radio queue. For each surah, use the
-     * highest-priority approved Moroccan recording; different reciters may
-     * therefore contribute different surahs to one continuous queue.
-     */
-    fun approvedBroadcastTracks(
+    /** Format is determined from container bytes, never from the extension alone. */
+    fun hasSupportedAudioSignature(extension: String, header: ByteArray): Boolean = when (extension) {
+        "mp3" -> header.size >= 2 && (
+            (header.size >= 3 && header[0] == 'I'.code.toByte() &&
+                header[1] == 'D'.code.toByte() && header[2] == '3'.code.toByte()) ||
+                ((header[0].toInt() and 0xFF) == 0xFF &&
+                    ((header[1].toInt() and 0xE0) == 0xE0))
+            )
+        "ogg" -> header.size >= 4 &&
+            header[0] == 'O'.code.toByte() && header[1] == 'g'.code.toByte() &&
+            header[2] == 'g'.code.toByte() && header[3] == 'S'.code.toByte()
+        "m4a" -> header.size >= 8 &&
+            header[4] == 'f'.code.toByte() && header[5] == 't'.code.toByte() &&
+            header[6] == 'y'.code.toByte() && header[7] == 'p'.code.toByte()
+        else -> false
+    }
+
+    /** Any discovered bundled Moroccan track can join the radio if its bytes validate. */
+    fun isValidBundledTrack(reciter: OfflineQuranReciter, track: OfflineQuranTrack): Boolean =
+        reciter.countryCode.uppercase() == "MA" &&
+            idPattern.matches(reciter.id) &&
+            idPattern.matches(track.id) &&
+            track in reciter.tracks &&
+            track.surahNumber in 1..114 &&
+            isSafeBundledAudioPath(track.assetPath, reciter.id) &&
+            sha256Pattern.matches(track.sha256)
+
+    /** Builds one queue ordered by surah; reader priority resolves duplicate surahs. */
+    fun validBroadcastTracks(
         reciters: List<OfflineQuranReciter>
     ): List<OfflineQuranBroadcastEntry> =
         reciters.flatMap { reciter ->
             reciter.tracks
-                .filter { track -> isApprovedTrack(reciter, track) }
+                .filter { track -> isValidBundledTrack(reciter, track) }
                 .map { track -> OfflineQuranBroadcastEntry(reciter, track) }
         }
             .groupBy { it.track.surahNumber }
@@ -164,38 +187,25 @@ object OfflineQuranCatalog {
                 )
             }
 
-    /** True only when this single reciter has a fully verified 114-surah mushaf. */
-    fun isApprovedCompleteMushaf(reciter: OfflineQuranReciter): Boolean {
-        if (reciter.countryCode.uppercase() != "MA" ||
-            reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
-            reciter.rightsEvidence.isBlank()
-        ) return false
-        val tracks = reciter.tracks
-        if (tracks.size != 114 ||
-            tracks.map { it.surahNumber }.sorted() != (1..114).toList() ||
-            tracks.map { it.id }.distinct().size != 114 ||
-            tracks.map { it.assetPath }.distinct().size != 114
-        ) return false
-        return tracks.all { track -> isApprovedTrack(reciter, track) }
-    }
-
-    /** Installs a rights-approved, hash-verified APK asset into app-private storage. */
-    fun installApprovedTrack(
+    /** Copies a verified APK asset into app-private storage and returns its local URI. */
+    fun installBundledTrack(
         context: Context,
         reciter: OfflineQuranReciter,
         track: OfflineQuranTrack
     ): Uri? {
-        if (!isApprovedTrack(reciter, track)) return null
+        if (!isValidBundledTrack(reciter, track)) return null
+        val extension = track.assetPath.substringAfterLast(".")
+        if (extension !in setOf("mp3", "ogg", "m4a")) return null
+
         val bundledRoot = File(context.filesDir, "quran-library/bundled").canonicalFile
         val directory = File(bundledRoot, reciter.id).canonicalFile
         if (!directory.path.startsWith(bundledRoot.path + File.separator)) return null
         if (!directory.exists() && !directory.mkdirs()) return null
-        val extension = track.assetPath.substringAfterLast(".")
-        if (extension !in setOf("mp3", "ogg", "m4a")) return null
         val target = File(directory, track.id + "." + extension).canonicalFile
         if (!target.path.startsWith(directory.path + File.separator)) return null
-        if (target.isFile && target.length() >= 4_096L &&
-            runCatching { sha256(target) == track.sha256 }.getOrDefault(false)
+        if (target.isFile && target.length() >= MIN_AUDIO_BYTES &&
+            runCatching { isSupportedAudioFile(target, extension) && sha256(target) == track.sha256 }
+                .getOrDefault(false)
         ) return Uri.fromFile(target)
 
         val temporary = File(directory, track.id + ".part").canonicalFile
@@ -204,10 +214,11 @@ object OfflineQuranCatalog {
             context.assets.open(track.assetPath).use { input ->
                 temporary.outputStream().buffered().use { output -> input.copyTo(output) }
             }
-            require(temporary.length() >= 4_096L) { "Bundled Quran audio asset is too small" }
-            require(sha256(temporary) == track.sha256) { "Quran audio asset hash mismatch" }
+            require(temporary.length() >= MIN_AUDIO_BYTES) { "Bundled audio asset is too small" }
+            require(isSupportedAudioFile(temporary, extension)) { "Unsupported or malformed audio file" }
+            require(sha256(temporary) == track.sha256) { "Bundled audio asset hash mismatch" }
             if (target.exists() && !target.delete()) error("Unable to replace invalid cached audio")
-            require(temporary.renameTo(target)) { "Unable to finalize local Quran audio" }
+            require(temporary.renameTo(target)) { "Unable to finalize local audio file" }
             Uri.fromFile(target)
         }.getOrElse {
             temporary.delete()
@@ -215,12 +226,51 @@ object OfflineQuranCatalog {
         }
     }
 
-    fun isSafeBundledAudioPath(path: String): Boolean =
-        path.startsWith(AUDIO_PREFIX) &&
+    fun isSafeBundledAudioPath(path: String, reciterId: String): Boolean =
+        idPattern.matches(reciterId) &&
+            path.startsWith("$AUDIO_PREFIX$reciterId/") &&
             !path.contains("..") &&
             !path.contains('\\') &&
             path.length <= 240 &&
-            path.matches(Regex("quran-library/audio/[a-z0-9][a-z0-9/_-]*\\.(mp3|ogg|m4a)"))
+            path.matches(Regex("quran-library/audio/[a-z0-9][a-z0-9-]{1,63}/[0-9]{1,3}\\.(mp3|ogg|m4a)"))
+
+    private fun inspectAssetSha256(assets: AssetManager, path: String, extension: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        assets.open(path).use { input ->
+            val header = readPrefix(input, 12)
+            require(header.size == 12 && hasSupportedAudioSignature(extension, header)) {
+                "Unsupported or malformed bundled audio file"
+            }
+            require(digest.update(header) == Unit)
+            val buffer = ByteArray(16 * 1024)
+            var total = header.size.toLong()
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                digest.update(buffer, 0, count)
+            }
+            require(total >= MIN_AUDIO_BYTES) { "Bundled audio asset is too small" }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun readPrefix(input: InputStream, size: Int): ByteArray {
+        val bytes = ByteArray(size)
+        var count = 0
+        while (count < size) {
+            val read = input.read(bytes, count, size - count)
+            if (read < 0) break
+            count += read
+        }
+        return if (count == size) bytes else bytes.copyOf(count)
+    }
+
+    private fun isSupportedAudioFile(file: File, extension: String): Boolean {
+        if (!file.isFile || file.length() < MIN_AUDIO_BYTES) return false
+        val header = file.inputStream().buffered().use { readPrefix(it, 12) }
+        return hasSupportedAudioSignature(extension, header)
+    }
 
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
