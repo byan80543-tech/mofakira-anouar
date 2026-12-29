@@ -100,12 +100,12 @@ fun NativeHomeScreen(
     var ownershipDialogOpen by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
-    val accent = AnwarPalette.Primary
-    val pageBackground = if (darkMode) Color(AnwarAndroidPalette.DarkBackground) else AnwarPalette.Background
+    val accent = if (darkMode) AnwarPalette.Primary else HomeGold
+    val pageBackground = if (darkMode) Color(AnwarAndroidPalette.DarkBackground) else Color.White
     val mainText = if (darkMode) Color(AnwarAndroidPalette.DarkOnSurface) else AnwarPalette.Ink
     val mutedText = if (darkMode) Color(AnwarAndroidPalette.DarkMuted) else HomeHint
-    val panelBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else HomeSearch
-    val panelBorder = if (darkMode) Color(AnwarAndroidPalette.DarkOutline) else HomeBorder
+    val panelBackground = if (darkMode) Color(AnwarAndroidPalette.DarkSurfaceVariant) else Color.White
+    val panelBorder = if (darkMode) Color(AnwarAndroidPalette.DarkOutline) else Color(0xFFE8D8B4)
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Box(
@@ -117,8 +117,8 @@ fun NativeHomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
-                        .background(HomeNavy)
+                        .height(58.dp)
+                        .background(if (darkMode) HomeNavy else Color.White)
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -129,19 +129,32 @@ fun NativeHomeScreen(
                             .semantics { contentDescription = "فتح قوائم المفكرة" }
                             .clip(CircleShape)
                             .clickable { drawerOpen = true },
-                        color = Color.White.copy(alpha = 0.10f),
-                        shape = CircleShape
+                        color = if (darkMode) Color.White.copy(alpha = 0.10f) else HomeGold.copy(alpha = 0.10f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, if (darkMode) Color.White.copy(alpha = 0.18f) else HomeGold.copy(alpha = 0.28f))
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            HomeGlyphIcon(HomeGlyph.MENU, Color.White, Modifier.size(23.dp))
+                            HomeGlyphIcon(
+                                HomeGlyph.MENU,
+                                if (darkMode) Color.White else HomeGold,
+                                Modifier.size(23.dp)
+                            )
                         }
                     }
+                    Text(
+                        "مفكرة أنوار",
+                        color = if (darkMode) Color.White else HomeNavy,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Spacer(Modifier.weight(1f))
                     HomeHeaderAction(
                         glyph = HomeGlyph.LOCK,
                         label = "قفل المفكرة",
                         onClick = onLockApp,
-                        iconTint = HomeGold
+                        iconTint = HomeGold,
+                        containerColor = if (darkMode) Color.White.copy(alpha = 0.10f) else HomeGold.copy(alpha = 0.10f),
+                        borderColor = if (darkMode) Color.White.copy(alpha = 0.18f) else HomeGold.copy(alpha = 0.28f)
                     )
                 }
 
@@ -185,12 +198,7 @@ fun NativeHomeScreen(
                                 shape = CircleShape
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        "+",
-                                        color = Color.White,
-                                        fontSize = 48.sp,
-                                        fontWeight = FontWeight.Light
-                                    )
+                                    HomeGlyphIcon(HomeGlyph.PLUS, Color.White, Modifier.size(34.dp))
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
@@ -199,6 +207,12 @@ fun NativeHomeScreen(
                                 color = mainText,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                "مساحة هادئة لكتاباتك وأفكارك",
+                                color = mutedText,
+                                fontSize = 12.sp
                             )
                         }
                     }
@@ -656,7 +670,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU, BOOK, CLOCK, QR, SUPPORT, OWNERSHIP, PHONE, WHATSAPP, FACEBOOK
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU, PLUS, BOOK, CLOCK, QR, SUPPORT, OWNERSHIP, PHONE, WHATSAPP, FACEBOOK
 }
 
 @Composable
@@ -665,7 +679,9 @@ private fun HomeHeaderAction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = Color.White
+    iconTint: Color = Color.White,
+    containerColor: Color = Color.White.copy(alpha = 0.10f),
+    borderColor: Color = Color.White.copy(alpha = 0.18f)
 ) {
     Surface(
         modifier = modifier
@@ -674,8 +690,8 @@ private fun HomeHeaderAction(
             .clip(CircleShape)
             .clickable(onClick = onClick),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Box(contentAlignment = Alignment.Center) {
             HomeGlyphIcon(glyph, iconTint, Modifier.size(21.dp))
@@ -824,6 +840,10 @@ private fun HomeGlyphIcon(
                 HomeGlyph.MENU -> {
                     drawSegment(3f, 8f, 21f, 8f)
                     drawSegment(3f, 16f, 18f, 16f)
+                }
+                HomeGlyph.PLUS -> {
+                    drawSegment(12f, 4f, 12f, 20f)
+                    drawSegment(4f, 12f, 20f, 12f)
                 }
                 HomeGlyph.BOOK -> outline {
                     moveTo(3f, 5f)
