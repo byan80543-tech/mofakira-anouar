@@ -45,7 +45,7 @@ const radioScreen = activity.slice(radioStart, radioEnd);
 assert.match(activity, /if \(mode == MODE_RADIO\) "إذاعة أنوار المحلية للقرآن الكريم"/);
 assert.match(radioScreen, /يُتلى آناء الليل وأطراف النهار/);
 assert.match(radioScreen, /تشغيل إذاعة أنوار/);
-assert.doesNotMatch(radioScreen, /addAudioCardGrid|https?:\\/\\//,
+assert.ok(!radioScreen.includes('addAudioCardGrid') && !radioScreen.includes('http://') && !radioScreen.includes('https://'),
   "radio is one local station, not a visible list of external sources or source clips");
 
 assert.doesNotMatch(activity, /ACTION_OPEN_DOCUMENT|ACTION_GET_CONTENT|MediaStore\.Audio|READ_MEDIA_AUDIO|WorkManager|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog/,
