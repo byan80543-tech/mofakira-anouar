@@ -68,7 +68,8 @@ jobs:
             exit 0
           fi
 
-          LAST_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // ""')"
+          RELEASES_JSON="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
+          LAST_TAG="$(jq -r '[.[][] | select(.tag_name | startswith("android-v"))][0].tag_name // ""' <<< "$RELEASES_JSON")"
           if [[ -z "$LAST_TAG" ]]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             {
