@@ -81,6 +81,10 @@
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:exported="false" />
         <activity
+            android:name=".NativeQrGeneratorActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+        <activity
             android:name=".NativeWritingActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:exported="false" />
