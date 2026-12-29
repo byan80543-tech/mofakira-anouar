@@ -14,6 +14,7 @@ const launcher = read('android/app/src/main/java/com/anwar/mofakira/NativeRadioQ
 const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const quran = read('android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranCatalog.kt');
+const quranAssetCatalog = read('android/app/src/main/assets/quran-library/catalog.json');
 const policy = read('android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt');
 
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
@@ -27,7 +28,12 @@ assert.match(activity, /class NativeAudioActivity/);
 assert.match(activity, /OfflineQuranCatalog\.installApprovedTrack/);
 assert.match(activity, /OfflineQuranCatalog\.approvedBroadcastTracks/);
 assert.match(activity, /OfflineQuranPlaybackPolicy\.isAllowedMediaItem/);
-assert.match(activity, /إذاعة أنوار المحلية/);
+assert.match(activity, /إذاعة أنوار المحلية للقرآن الكريم/);
+assert.match(activity, /يُتلى آناء الليل وأطراف النهار/);
+assert.doesNotMatch(activity, /https?:\\/\\//,
+  'the native radio screen must not expose external source URLs');
+assert.doesNotMatch(quranAssetCatalog, /https?:\\/\\/|biographySources/,
+  'external research links must remain in development documentation, not in the app asset catalogue');
 assert.match(activity, /Player\.REPEAT_MODE_ALL/);
 assert.match(activity, /playAvailableQuranBroadcast/);
 assert.doesNotMatch(activity, /ACTION_OPEN_DOCUMENT|ACTION_GET_CONTENT|MediaStore\.Audio|READ_MEDIA_AUDIO|WorkManager|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog/,
