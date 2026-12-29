@@ -87,10 +87,10 @@ assert.match(activity, /EXTRA_OPEN_WRITING_AFTER_AUTH/);
 assert.match(activity, /if \(openWritingAfterAuth\)/);
 assert.match(activity, /if \(archiveOnly\) addButton\.visibility = View\.GONE/);
 assert.match(activity, /private fun showNativeBookExportOptions\(\)/);
-assert.match(activity, /type = "application\\/pdf"/,
+assert.ok(activity.includes('type = "application/pdf"'),
   "ordinary saved writings remain exportable as a standard PDF document");
 assert.match(activity, /REQUEST_BOOK_PDF_EXPORT/);
-assert.match(activity, /مختارات-من-مفكرة-أنوار\\.pdf/);
+assert.ok(activity.includes("مختارات-من-مفكرة-أنوار.pdf"));
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
 const privateCard = activity.slice(
   activity.indexOf('private fun noteCard(note: NativeNotebookNote): View'),
