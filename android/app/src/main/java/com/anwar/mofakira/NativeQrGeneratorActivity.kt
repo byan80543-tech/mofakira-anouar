@@ -47,7 +47,7 @@ class NativeQrGeneratorActivity : Activity() {
 
     private fun buildScreen(): View {
         val scroll = ScrollView(this).apply {
-            fillViewport = true
+            isFillViewport = true
             setBackgroundColor(AnwarAndroidPalette.Background)
         }
         val content = LinearLayout(this).apply {
@@ -87,7 +87,7 @@ class NativeQrGeneratorActivity : Activity() {
             textSize = 16f
             setTextColor(AnwarAndroidPalette.OnSurface)
             setHintTextColor(AnwarAndroidPalette.Muted)
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_DONE
