@@ -17,14 +17,16 @@ assert.notEqual(radioStart, -1, "The local radio section must remain separate.")
 const quranScreen = activity.slice(quranStart, radioStart);
 assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
 assert.ok(quranScreen.includes("OfflineQuranCatalog.load(this)"));
-assert.ok(quranScreen.includes("RecordingRightsStatus.APPROVED"));
-assert.ok(quranScreen.includes("OfflineQuranCatalog.installApprovedTrack"));
+assert.ok(quranScreen.includes("OfflineQuranCatalog.installBundledTrack"));
+assert.ok(quranScreen.includes("OfflineQuranCatalog.isValidBundledTrack"));
 assert.ok(quranScreen.includes("addAudioCardGrid"));
 
-assert.ok(activity.includes("OfflineQuranCatalog.approvedBroadcastTracks"));
+assert.ok(activity.includes("OfflineQuranCatalog.validBroadcastTracks"));
 assert.ok(activity.includes("Player.REPEAT_MODE_ALL"));
 assert.ok(activity.includes("playAvailableQuranBroadcast"));
 assert.ok(activity.includes("إذاعة أنوار المحلية"));
+assert.doesNotMatch(activity, /RecordingRightsStatus|rightsStatus|rightsEvidence|isApprovedTrack|approvedBroadcastTracks/,
+  "Rights-review metadata must not gate local audio playback.");
 assert.doesNotMatch(activity, /renderDownloadableQuranCatalog|showQuranEditionSurahActions|downloadQuranEditionSurah|playQuranEditionSurah|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog|WorkManager/,
   "No Quran stream or download pipeline remains.");
 
@@ -32,9 +34,10 @@ assert.doesNotMatch(mediaCatalog, /https|radio\.mp3|LiveStation/);
 assert.ok(mediaCatalog.includes("الفاتحة"));
 assert.ok(mediaCatalog.includes("الناس"));
 assert.match(quranCatalog, /MAX_MOROCCAN_RECITERS = 5/);
-assert.match(quranCatalog, /tracks\.size != 114/);
-assert.match(quranCatalog, /countryCode\.uppercase\(\) != "MA"/);
-assert.match(quranCatalog, /rightsEvidence/);
+assert.ok(quranCatalog.includes("assets.list"));
+assert.ok(quranCatalog.includes("hasSupportedAudioSignature"));
+assert.ok(quranCatalog.includes("sha256(temporary) == track.sha256"));
+assert.doesNotMatch(quranCatalog, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/);
 assert.ok(policy.includes("quran-library/bundled"));
 assert.ok(policy.includes('startsWith("offline-quran:")'));
 assert.doesNotMatch(policy, /https|radio:/);
@@ -49,4 +52,4 @@ for (const retired of [
 ]) assert.equal(exists(retired), false, "Retired network audio source must be absent: " + retired);
 
 assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/);
-console.log("Native Quran audio and radio are local-only; radio requires a individually approved Moroccan surahs, including mixed-reciter queues.");
+console.log("Native Quran surah library and radio use automatically discovered, hash-verified local assets only.");
