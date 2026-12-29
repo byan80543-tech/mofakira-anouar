@@ -58,11 +58,11 @@ assert.ok(quran.includes('quran-library/audio/'));
 assert.ok(quran.includes('quran-library/bundled'));
 assert.match(quran, /context\.assets\.open/);
 assert.match(quran, /sha256\(temporary\) == track\.sha256/);
-assert.match(quran, /fun isValidBundledTrack/);
-assert.match(quran, /validBroadcastTracks/);
-assert.match(quran, /fun discoverTracks/);
+assert.ok(quran.includes('fun isValidBundledTrack'));
+assert.ok(quran.includes('validBroadcastTracks'));
+assert.ok(quran.includes('fun discoverTracks'));
 assert.ok(quran.includes('assets.list'));
-assert.match(quran, /hasSupportedAudioSignature/);
+assert.ok(quran.includes('hasSupportedAudioSignature'));
 assert.doesNotMatch(quran, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/,
   'local audio admission must not depend on rights status or evidence metadata');
 assert.ok(quranAudioReadme.includes('quran-library/audio/<reciter-id>'));
