@@ -139,7 +139,7 @@ jobs:
             exit 1
           }
           TAG="android-v${VERSION_NAME}-b${VERSION_CODE}"
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >/dev/null 2>&1; then
             echo "::error::Android release $TAG already exists; refusing to rebuild or overwrite it."
             exit 1
           fi
@@ -389,7 +389,7 @@ jobs:
           VERSION_CODE: ${{ steps.package.outputs.version_code }}
         run: |
           set -euo pipefail
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" >/dev/null 2>&1; then
             echo "::error::Android version $TAG already exists. Increment versionCode in android/app/build.gradle.kts before publishing another installable update."
             exit 1
           fi
