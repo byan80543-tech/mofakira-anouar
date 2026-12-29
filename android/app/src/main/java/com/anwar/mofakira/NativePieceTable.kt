@@ -15,9 +15,12 @@ internal class NativePieceTable(initialText: String = "") {
     private val original = initialText
     private val additions = ArrayList<String>()
     private val pieces = ArrayList<BufferRef>()
+    // Kept independently so each IME edit does not scan every piece just to
+    // obtain the current document length.
+    private var documentLength = initialText.length
 
     val length: Int
-        get() = pieces.sumOf { it.length }
+        get() = documentLength
 
     val pieceCount: Int
         get() = pieces.size
@@ -33,6 +36,7 @@ internal class NativePieceTable(initialText: String = "") {
         val bufferIndex = additions.size
         additions += text
         pieces.add(index, BufferRef(bufferIndex, 0, text.length))
+        documentLength += text.length
         coalesceAround(index)
     }
 
@@ -44,6 +48,7 @@ internal class NativePieceTable(initialText: String = "") {
         val startIndex = splitAt(start)
         val endIndex = splitAt(end)
         repeat(endIndex - startIndex) { pieces.removeAt(startIndex) }
+        documentLength -= end - start
         coalesceAround(startIndex)
     }
 
