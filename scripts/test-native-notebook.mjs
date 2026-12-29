@@ -66,7 +66,17 @@ assert.match(nativeHome, /HomeDrawerRow/);
 assert.ok(nativeHome.includes("HomeGlyph.MENU"));
 assert.doesNotMatch(nativeHome, /HomeLandingAction|HomeServicesLauncher|label = "المفكرة"/);
 assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
+assert.doesNotMatch(religiousGate, /NativeLibraryActivity/,
+  "the religious gate no longer exposes a phone-file library shortcut");
+assert.match(religiousGate, /private fun tasbihShortcut\(\)/);
+assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
+assert.match(nativeHome, /else Color\.WHITE/,
+  "the first native home opens into a clean white daytime surface");
+assert.match(nativeHome, /HomeGlyph\.PLUS/,
+  "the primary writing action uses a native plus glyph");
+assert.match(nativeHome, /else HomeGold/,
+  "the daylight notebook actions use the gold Android accent");
 assert.equal(fs.existsSync(legacyActivityPath), false,
   "the old in-app web activity is removed while the encrypted notebook remains native");
 
@@ -83,6 +93,13 @@ const privateCard = activity.slice(
 );
 assert.doesNotMatch(privateCard, /note\.title|note\.text|note\.richHtml/,
   'saved cards must never render a work title, plaintext excerpt or rich-text source');
+assert.doesNotMatch(activity, /🪶|💡|📜|⭐/,
+  "native notebook cards contain no emoji markers");
+assert.match(privateCard, /NativeNotebookToolbarGlyphView/,
+  "saved-work categories use path-drawn Android glyphs");
+assert.match(activity, /private fun typeGlyph\(type: String\)/);
+assert.match(activity, /NativeNotebookToolbarGlyphView\(this@NativeNotebookActivity, "plus", Color\.WHITE\)/,
+  "new work is opened from a native gold plus action");
 assert.match(privateCard, /"عمل محفوظ"/,
   'the private card uses a fixed neutral title');
 assert.match(privateCard, /"المحتوى مخفي في البطاقة"/,
@@ -219,12 +236,22 @@ assert.match(editorScreen, /saveEditor\s*\{\s*saved\s*->\s*if \(saved && !isFini
   'the shield locks only after the encrypted card save succeeds');
 assert.match(editorScreen, /saveOrCloseEditor = \{/,
   'leaving a non-empty writing page saves it as its own notebook card');
+assert.match(editorScreen, /hint = "عنوان اختياري"/,
+  "the optional title has a short, discreet label");
+assert.match(editorScreen, /textSize = 14f/,
+  "the optional title is visually subordinate to the writing body");
+assert.match(editorScreen, /maxLines = 1/,
+  "the optional title stays on a single compact line");
+assert.doesNotMatch(editorScreen, /editorHeaderAction\("tools"|backAction|NativeNotebookToolbarGlyphView\(this@NativeNotebookActivity, "back"/,
+  "the primary writing page has no redundant tools or back icon above the page");
+assert.doesNotMatch(editorScreen, /editorDockGlyphButton\("keyboard"/,
+  "the system keyboard is not duplicated by a keyboard icon in the writing dock");
 assert.match(activity, /saveActiveEditorOnPause = \{ saveEditor\(\) \}/,
   'the current work is prepared for verified saving before the app leaves the foreground');
 assert.match(activity, /override fun onPause\(\)[\s\S]*?saveActiveEditorOnPause\?\.invoke\(\)/,
   'leaving the foreground saves the active card before the notebook relocks');
 assert.match(editorScreen, /saveOrCloseEditor\?\.invoke\(\) \?: closeEditor\(\)/,
-  'the header back action and Android back save the current work before returning to cards');
+  'Android Back saves the current work before returning to the cards');
 assert.match(editorScreen, /editorDockGlyphButton\("list"/,
   'paragraph controls use the native dock');
 assert.match(editorScreen, /editorDockTextButton\("Aa"/,
