@@ -70,15 +70,14 @@ assert.doesNotMatch(notebook, /private fun showServicesMenu|private fun toggleRa
 assert.ok(home.includes("HomeGlyph.RADIO"));
 assert.ok(home.includes("HomeGlyph.ARCHIVE"));
 
-assert.match(portal, /الخدمات القرآنية والدينية/);
-for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','القرآن الكريم','السور والقراء والتلاوات','الإذاعات','محطات البث المباشر','الدروس والمحاضرات','السلاسل والدروس الصوتية','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
-  assert.ok(portal.includes(label), 'Second screen retains original label: ' + label);
+assert.match(portal, /الخدمات الدينية/);
+for (const label of ['أصوات الأذان','اختيار الصوت والتنبيهات','إذاعة أنوار المحلية','سورة البقرة بصوت عبد الرحمن بنموسى','أذكار التحصين','الأذكار اليومية والرقية','السبحة']) {
+  assert.ok(portal.includes(label), 'Religious screen retains the requested local services: ' + label);
 }
 assert.doesNotMatch(portal, /بوابة الدين/, 'The visible service screen must not be named بوابة الدين.');
-assert.match(portal, /NativeAudioActivity\.MODE_LESSONS/);
-assert.doesNotMatch(portal, /NativeAudioWebActivity::class\.java/,
-  "the religious gateway must not route Quran, radio or lessons through WebView");
-assert.match(portal, /NativeAudioActivity::class\.java/);
+assert.doesNotMatch(portal, /القرآن الكريم|الدروس والمحاضرات|الابتهالات|NativeAudioActivity/);
+assert.match(portal, /openRadio\(\)/);
+assert.match(portal, /NativeRadioQuickLaunchActivity::class\.java/);
 assert.match(portal, /NativePrayerActivity::class\.java/);
 assert.match(portal, /NativeAdhkarActivity::class\.java/);
 assert.match(portal, /NativeTasbihActivity::class\.java/);
@@ -93,6 +92,8 @@ assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity has been retired from the Android manifest');
 assert.match(manifest, /android:name="\.NativeAudioActivity"/,
   'the native Media3 audio activity remains registered');
+assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/,
+  'the one-tap radio activity is registered');
 assert.match(gradle, /versionCode = \d+/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
@@ -101,4 +102,4 @@ assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/,
   'the production application identity is unchanged');
 assert.match(workflow, /node scripts\/test-native-gateway\.mjs/);
 
-console.log('Native notebook landing, original service labels, native navigation and retired audio WebView registration are valid.');
+console.log('Native notebook landing, reduced religious services and one-tap local radio routing are valid.');
