@@ -2293,7 +2293,7 @@ class NativeWritingActivity : ComponentActivity() {
             isFillViewport = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
-        keyScroll.addView(keyRows, ScrollView.LayoutParams(
+        keyScroll.addView(keyRows, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         val screenHeightDp = (resources.displayMetrics.heightPixels /
