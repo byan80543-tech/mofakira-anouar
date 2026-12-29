@@ -27,7 +27,6 @@ import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
 import com.anwar.mofakira.playback.OfflineQuranCatalog
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
-import com.anwar.mofakira.playback.RecordingRightsStatus
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.Locale
 import java.util.concurrent.Executor
@@ -342,24 +341,21 @@ class NativeAudioActivity : Activity() {
         renderOfflineQuranLibrary()
     }
 
-    /** Only bundled recordings with verified redistribution rights are shown. */
+    /** Bundled recordings are admitted by local path, audio format and SHA-256. */
     private fun renderOfflineQuranLibrary() {
         val reciters = runCatching { OfflineQuranCatalog.load(this) }.getOrElse {
             statusText.text = "تعذّر فتح المكتبة المحلية."
             return
         }
         val playableReciters = reciters.mapNotNull { reciter ->
-            val approved = reciter.tracks.filter {
-                reciter.rightsStatus == RecordingRightsStatus.APPROVED &&
-                    it.license.isNotBlank() &&
-                    it.rightsEvidence.isNotBlank() &&
-                    reciter.rightsEvidence.isNotBlank()
+            val available = reciter.tracks.filter {
+                OfflineQuranCatalog.isValidBundledTrack(reciter, it)
             }
-            if (approved.isEmpty()) null else reciter to approved
+            if (available.isEmpty()) null else reciter to available
         }
         if (playableReciters.isEmpty()) {
             contentArea.addView(text(
-                "ستظهر التلاوات هنا عند تضمين التسجيلات المعتمدة داخل حزمة المفكرة.",
+                "ستظهر التلاوات هنا تلقائيًا عند إضافة ملفاتها الصوتية المحلية إلى حزمة المفكرة.",
                 12f, muted, top = 10, bottom = 10
             ))
             return
@@ -400,7 +396,7 @@ class NativeAudioActivity : Activity() {
             },
             key = { track -> "offline-quran:${reciter.id}:${track.id}" }
         ) { track ->
-            playApprovedOfflineTrack(reciter, track)
+            playBundledOfflineTrack(reciter, track)
         }
     }
 
@@ -410,7 +406,7 @@ class NativeAudioActivity : Activity() {
     ) {
         statusText.text = "جارٍ تجهيز التلاوة…"
         Thread({
-            val uri = OfflineQuranCatalog.installApprovedTrack(this, reciter, track)
+            val uri = OfflineQuranCatalog.installBundledTrack(this, reciter, track)
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (uri == null) {
@@ -438,7 +434,7 @@ class NativeAudioActivity : Activity() {
     }
 
     /**
-     * Local radio starts with whatever individually verified Moroccan
+     * Local radio starts with whatever individually validated Moroccan
      * surahs are available. The queue may combine several reciters.
      */
     private fun renderRadio() {
@@ -456,10 +452,10 @@ class NativeAudioActivity : Activity() {
                 statusText.text = "تعذّر تجهيز إذاعة أنوار المحلية."
                 return
             }
-        val broadcast = OfflineQuranCatalog.approvedBroadcastTracks(reciters)
+        val broadcast = OfflineQuranCatalog.validBroadcastTracks(reciters)
         if (broadcast.isEmpty()) {
             contentArea.addView(text(
-                "تتهيأ الإذاعة لأول التلاوات المحلية. ستبدأ بما يتيسر من المقاطع المعتمدة، ثم تتسع تباعًا.",
+                "تتهيأ الإذاعة لأول التلاوات المحلية. ستبدأ بما يتيسر من الملفات الصوتية المحلية السليمة، ثم تتسع تباعًا.",
                 12f, muted, top = 8, bottom = 8
             ))
             statusText.text = "إذاعة أنوار المحلية في انتظار أول تلاوة مضمّنة."
@@ -495,10 +491,10 @@ class NativeAudioActivity : Activity() {
         entries: List<com.anwar.mofakira.playback.OfflineQuranBroadcastEntry>
     ) {
         if (entries.isEmpty() || entries.any { entry ->
-                !OfflineQuranCatalog.isApprovedTrack(entry.reciter, entry.track)
+                !OfflineQuranCatalog.isValidBundledTrack(entry.reciter, entry.track)
             }
         ) {
-            statusText.text = "رُفض تشغيل قائمة لا تجتاز التحقق من التسجيلات."
+            statusText.text = "تعذّر التحقق من ملفات الإذاعة المحلية."
             return
         }
         statusText.text = "جارٍ التحقق من التلاوات المحلية وتجهيز الإذاعة…"
