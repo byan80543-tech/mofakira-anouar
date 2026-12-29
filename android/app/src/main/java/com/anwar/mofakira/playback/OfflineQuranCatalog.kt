@@ -109,6 +109,30 @@ object OfflineQuranCatalog {
         }.sortedBy { it.priority }
     }
 
+    /**
+     * A reciter is eligible for the local radio only when all 114 surahs are
+     * present exactly once and both the recitation and every recording have
+     * documented redistribution approval.
+     */
+    fun isApprovedCompleteMushaf(reciter: OfflineQuranReciter): Boolean {
+        if (reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
+            reciter.rightsEvidence.isBlank()
+        ) return false
+        val tracks = reciter.tracks
+        if (tracks.size != 114 ||
+            tracks.map { it.surahNumber }.sorted() != (1..114).toList() ||
+            tracks.map { it.id }.distinct().size != 114 ||
+            tracks.map { it.assetPath }.distinct().size != 114
+        ) return false
+        return tracks.all { track ->
+            idPattern.matches(track.id) &&
+                isSafeBundledAudioPath(track.assetPath) &&
+                sha256Pattern.matches(track.sha256) &&
+                track.license.isNotBlank() &&
+                track.rightsEvidence.isNotBlank()
+        }
+    }
+
     /** Installs a rights-approved, hash-verified APK asset into app-private storage. */
     fun installApprovedTrack(
         context: Context,
