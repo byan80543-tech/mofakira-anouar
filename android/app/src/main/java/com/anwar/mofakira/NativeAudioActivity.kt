@@ -6,8 +6,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -25,7 +23,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.anwar.mofakira.playback.LiveStation
 import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaService
 import com.anwar.mofakira.playback.OfflineQuranCatalog
@@ -77,13 +74,10 @@ class NativeAudioActivity : Activity() {
     private var selectedOfflineReciterId: String? = null
 
     private var mode = MODE_QURAN
-    private var radioAutoStartPending = false
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
     private var isAdjustingVolume = false
-    private var stations: List<LiveStation> = emptyList()
-    private var selectedStation: LiveStation? = null
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) = syncPlayerUi()
 
@@ -117,7 +111,6 @@ class NativeAudioActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mode = normalizeMode(intent.getStringExtra(EXTRA_MODE))
-        radioAutoStartPending = mode == MODE_RADIO
         window.statusBarColor = navy
         window.navigationBarColor = cream
         @Suppress("DEPRECATION")
@@ -134,9 +127,6 @@ class NativeAudioActivity : Activity() {
         handler.removeCallbacks(progressTicker)
         handler.post(progressTicker)
         syncPlayerUi()
-        if (mode == MODE_RADIO && hasValidatedInternet()) {
-            startDefaultRadioIfReady()
-        }
     }
 
     override fun onPause() {
@@ -193,7 +183,7 @@ class NativeAudioActivity : Activity() {
         val tabMap = linkedMapOf<String, TextView>()
         listOf(
             MODE_QURAN to "القرآن",
-            MODE_RADIO to "الإذاعات",
+            MODE_RADIO to "إذاعة أنوار",
             MODE_LESSONS to "الدروس",
             MODE_IBTIHALAT to "الابتهالات"
         ).forEach { (key, label) ->
@@ -316,10 +306,8 @@ class NativeAudioActivity : Activity() {
 
     private fun switchMode(next: String) {
         mode = normalizeMode(next)
-        radioAutoStartPending = mode == MODE_RADIO
         renderMode()
         loadCatalogForMode(mode)
-        startDefaultRadioIfReady()
     }
 
     private fun renderMode() {
@@ -432,6 +420,7 @@ class NativeAudioActivity : Activity() {
                             artist = reciter.name,
                             album = "القرآن الكريم"
                         )
+                        player.repeatMode = Player.REPEAT_MODE_OFF
                         startPlaylist(player, listOf(item), 0, "${reciter.name} · $surahName")
                     }
                 }
@@ -439,18 +428,85 @@ class NativeAudioActivity : Activity() {
         }, "Anwar-Offline-Quran-Asset").start()
     }
 
+    /**
+     * Offline broadcast: a complete, rights-approved Moroccan mushaf is
+     * played as one ordered queue. No station URL or network catalogue exists.
+     */
     private fun renderRadio() {
-        contentArea.addView(sectionTitle("الإذاعات المباشرة"))
-        if (stations.isEmpty()) return
-        addAudioCardGrid(
-            items = stations,
-            label = { it.name },
-            key = { "radio:${it.url}" }
-        ) { station ->
-            selectedStation = station
-            playStation(station)
-            refreshAudioGridCardSelection()
+        contentArea.addView(sectionTitle("إذاعة أنوار المحلية"))
+        contentArea.addView(text(
+            "بث قرآني متواصل من تسجيلات محفوظة داخل المفكرة، يعمل دون إنترنت.",
+            12f, muted, top = 4, bottom = 8
+        ))
+        val completeReciters = runCatching { OfflineQuranCatalog.load(this) }
+            .getOrElse {
+                statusText.text = "تعذّر فتح فهرس الإذاعة المحلية."
+                return
+            }
+            .filter(OfflineQuranCatalog::isApprovedCompleteMushaf)
+
+        if (completeReciters.isEmpty()) {
+            contentArea.addView(text(
+                "تُتاح الإذاعة عند تضمين مصحف كامل لقارئ مغربي بعد توثيق حقوق التسجيلات والتحقق من الملفات.",
+                12f, muted, top = 8, bottom = 8
+            ))
+            statusText.text = "المشغّل محلي؛ لا يحتاج إلى الإنترنت. مكتبة البث بانتظار التسجيلات المصرح بها."
+            return
         }
+
+        contentArea.addView(sectionTitle("المصاحف المحلية الكاملة"))
+        addAudioCardGrid(
+            items = completeReciters,
+            label = { "${it.name}\nمصحف كامل · ${it.narration}" },
+            key = { "offline-radio:${it.id}" }
+        ) { reciter ->
+            playCompleteQuranBroadcast(reciter)
+        }
+    }
+
+    private fun playCompleteQuranBroadcast(
+        reciter: com.anwar.mofakira.playback.OfflineQuranReciter
+    ) {
+        if (!OfflineQuranCatalog.isApprovedCompleteMushaf(reciter)) {
+            statusText.text = "رُفض تشغيل مصحف لا يجتاز التحقق الكامل أو توثيق الحقوق."
+            return
+        }
+        statusText.text = "جارٍ التحقق من المصحف المحلي وتجهيز البث…"
+        val appContext = applicationContext
+        Thread({
+            val items = ArrayList<MediaItem>(114)
+            var failed = false
+            reciter.tracks.sortedBy { it.surahNumber }.forEach { track ->
+                if (failed) return@forEach
+                val uri = OfflineQuranCatalog.installApprovedTrack(appContext, reciter, track)
+                if (uri == null) {
+                    failed = true
+                } else {
+                    val surahName = NativeMediaCatalog.surahNames
+                        .getOrNull(track.surahNumber - 1) ?: "السورة ${track.surahNumber}"
+                    items += mediaItem(
+                        id = "offline-quran:${reciter.id}:${track.id}",
+                        url = uri.toString(),
+                        title = "سورة $surahName",
+                        artist = reciter.name,
+                        album = "إذاعة أنوار المحلية · ${reciter.narration}"
+                    )
+                }
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                val player = controller
+                when {
+                    failed || items.size != 114 ->
+                        statusText.text = "توقف تجهيز الإذاعة: تعذّر التحقق من أحد تسجيلات المصحف."
+                    player == null -> notConnected()
+                    else -> {
+                        player.repeatMode = Player.REPEAT_MODE_ALL
+                        startPlaylist(player, items, 0, "إذاعة أنوار المحلية · ${reciter.name}")
+                    }
+                }
+            }
+        }, "Anwar-Local-Quran-Radio").start()
     }
 
     private fun renderLessons() {
@@ -491,20 +547,7 @@ class NativeAudioActivity : Activity() {
     private fun loadCatalogForMode(requestedMode: String) {
         when (requestedMode) {
             MODE_QURAN -> Unit
-            MODE_RADIO -> {
-                // A fixed bundled station list. No remote catalogue request.
-                stations = NativeMediaCatalog.offlineStations()
-                selectedStation = stations.firstOrNull()
-                if (mode == MODE_RADIO && !isFinishing && !isDestroyed) {
-                    renderMode()
-                    statusText.text = if (hasValidatedInternet()) {
-                        "اختر محطة البث المباشر لبدء الاستماع."
-                    } else {
-                        "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
-                    }
-                }
-                startDefaultRadioIfReady()
-            }
+            MODE_RADIO -> Unit
             else -> Unit
         }
     }
@@ -523,50 +566,13 @@ class NativeAudioActivity : Activity() {
                 controller = connected
                 connected.addListener(playerListener)
                 syncPlayerUi()
-                statusText.text = if (mode == MODE_RADIO) "جارٍ تشغيل الإذاعة…" else "جاهز"
-                startDefaultRadioIfReady()
+                statusText.text = if (mode == MODE_RADIO) {
+                    "إذاعة أنوار المحلية جاهزة؛ اختر مصحفاً كاملاً."
+                } else "جاهز"
             } catch (_: Exception) {
                 statusText.text = "تعذّر الاتصال بمحرك الصوت. أغلق الشاشة وافتحها مجدداً."
             }
         }, directExecutor)
-    }
-
-    private fun startDefaultRadioIfReady() {
-        if (!radioAutoStartPending || mode != MODE_RADIO || isFinishing || isDestroyed) return
-        val player = controller ?: return
-        if (!hasValidatedInternet()) {
-            statusText.text = "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
-            return
-        }
-        val station = selectedStation ?: stations.firstOrNull() ?: return
-        selectedStation = station
-        val mediaId = "radio:${station.url}"
-        if (player.isPlaying && player.currentMediaItem?.mediaId == mediaId) {
-            radioAutoStartPending = false
-            return
-        }
-        radioAutoStartPending = false
-        playStation(station)
-    }
-
-    private fun playStation(station: LiveStation) {
-        if (!hasValidatedInternet()) {
-            statusText.text = "البث الإذاعي المباشر يحتاج إلى اتصال بالإنترنت."
-            return
-        }
-        if (!NativeMediaCatalog.isAllowedLiveRadioUrl(station.url)) {
-            statusText.text = "رُفض مصدر إذاعي خارج نطاق البث المعتمد."
-            return
-        }
-        val c = controller ?: return notConnected()
-        val item = mediaItem(
-            id = "radio:${station.url}",
-            url = station.url,
-            title = station.name,
-            artist = "إذاعات مفكرة أنوار",
-            album = "بث مباشر"
-        )
-        startPlaylist(c, listOf(item), 0, station.name)
     }
 
     private fun mediaItem(id: String, url: String, title: String, artist: String, album: String): MediaItem =
@@ -666,25 +672,7 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun notConnected() {
-        statusText.text = if (hasValidatedInternet()) {
-            "محرك الصوت ما زال يتصل. أعد المحاولة بعد لحظات."
-        } else {
-            "لا يوجد اتصال بالإنترنت حالياً. أدوات المفكرة المحلية تبقى متاحة دون اتصال."
-        }
-    }
-
-    /**
-     * Remote audio catalogs are optional. Detect a validated internet route
-     * before starting background HTTP work so offline use stays quiet and
-     * local notebook features are never presented as unavailable.
-     */
-    private fun hasValidatedInternet(): Boolean {
-        val manager = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return false
-        val network = manager.activeNetwork ?: return false
-        val capabilities = manager.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        statusText.text = "محرك الصوت المحلي ما زال يتصل. أعد المحاولة بعد لحظات."
     }
 
     private fun normalizeMode(value: String?): String =
