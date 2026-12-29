@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "libraryId": "anouar-offline-quran",
   "policy": "bundled-audio-only",
-  "description": "فهرس المكتبة القرآنية المحلية. لا يصبح أي تسجيل قابلاً للتشغيل أو التوزيع حتى توثيق حق إعادة التوزيع وإرفاق الملف الصوتي والتحقق من بصمته.",
+  "description": "مكتبة صوتية محلية محدودة بخمسة قراء مغاربة كحد أقصى. يتصدرها الحاج عبد الرحمن بنموسى برواية ورش. لا يصبح أي تسجيل قابلاً للتشغيل أو التوزيع حتى توثيق حق إعادة التوزيع وإرفاق الملف الصوتي والتحقق من بصمته.",
   "reciters": [
     {
       "id": "abdelrahman-benmoussa",
@@ -82,43 +82,6 @@
       "biographySources": [
         "https://www.al-watan.com/article/81024/NEWS/الكنتاوي-قارئ-الإفطار-في-المغرب"
       ]
-    }
-  ],
-  "plannedCountries": [
-    {
-      "code": "EG",
-      "name": "مصر",
-      "priority": 2
-    },
-    {
-      "code": "DZ",
-      "name": "الجزائر",
-      "priority": 3
-    },
-    {
-      "code": "LY",
-      "name": "ليبيا",
-      "priority": 4
-    },
-    {
-      "code": "SA",
-      "name": "السعودية",
-      "priority": 5
-    },
-    {
-      "code": "SY",
-      "name": "سوريا",
-      "priority": 6
-    },
-    {
-      "code": "AE",
-      "name": "الإمارات",
-      "priority": 7
-    },
-    {
-      "code": "AR",
-      "name": "بلدان عربية أخرى",
-      "priority": 8
     }
   ]
 }
