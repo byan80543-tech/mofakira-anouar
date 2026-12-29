@@ -131,7 +131,8 @@ assert.match(activity, /authenticationRequiredOnResume = true/,
   'leaving the foreground requires authentication again before reopening notes');
 assert.match(activity, /toolbarIconButton\("shield-lock", "حفظ العمل وإغلاق الخزنة المشفرة"/);
 assert.match(activity, /editorHeaderAction\("balance", "حلل قصيدتك"/);
-assert.match(activity, /editorHeaderAction\("tools", "مركز الأدوات"/);
+assert.doesNotMatch(activity, /editorHeaderAction\("tools", "مركز الأدوات"/,
+  "the primary notebook editor does not duplicate the tools entry above the page");
 assert.match(activity, /fun analyzeCurrentWork\(\)/);
 assert.match(activity, /editorProsodyRuntime = NativeProsodyRuntime\(this\)/);
 assert.match(activity, /fun openNotebookToolCenter\(\)/);
