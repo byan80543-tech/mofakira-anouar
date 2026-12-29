@@ -433,10 +433,14 @@ class NativeAudioActivity : Activity() {
      * surahs are available. The queue may combine several reciters.
      */
     private fun renderRadio() {
-        contentArea.addView(sectionTitle("إذاعة أنوار المحلية"))
+        contentArea.addView(sectionTitle("إذاعة أنوار المحلية للقرآن الكريم"))
         contentArea.addView(text(
-            "بث قرآني متواصل من التلاوات المغربية المحفوظة داخل المفكرة، ويعمل دون إنترنت.",
-            12f, muted, top = 4, bottom = 8
+            "يُتلى آناء الليل وأطراف النهار",
+            15f, navy, true, top = 2, bottom = 5
+        ))
+        contentArea.addView(text(
+            "تلاوات مغربية محفوظة داخل المفكرة، تعمل دون إنترنت.",
+            12f, muted, top = 2, bottom = 8
         ))
         val reciters = runCatching { OfflineQuranCatalog.load(this) }
             .getOrElse {
@@ -446,10 +450,10 @@ class NativeAudioActivity : Activity() {
         val broadcast = OfflineQuranCatalog.approvedBroadcastTracks(reciters)
         if (broadcast.isEmpty()) {
             contentArea.addView(text(
-                "ستبدأ الإذاعة بما يتيسر من السور فور إضافة تسجيلات مغربية محلية موثقة. لا يشترط اكتمال مصحف قارئ واحد؛ يمكن جمع السور من عدة قراء.",
+                "ستبدأ الإذاعة فور توفر أول تلاوة محلية، ثم تتسع السور المتاحة تدريجيًا.",
                 12f, muted, top = 8, bottom = 8
             ))
-            statusText.text = "المشغّل محلي وجاهز؛ مكتبة التلاوات تنتظر أول تسجيلات مضمّنة."
+            statusText.text = "إذاعة أنوار المحلية في انتظار أول تلاوة."
             return
         }
 
@@ -631,7 +635,7 @@ class NativeAudioActivity : Activity() {
                 !OfflineQuranPlaybackPolicy.isAllowedMediaItem(item, this)
             }
         ) {
-            statusText.text = "رُفضت قائمة تحتوي على مصدر صوتي غير معتمد."
+            statusText.text = "رُفضت قائمة تحتوي على ملف صوتي غير معتمد."
             return
         }
         c.setMediaItems(items, index, 0L)
