@@ -84,7 +84,7 @@ assert.match(releaseWorkflow, /Restore or create the persistent encrypted releas
 assert.match(releaseWorkflow, /keytool -genkeypair/);
 assert.match(releaseWorkflow, /gpg --batch/);
 assert.match(releaseWorkflow, /gh release create/);
-assert.match(releaseWorkflow, /apksigner" verify --verbose --print-certs/,
+assert.match(releaseWorkflow, /APKSIGNER=.*\/apksigner[\s\S]*?"\$APKSIGNER" verify --verbose --print-certs/,
   "the production APK must pass Android signature verification before publication");
 assert.match(releaseWorkflow, /sourceCommit:\s*process\.env\.SOURCE_COMMIT/,
   'update metadata must bind the exact validated source commit');
