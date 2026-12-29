@@ -251,7 +251,8 @@ jobs:
           RELEASES_JSON="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
           LAST_ANDROID_TAG="$(jq -r '[.[][] | select(.tag_name | startswith("android-v"))][0].tag_name // ""' <<< "$RELEASES_JSON")"
           if [[ -n "$LAST_ANDROID_TAG" ]]; then
-            ASSET_NAMES="$(gh release view "$LAST_ANDROID_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+            LAST_RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$LAST_ANDROID_TAG")"
+            ASSET_NAMES="$(jq -r '.assets[].name' <<< "$LAST_RELEASE_JSON")"
             if ! grep -Fxq "anwar-release-keystore.jks.gpg" <<< "$ASSET_NAMES"; then
               echo "::error::A previous Android release exists but its persistent signing-key backup is missing. Refusing to create a replacement key."
               exit 1
