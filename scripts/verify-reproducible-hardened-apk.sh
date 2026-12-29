@@ -182,24 +182,24 @@ SIGNING_BLOCK_ONLY_DIFFERENCE=false
 [[ "$STRIPPED_HASH_A" == "$STRIPPED_HASH_B" ]] && SIGNING_BLOCK_ONLY_DIFFERENCE=true
 
 {
-  printf 'commit=%s\\n' "$COMMIT"
-  printf 'source_date_epoch=%s\\n' "$SOURCE_DATE_EPOCH"
-  printf 'signed_apk_sha256_a=%s\\n' "$HASH_A"
-  printf 'signed_apk_sha256_b=%s\\n' "$HASH_B"
-  printf 'zip_entry_contents_identical=%s\\n' "$ENTRY_CONTENTS_IDENTICAL"
-  printf 'zip_entry_metadata_identical=%s\\n' "$ZIP_METADATA_IDENTICAL"
-  printf 'signer_certificate_sha256_a=%s\\n' "$CERT_A"
-  printf 'signer_certificate_sha256_b=%s\\n' "$CERT_B"
-  printf 'signer_certificate_identical=%s\\n' "$SIGNER_IDENTICAL"
-  printf 'apk_without_signing_block_sha256_a=%s\\n' "$STRIPPED_HASH_A"
-  printf 'apk_without_signing_block_sha256_b=%s\\n' "$STRIPPED_HASH_B"
-  printf 'apk_signing_block_sha256_a=%s\\n' "$SIGNING_BLOCK_HASH_A"
-  printf 'apk_signing_block_sha256_b=%s\\n' "$SIGNING_BLOCK_HASH_B"
-  printf 'signing_block_only_difference=%s\\n' "$SIGNING_BLOCK_ONLY_DIFFERENCE"
+  printf 'commit=%s\n' "$COMMIT"
+  printf 'source_date_epoch=%s\n' "$SOURCE_DATE_EPOCH"
+  printf 'signed_apk_sha256_a=%s\n' "$HASH_A"
+  printf 'signed_apk_sha256_b=%s\n' "$HASH_B"
+  printf 'zip_entry_contents_identical=%s\n' "$ENTRY_CONTENTS_IDENTICAL"
+  printf 'zip_entry_metadata_identical=%s\n' "$ZIP_METADATA_IDENTICAL"
+  printf 'signer_certificate_sha256_a=%s\n' "$CERT_A"
+  printf 'signer_certificate_sha256_b=%s\n' "$CERT_B"
+  printf 'signer_certificate_identical=%s\n' "$SIGNER_IDENTICAL"
+  printf 'apk_without_signing_block_sha256_a=%s\n' "$STRIPPED_HASH_A"
+  printf 'apk_without_signing_block_sha256_b=%s\n' "$STRIPPED_HASH_B"
+  printf 'apk_signing_block_sha256_a=%s\n' "$SIGNING_BLOCK_HASH_A"
+  printf 'apk_signing_block_sha256_b=%s\n' "$SIGNING_BLOCK_HASH_B"
+  printf 'signing_block_only_difference=%s\n' "$SIGNING_BLOCK_ONLY_DIFFERENCE"
   if [[ "$HASH_A" == "$HASH_B" ]]; then
-    printf 'signed_apk_bytes=identical\\n'
+    printf 'signed_apk_bytes=identical\n'
   else
-    printf 'signed_apk_bytes=differ\\n'
+    printf 'signed_apk_bytes=differ\n'
   fi
 } | tee "$REPORT"
 
