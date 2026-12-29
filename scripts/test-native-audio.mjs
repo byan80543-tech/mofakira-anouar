@@ -26,8 +26,8 @@ assert.doesNotMatch(manifest, /READ_MEDIA_AUDIO|READ_EXTERNAL_STORAGE|MANAGE_EXT
   'audio must not request access to audio or shared external storage');
 
 assert.match(activity, /class NativeAudioActivity/);
-assert.match(activity, /OfflineQuranCatalog\.installApprovedTrack/);
-assert.match(activity, /OfflineQuranCatalog\.approvedBroadcastTracks/);
+assert.match(activity, /OfflineQuranCatalog\\.installBundledTrack/);
+assert.match(activity, /OfflineQuranCatalog\\.validBroadcastTracks/);
 assert.match(activity, /OfflineQuranPlaybackPolicy\.isAllowedMediaItem/);
 assert.match(activity, /إذاعة أنوار المحلية للقرآن الكريم/);
 assert.match(activity, /يُتلى آناء الليل وأطراف النهار/);
@@ -58,9 +58,15 @@ assert.ok(quran.includes('quran-library/audio/'));
 assert.ok(quran.includes('quran-library/bundled'));
 assert.match(quran, /context\.assets\.open/);
 assert.match(quran, /sha256\(temporary\) == track\.sha256/);
-assert.match(quran, /fun isApprovedTrack/);
-assert.match(quran, /approvedBroadcastTracks/);
-assert.match(quran, /RecordingRightsStatus\.APPROVED/);
+assert.match(quran, /fun isValidBundledTrack/);
+assert.match(quran, /validBroadcastTracks/);
+assert.match(quran, /fun discoverTracks/);
+assert.match(quran, /assets\\.list/);
+assert.match(quran, /hasSupportedAudioSignature/);
+assert.doesNotMatch(quran, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/,
+  'local audio admission must not depend on rights status or evidence metadata');
+assert.match(quranAudioReadme, /quran-library\\/audio\\/<reciter-id>/);
+assert.match(quranAudioReadme, /SHA-256/);
 assert.match(quran, /MAX_MOROCCAN_RECITERS = 5/);
 assert.doesNotMatch(quran, /HttpURLConnection|WorkManager|https/,
   'bundled Quran catalogue cannot make network requests');
