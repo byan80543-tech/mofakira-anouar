@@ -76,9 +76,7 @@ private val HomeHint = AnwarPalette.Muted
 @Composable
 fun NativeHomeScreen(
     onOpenPrayer: () -> Unit,
-    onOpenAudio: () -> Unit,
     onOpenRadio: () -> Unit,
-    onOpenLessons: () -> Unit,
     onOpenUpdates: () -> Unit,
     showUpdateOption: Boolean,
     onOpenTasbih: () -> Unit,
@@ -88,6 +86,7 @@ fun NativeHomeScreen(
     onOpenNativeWriting: () -> Unit,
     onOpenNotebook: () -> Unit,
     onOpenWritingTools: () -> Unit,
+    onOpenQrGenerator: () -> Unit,
     onOpenPersonalKnowledge: () -> Unit,
     onOpenPersonalBackup: () -> Unit,
     onOpenPersonalSync: () -> Unit,
@@ -231,6 +230,30 @@ fun NativeHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
+                            .clickable(onClick = onOpenQrGenerator),
+                        color = panelBackground,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, panelBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeGlyphIcon(HomeGlyph.QR, accent, Modifier.size(25.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("مولد الباركود", color = mainText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                                Text("أنشئ رمز QR لموقعك بلا علامة مائية", color = mutedText, fontSize = 12.sp)
+                            }
+                            Text("‹", color = mutedText, fontSize = 27.sp)
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
                             .clickable(onClick = onOpenNotebook),
                         color = panelBackground,
                         shape = RoundedCornerShape(18.dp),
@@ -293,9 +316,7 @@ fun NativeHomeScreen(
                     HomeDrawerRow("التصدير والنشر", mainText, HomeGlyph.ARCHIVE) { drawerOpen = false; onOpenPersonalPublishing() }
                     Spacer(Modifier.height(10.dp))
                     Text("الأدوات والخدمات", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-                    HomeDrawerRow("القرآن الكريم", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenAudio() }
                     HomeDrawerRow("إذاعة أنوار المحلية للقرآن الكريم", mainText, HomeGlyph.RADIO) { drawerOpen = false; onOpenRadio() }
-                    HomeDrawerRow("الدروس والمحاضرات", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenLessons() }
                     HomeDrawerRow("مواقيت الصلاة والأذان", mainText, HomeGlyph.SUN) { drawerOpen = false; onOpenPrayer() }
                     HomeDrawerRow("السبحة", mainText, HomeGlyph.CLOCK) { drawerOpen = false; onOpenTasbih() }
                     HomeDrawerRow("الأذكار", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenAdhkar() }
@@ -601,9 +622,7 @@ private fun NativeMemoTopBar(
                             onDismissRequest = onDismissServices
                         ) {
                             HomeServiceItem("مركز أدوات أنوار") { onDismissServices(); onOpenWritingTools() }
-                            HomeServiceItem("القرآن الكريم") { onDismissServices(); onOpenQuran() }
                             HomeServiceItem("إذاعة أنوار المحلية للقرآن الكريم") { onDismissServices(); onOpenRadio() }
-                            HomeServiceItem("الدروس والمحاضرات") { onDismissServices(); onOpenLessons() }
                             if (showUpdateOption) {
                                 HomeServiceItem("تحديث مفكرة أنوار") { onDismissServices(); onOpenUpdates() }
                             }
@@ -636,7 +655,7 @@ private fun NativeMemoTopBar(
 }
 
 private enum class HomeGlyph {
-    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU, BOOK, CLOCK, SUPPORT, OWNERSHIP, PHONE, WHATSAPP, FACEBOOK
+    PALETTE, SUN, MOON, RADIO, ARCHIVE, LOCK, TOOLS, MENU, BOOK, CLOCK, QR, SUPPORT, OWNERSHIP, PHONE, WHATSAPP, FACEBOOK
 }
 
 @Composable
@@ -748,6 +767,20 @@ private fun HomeGlyphIcon(
                     }
                     drawSegment(5f, 12f, 10f, 12f)
                     drawDot(16.5f, 15.2f, 3f)
+                }
+                HomeGlyph.QR -> {
+                    outline {
+                        moveTo(3f, 3f); lineTo(10f, 3f); lineTo(10f, 10f); lineTo(3f, 10f); close()
+                        moveTo(5f, 5f); lineTo(8f, 5f); lineTo(8f, 8f); lineTo(5f, 8f); close()
+                        moveTo(14f, 3f); lineTo(21f, 3f); lineTo(21f, 10f); lineTo(14f, 10f); close()
+                        moveTo(16f, 5f); lineTo(19f, 5f); lineTo(19f, 8f); lineTo(16f, 8f); close()
+                        moveTo(3f, 14f); lineTo(10f, 14f); lineTo(10f, 21f); lineTo(3f, 21f); close()
+                        moveTo(5f, 16f); lineTo(8f, 16f); lineTo(8f, 19f); lineTo(5f, 19f); close()
+                    }
+                    drawDot(14f, 14f, 1f, true)
+                    drawDot(18f, 14f, 1f, true)
+                    drawSegment(14f, 18f, 21f, 18f)
+                    drawSegment(18f, 18f, 18f, 21f)
                 }
                 HomeGlyph.ARCHIVE -> outline {
                     moveTo(3f, 5f)
