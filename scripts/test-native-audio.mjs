@@ -81,5 +81,5 @@ for (const path of [
 }
 
 console.log('PASS: bundled-only Quran audio and local-only Media3 playback; no phone audio import or audio downloads.');
-console.log('PASS: radio cannot open network audio and requires a rights-approved complete Moroccan mushaf.');
+console.log('PASS: radio combines individually approved Moroccan surahs; a complete mushaf is optional.');
 console.log('PASS: MediaSession enforces local media and retains Android Audio Focus.');
