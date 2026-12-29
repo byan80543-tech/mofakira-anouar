@@ -81,3 +81,14 @@ For every bundled Quran-related asset, retain:
 4. a verification record appropriate to the asset: canonical-text integrity, font rendering/Unicode coverage, or audio identity/quality and file integrity.
 
 The current PR #857 radio implementation remains local-only. This document does not claim that audio files have been cleared or bundled.
+
+
+## Moroccan recording and neighboring rights review
+
+The Moroccan Decree 2.12.239 defines recording of the Holy Quran to include recording a recitation on magnetic tapes or electronic media, and treats publishing/distribution as making it available to the public through communication and publication channels. Its Article 3 points to conditions applicable to licensing. Moroccan copyright legislation also gives performers and phonogram producers specific authorization rights. Before a historical or broadcast recording is bundled in the app, confirm the applicable authorization and the separate rights of the performer, phonogram producer, and any broadcast/archive owner. Do not infer those permissions from a publicly accessible stream or from the fact that the recording is religious.
+
+This is an internal sourcing gate, not a statement that every existing recording automatically requires the same new permit. For a candidate supplied by a government, broadcaster, archive, family, or rights holder, retain the written permission and exact permitted uses (offline app embedding, copying into an APK, public playback, territories, term, and attribution) in the internal evidence record.
+
+References:
+- Moroccan Decree 2.12.239: https://madda.ma/ar/decret-2-12-239
+- Moroccan Copyright and Neighboring Rights Law 2.00: https://www.haca.ma/ar/ظهير-شريف-رقم-20-00-1-الصادر-في-9-ذي-القعدة-1420-15-فبراير-2000-بتنفيذ-القانون-رقم-00-2-المتعلق
