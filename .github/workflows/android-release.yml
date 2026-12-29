@@ -304,6 +304,24 @@ jobs:
           ANWAR_BUILD_RUN_ID: ${{ github.run_id }}
         run: gradle -p android :app:assembleRelease
 
+      - name: Verify the complete offline Baqarah asset inside the production APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          ASSET_PATH="assets/quran-library/audio/abdelrahman-benmoussa/002.mp3"
+          unzip -Z1 "$APK" > "$RUNNER_TEMP/anwar-apk-files.txt"
+          grep -Fxq "$ASSET_PATH" "$RUNNER_TEMP/anwar-apk-files.txt" || {
+            echo "::error::The signed production APK does not contain the offline Baqarah recording."
+            exit 1
+          }
+          ASSET_BYTES="$(unzip -p "$APK" "$ASSET_PATH" | wc -c | tr -d ' ')"
+          if (( ASSET_BYTES < 70000000 )); then
+            echo "::error::The bundled Baqarah recording is unexpectedly short (${ASSET_BYTES} bytes)."
+            exit 1
+          fi
+          echo "PASS: complete offline Baqarah recording is embedded (${ASSET_BYTES} bytes)."
+
       - name: Verify APK signature and preserve the published signing identity
         shell: bash
         env:
