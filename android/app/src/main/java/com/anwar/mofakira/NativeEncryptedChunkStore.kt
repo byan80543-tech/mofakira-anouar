@@ -104,6 +104,7 @@ internal object NativeEncryptedChunkStore {
         val active = File(root, ACTIVE_DIRECTORY)
         val previous = File(root, PREVIOUS_DIRECTORY)
         val pending = File(root, PENDING_DIRECTORY)
+        recoverPendingIfOrphaned(root, name, key)
         prepareExistingGenerationForWrite(active, previous, root, name, key)
         deleteDirectoryIfPresent(pending)
 
@@ -222,8 +223,10 @@ internal object NativeEncryptedChunkStore {
         if (!root.exists()) return null
         val activeDirectory = File(root, ACTIVE_DIRECTORY)
         val previousDirectory = File(root, PREVIOUS_DIRECTORY)
-        if (!activeDirectory.exists() && !previousDirectory.exists()) return null
+        val pendingDirectory = File(root, PENDING_DIRECTORY)
+        if (!activeDirectory.exists() && !previousDirectory.exists() && !pendingDirectory.exists()) return null
         val key = getExistingKey()
+        recoverPendingIfOrphaned(root, name, key)
 
         val active = readGenerationOrNull(activeDirectory, name, key)
         if (active != null) {
@@ -255,8 +258,10 @@ internal object NativeEncryptedChunkStore {
         if (!root.exists()) return null
         val activeDirectory = File(root, ACTIVE_DIRECTORY)
         val previousDirectory = File(root, PREVIOUS_DIRECTORY)
-        if (!activeDirectory.exists() && !previousDirectory.exists()) return null
+        val pendingDirectory = File(root, PENDING_DIRECTORY)
+        if (!activeDirectory.exists() && !previousDirectory.exists() && !pendingDirectory.exists()) return null
         val key = getExistingKey()
+        recoverPendingIfOrphaned(root, name, key)
 
         val active = readGenerationOrNull(activeDirectory, name, key)
         val previous = readGenerationOrNull(previousDirectory, name, key)
@@ -294,8 +299,46 @@ internal object NativeEncryptedChunkStore {
 
     @Synchronized
     fun readAll(context: Context, name: String): RangeResult? {
-        val info = metadata(context, name) ?: return null
-        return readRange(context, name, 0, info.utf16Length)
+        validateName(name)
+        val root = documentRoot(context, name)
+        if (!root.exists()) return null
+        val activeDirectory = File(root, ACTIVE_DIRECTORY)
+        val previousDirectory = File(root, PREVIOUS_DIRECTORY)
+        val pendingDirectory = File(root, PENDING_DIRECTORY)
+        if (!activeDirectory.exists() && !previousDirectory.exists() && !pendingDirectory.exists()) return null
+        val key = getExistingKey()
+        recoverPendingIfOrphaned(root, name, key)
+
+        val active = readGenerationOrNull(activeDirectory, name, key)
+        val previous = readGenerationOrNull(previousDirectory, name, key)
+        if (active != null) {
+            try {
+                return RangeResult(
+                    readRangeFromGeneration(active, name, key, 0, active.manifest.utf16Length),
+                    active.manifest.generation,
+                    false
+                )
+            } catch (activeError: Exception) {
+                if (previous == null) throw activeError
+                try {
+                    return RangeResult(
+                        readRangeFromGeneration(previous, name, key, 0, previous.manifest.utf16Length),
+                        previous.manifest.generation,
+                        true
+                    )
+                } catch (_: Exception) {
+                    throw activeError
+                }
+            }
+        }
+        if (previous != null) {
+            return RangeResult(
+                readRangeFromGeneration(previous, name, key, 0, previous.manifest.utf16Length),
+                previous.manifest.generation,
+                true
+            )
+        }
+        throw IllegalStateException("تعذّرت قراءة أجيال المستند؛ لم نحذف الملفات أو ننشئ محتوى فارغًا.")
     }
 
     @Synchronized
@@ -305,6 +348,24 @@ internal object NativeEncryptedChunkStore {
         if (!root.exists()) return
         deleteDirectoryIfPresent(root)
         check(!root.exists()) { "لم يكتمل حذف أجيال المستند المشفر." }
+    }
+
+    /**
+     * A process can stop after the staged generation is fully written but
+     * before the first generation is promoted. If no committed generation
+     * exists, verify that pending candidate completely before recovering it.
+     * An incomplete pending directory is preserved and reported as an error.
+     */
+    private fun recoverPendingIfOrphaned(root: File, name: String, key: SecretKey) {
+        val active = File(root, ACTIVE_DIRECTORY)
+        val previous = File(root, PREVIOUS_DIRECTORY)
+        val pending = File(root, PENDING_DIRECTORY)
+        if (active.exists() || previous.exists() || !pending.exists()) return
+
+        val candidate = Generation(pending, readManifest(pending, name, key))
+        verifyGeneration(candidate, name, key)
+        Os.rename(pending.absolutePath, active.absolutePath)
+        syncDirectory(root)
     }
 
     private fun prepareExistingGenerationForWrite(
