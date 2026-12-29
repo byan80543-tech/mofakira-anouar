@@ -25,11 +25,11 @@ assert.doesNotMatch(manifest, /READ_MEDIA_AUDIO|READ_EXTERNAL_STORAGE|MANAGE_EXT
 
 assert.match(activity, /class NativeAudioActivity/);
 assert.match(activity, /OfflineQuranCatalog\.installApprovedTrack/);
-assert.match(activity, /OfflineQuranCatalog\.isApprovedCompleteMushaf/);
+assert.match(activity, /OfflineQuranCatalog\\.approvedBroadcastTracks/);
 assert.match(activity, /OfflineQuranPlaybackPolicy\.isAllowedMediaItem/);
 assert.match(activity, /إذاعة أنوار المحلية/);
 assert.match(activity, /Player\.REPEAT_MODE_ALL/);
-assert.match(activity, /items\.size != 114/);
+assert.match(activity, /playAvailableQuranBroadcast/);
 assert.doesNotMatch(activity, /ACTION_OPEN_DOCUMENT|ACTION_GET_CONTENT|MediaStore\.Audio|READ_MEDIA_AUDIO|WorkManager|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog/,
   'audio UI must not import phone media or schedule downloads');
 assert.match(activity, /MediaController\.Builder/);
@@ -39,7 +39,7 @@ assert.ok(quran.includes('quran-library/audio/'));
 assert.ok(quran.includes('quran-library/bundled'));
 assert.match(quran, /context\.assets\.open/);
 assert.match(quran, /sha256\(temporary\) == track\.sha256/);
-assert.match(quran, /tracks\.size != 114/);
+assert.match(quran, /fun isApprovedTrack/);\nassert.match(quran, /approvedBroadcastTracks/);
 assert.match(quran, /RecordingRightsStatus\.APPROVED/);
 assert.match(quran, /MAX_MOROCCAN_RECITERS = 5/);
 assert.doesNotMatch(quran, /HttpURLConnection|WorkManager|https/,
