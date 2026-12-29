@@ -20,11 +20,10 @@ assert.doesNotMatch(manifest, /NativeAudioWebActivity/,
   'the dedicated audio WebView activity is no longer registered');
 assert.doesNotMatch(gate, /NativeAudioWebActivity/,
   'the religious gateway has no route to the retired audio WebView');
-assert.match(gate, /NativeAudioActivity::class\.java/,
-  'the religious gateway launches the native audio screen');
-assert.match(gate, /NativeAudioActivity\.MODE_QURAN/);
-assert.match(gate, /NativeAudioActivity\.MODE_RADIO/);
-assert.match(gate, /NativeAudioActivity\.MODE_LESSONS/);
+assert.match(gate, /NativeRadioQuickLaunchActivity::class\.java/,
+  'the remaining religious radio card starts local playback directly');
+assert.match(gate, /إذاعة أنوار المحلية/);
+assert.doesNotMatch(gate, /القرآن الكريم|الدروس والمحاضرات|الابتهالات|NativeAudioActivity::class\.java/);
 
 assert.equal(
   exists('android/app/src/main/java/com/anwar/mofakira/NativeAudioWebActivity.kt'),
@@ -53,10 +52,9 @@ assert.doesNotMatch(audioPlayButton, /anwar_rose|AnimatorSet|ObjectAnimator/);
 assert.equal(exists('android/app/src/main/java/com/anwar/mofakira/NativeRosePlayButton.kt'), false);
 assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_closed.webp'), false);
 assert.equal(exists('android/app/src/main/res/drawable-nodpi/anwar_rose_open.webp'), false);
-assert.match(nativeAudio, /private fun renderQuran\(/);
 assert.match(nativeAudio, /private fun renderRadio\(/);
-assert.match(nativeAudio, /private fun renderLessons\(/);
-assert.match(nativeAudio, /private fun renderIbtihalat\(/);
+assert.doesNotMatch(nativeAudio, /private fun renderLessons\(|private fun renderIbtihalat\(/);
+assert.match(nativeAudio, /Player\.REPEAT_MODE_ONE/);
 
 assert.match(nativeArtwork, /TULIP_ASSET = "audio\/tulip-cutout\.svg"/,
   'the exact original tulip is retained as the native list artwork');

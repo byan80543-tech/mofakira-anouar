@@ -28,9 +28,7 @@ class MainActivity : ComponentActivity() {
             AnwarNativeTheme {
                 NativeHomeScreen(
                     onOpenPrayer = { open(NativePrayerActivity::class.java) },
-                    onOpenAudio = { openAudio(NativeAudioActivity.MODE_QURAN) },
                     onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) },
-                    onOpenLessons = { openAudio(NativeAudioActivity.MODE_LESSONS) },
                     onOpenUpdates = { updateManager?.showUpdateDialog() },
                     showUpdateOption = updateManager?.isSupported == true,
                     onOpenTasbih = { open(NativeTasbihActivity::class.java) },
@@ -40,6 +38,7 @@ class MainActivity : ComponentActivity() {
                     onOpenNativeWriting = { openPrimaryWriting(openTools = false, createNewNote = true) },
                     onOpenNotebook = { openPrimaryWriting(openTools = false) },
                     onOpenWritingTools = { openWritingTools() },
+                    onOpenQrGenerator = { openQrGenerator() },
                     onOpenPersonalKnowledge = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_KNOWLEDGE) },
                     onOpenPersonalBackup = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_BACKUP) },
                     onOpenPersonalSync = { openWorkspace(NativePersonalWorkspaceActivity.PAGE_SYNC) },
@@ -71,13 +70,6 @@ class MainActivity : ComponentActivity() {
         startActivity(Intent(this, destination))
     }
 
-    private fun openAudio(mode: String) {
-        startActivity(
-            Intent(this, NativeAudioActivity::class.java)
-                .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
-        )
-    }
-
     private fun lockApp() {
         startActivity(
             Intent(this, NativeNotebookActivity::class.java)
@@ -88,6 +80,13 @@ class MainActivity : ComponentActivity() {
 
     private fun openWritingTools() {
         openPrimaryWriting(openTools = true)
+    }
+
+    private fun openQrGenerator() {
+        startActivity(
+            Intent(this, NativeNotebookActivity::class.java)
+                .putExtra(NativeNotebookActivity.EXTRA_OPEN_QR_GENERATOR_AFTER_AUTH, true)
+        )
     }
 
     private fun openWorkspace(page: String) {

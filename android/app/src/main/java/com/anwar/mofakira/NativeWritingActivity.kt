@@ -422,7 +422,6 @@ class NativeWritingActivity : ComponentActivity() {
         })
         add(dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
         add(dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
-        add(dockGlyphButton("clipboard", "فتح مركز أدوات أنوار") { showToolCenter() })
         add(dockGlyphButton("file", "تصدير العمل إلى AnouarX") { exportCurrentWorkToAnouarX() })
         add(dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
         add(dockGlyphButton("keyboard", "إظهار لوحة مفاتيح Android") {
@@ -445,9 +444,6 @@ class NativeWritingActivity : ComponentActivity() {
             setPadding(dp(8), dp(6), dp(8), dp(6))
             setBackgroundColor(Color.WHITE)
         }
-        toolbar.addView(iconButton("back", "العودة", 42) {
-            requestExit()
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
         toolbar.addView(iconButton("lock", "قفل مساحة الكتابة", 42) {
             requestWritingLock()
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -523,7 +519,6 @@ class NativeWritingActivity : ComponentActivity() {
 
         val documentTools = actionRow()
         addAction(documentTools, dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
-        addAction(documentTools, dockGlyphButton("clipboard", "فتح مركز أدوات أنوار") { showToolCenter() })
         addAction(documentTools, dockGlyphButton("file", "تصدير العمل إلى AnouarX") {
             exportCurrentWorkToAnouarX()
         })
@@ -2216,6 +2211,7 @@ class NativeWritingActivity : ComponentActivity() {
     private fun runNativeCustomTool(tool: NativeWritingTool) {
         when (tool.id) {
             "format-panel" -> showTextSettingsMenu()
+            "custom-keyboard" -> showNativeArabicKeyboard()
             "document-statistics" -> {
                 val text = bodyInput.text?.toString().orEmpty()
                 val words = Regex("\\S+").findAll(text).count()
@@ -2262,6 +2258,144 @@ class NativeWritingActivity : ComponentActivity() {
             "export-anwarx" -> exportCurrentWorkToAnouarX()
             else -> showNativeToolInfo(tool)
         }
+    }
+
+    /**
+     * A self-contained Arabic/Latin character panel for the writing document.
+     * It is separate from Android's IME and inserts directly at the editor
+     * selection; other app fields continue to use the system keyboard.
+     */
+    private fun showNativeArabicKeyboard() {
+        val systemIme = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+            as? android.view.inputmethod.InputMethodManager
+        systemIme?.hideSoftInputFromWindow(bodyInput.windowToken, 0)
+        val restoreSystemImeOnFocus = bodyInput.showSoftInputOnFocus
+        bodyInput.showSoftInputOnFocus = false
+
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        var latin = false
+        val languageToggle = TextView(this).apply {
+            text = "الانتقال إلى الإنجليزية"
+            gravity = Gravity.CENTER
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            textSize = 13f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            background = ripple(AnwarAndroidPalette.PrimaryContainer, 9)
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+        }
+        shell.addView(languageToggle, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(42)
+        ))
+        val keyRows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(0, dp(8), 0, 0)
+        }
+        val keyScroll = ScrollView(this).apply {
+            isFillViewport = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        }
+        keyScroll.addView(keyRows, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val screenHeightDp = (resources.displayMetrics.heightPixels /
+            resources.displayMetrics.density).toInt()
+        val keyboardViewportHeight = (screenHeightDp * 0.54f).toInt().coerceIn(110, 280)
+        shell.addView(keyScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(keyboardViewportHeight)
+        ))
+
+        fun insertKey(value: String) {
+            when (value) {
+                "مسافة" -> insertTextAtCursor(" ")
+                "↵" -> insertTextAtCursor("\n")
+                "⌫" -> {
+                    val editable = bodyInput.text ?: return
+                    var start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
+                    val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(start, editable.length)
+                    if (start == end && start > 0) start--
+                    if (start < end) {
+                        editable.delete(start, end)
+                        bodyInput.setSelection(start)
+                        markChanged()
+                    }
+                }
+                else -> insertTextAtCursor(value)
+            }
+        }
+
+        fun addKeyRow(keys: List<String>, special: Boolean = false) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = if (latin) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
+                gravity = Gravity.CENTER
+            }
+            keys.forEach { key ->
+                val cell = TextView(this).apply {
+                    text = key
+                    gravity = Gravity.CENTER
+                    textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    setTextColor(if (special) AnwarAndroidPalette.PrimaryDark else ink)
+                    textSize = if (key.length > 2) 13f else 17f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    background = ripple(
+                        if (special) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.SurfaceVariant,
+                        7
+                    )
+                    isFocusable = true
+                    isClickable = true
+                    setOnClickListener { insertKey(key) }
+                }
+                row.addView(cell, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                    leftMargin = dp(2)
+                    rightMargin = dp(2)
+                    bottomMargin = dp(4)
+                })
+            }
+            keyRows.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+            ))
+        }
+
+        fun renderKeys() {
+            keyRows.removeAllViews()
+            val rows = if (latin) AnwarKeyboardLayout.englishRows else AnwarKeyboardLayout.arabicRows
+            rows.forEach { addKeyRow(it) }
+            if (latin) {
+                addKeyRow(AnwarKeyboardLayout.latinNumberRow)
+            } else {
+                addKeyRow(AnwarKeyboardLayout.arabicHamzaLetters)
+                addKeyRow(AnwarKeyboardLayout.arabicNumberRow)
+                addKeyRow(AnwarKeyboardLayout.arabicDiacritics)
+            }
+            addKeyRow(AnwarKeyboardLayout.punctuationRow)
+            addKeyRow(listOf("مسافة", "↵", "⌫"), special = true)
+            languageToggle.text = if (latin) "العودة إلى العربية" else "الانتقال إلى الإنجليزية"
+        }
+
+        languageToggle.setOnClickListener {
+            latin = !latin
+            renderKeys()
+        }
+        renderKeys()
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("لوحة مفاتيح أنوار")
+            .setView(shell)
+            .setNegativeButton("إغلاق", null)
+            .create()
+        dialog.setOnDismissListener {
+            bodyInput.showSoftInputOnFocus = restoreSystemImeOnFocus
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.97f).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT
+        )
     }
 
     private fun updateSelectedTable(action: String, tool: NativeWritingTool) {
@@ -2617,18 +2751,17 @@ class NativeWritingActivity : ComponentActivity() {
     private fun showMoreMenu() {
         AlertDialog.Builder(this)
             .setTitle("أدوات أنوار")
-            .setItems(arrayOf("مركز أدوات أنوار", "نوع العمل", "نسخ النص", "تحديد كل النص", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي", "الإخلاء الآمن إلى AnouarX")) { _, which ->
+            .setItems(arrayOf("نوع العمل", "نسخ النص", "تحديد كل النص", "تراجع عن الكتابة والخروج", "الخروج مع الحفظ التلقائي", "الإخلاء الآمن إلى AnouarX")) { _, which ->
                 when (which) {
-                    0 -> showToolCenter()
-                    1 -> showWorkTypeMenu()
-                    2 -> copyText()
-                    3 -> {
+                    0 -> showWorkTypeMenu()
+                    1 -> copyText()
+                    2 -> {
                         bodyInput.requestFocus()
                         bodyInput.selectAll()
                     }
-                    4 -> confirmDiscardAndExit()
-                    5 -> requestExit()
-                    6 -> requestSafeEvacuation()
+                    3 -> confirmDiscardAndExit()
+                    4 -> requestExit()
+                    5 -> requestSafeEvacuation()
                 }
             }
             .show()

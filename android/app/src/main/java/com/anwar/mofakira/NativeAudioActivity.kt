@@ -69,11 +69,10 @@ class NativeAudioActivity : Activity() {
     private lateinit var timeText: TextView
     private lateinit var volumeSeekBar: SeekBar
     private lateinit var volumePercentText: TextView
-    private lateinit var tabButtons: Map<String, TextView>
     private val audioGridCardViews = mutableListOf<Pair<String, TextView>>()
     private var selectedOfflineReciterId: String? = null
 
-    private var mode = MODE_QURAN
+    private var mode = MODE_RADIO
     private var controller: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var isSeeking = false
@@ -110,7 +109,7 @@ class NativeAudioActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        mode = normalizeMode(intent.getStringExtra(EXTRA_MODE))
+        mode = MODE_RADIO
         window.statusBarColor = navy
         window.navigationBarColor = cream
         @Suppress("DEPRECATION")
@@ -178,27 +177,6 @@ class NativeAudioActivity : Activity() {
         header.addView(screenTitle, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
 
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER
-        }
-        val tabMap = linkedMapOf<String, TextView>()
-        listOf(
-            MODE_QURAN to "القرآن",
-            MODE_RADIO to "إذاعة أنوار المحلية",
-            MODE_LESSONS to "الدروس",
-            MODE_IBTIHALAT to "الابتهالات"
-        ).forEach { (key, label) ->
-            val button = actionButton(label, Color.WHITE, navy) { switchMode(key) }
-            tabs.addView(button, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                marginStart = dp(3)
-                marginEnd = dp(3)
-            })
-            tabMap[key] = button
-        }
-        tabButtons = tabMap
-        root.addView(tabs)
         contentArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -314,25 +292,10 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun renderMode() {
-        screenTitle.text = if (mode == MODE_RADIO) {
-            "إذاعة أنوار المحلية للقرآن الكريم"
-        } else {
-            "المكتبة الصوتية"
-        }
+        screenTitle.text = "إذاعة أنوار المحلية · سورة البقرة"
         audioGridCardViews.clear()
         contentArea.removeAllViews()
-        tabButtons.forEach { (key, button) ->
-            val selected = key == mode
-            button.background = rounded(if (selected) navy else Color.WHITE, 11,
-                if (selected) gold else AnwarAndroidPalette.Outline)
-            button.setTextColor(if (selected) Color.WHITE else navy)
-        }
-        when (mode) {
-            MODE_QURAN -> renderQuran()
-            MODE_RADIO -> renderRadio()
-            MODE_LESSONS -> renderLessons()
-            MODE_IBTIHALAT -> renderIbtihalat()
-        }
+        renderRadio()
     }
 
     /** Native Quran library: readers and surahs are presented as Android card grids. */
@@ -452,13 +415,15 @@ class NativeAudioActivity : Activity() {
                 statusText.text = "تعذّر تجهيز إذاعة أنوار المحلية."
                 return
             }
-        val broadcast = OfflineQuranCatalog.validBroadcastTracks(reciters)
+        val broadcast = OfflineQuranCatalog.validBroadcastTracks(reciters).filter {
+            it.reciter.id == "abdelrahman-benmoussa" && it.track.surahNumber == 2
+        }
         if (broadcast.isEmpty()) {
             contentArea.addView(text(
-                "تتهيأ الإذاعة لأول التلاوات المحلية. ستبدأ بما يتيسر من الملفات الصوتية المحلية السليمة، ثم تتسع تباعًا.",
+                "التسجيل المحلي لسورة البقرة بصوت عبد الرحمن بنموسى غير مضمّن في الحزمة الحالية.",
                 12f, muted, top = 8, bottom = 8
             ))
-            statusText.text = "إذاعة أنوار المحلية في انتظار أول تلاوة مضمّنة."
+            statusText.text = "إذاعة أنوار في انتظار ملف سورة البقرة المحلي."
             return
         }
 
@@ -467,7 +432,7 @@ class NativeAudioActivity : Activity() {
             ?.startsWith("offline-quran:") == true
         contentArea.addView(
             actionButton(
-                if (isRadioQueueLoaded) "استئناف إذاعة أنوار" else "تشغيل إذاعة أنوار",
+                if (isRadioQueueLoaded) "استئناف سورة البقرة" else "تشغيل سورة البقرة",
                 blue,
                 Color.WHITE
             ) {
@@ -530,7 +495,7 @@ class NativeAudioActivity : Activity() {
                         statusText.text = "توقف تجهيز الإذاعة: تعذّر التحقق من أحد التسجيلات."
                     player == null -> notConnected()
                     else -> {
-                        player.repeatMode = Player.REPEAT_MODE_ALL
+                        player.repeatMode = Player.REPEAT_MODE_ONE
                         startPlaylist(
                             player,
                             items,
@@ -541,41 +506,6 @@ class NativeAudioActivity : Activity() {
                 }
             }
         }, "Anwar-Local-Quran-Radio").start()
-    }
-
-    private fun renderLessons() {
-        contentArea.addView(sectionTitle("الدروس والمحاضرات"))
-        contentArea.addView(text(
-            "ستظهر الدروس عند تضمين تسجيلاتها المعتمدة داخل حزمة المفكرة.",
-            12f, muted, top = 8, bottom = 8
-        ))
-    }
-
-    private fun renderIbtihalat() {
-        contentArea.addView(sectionTitle("الابتهالات"))
-        val localLibraryNotice = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = rounded(Color.WHITE, 13, AnwarAndroidPalette.Outline)
-        }
-        localLibraryNotice.addView(
-            NativeAudioArtwork.badge(
-                this,
-                widthDp = 36,
-                heightDp = 38,
-                radiusDp = 9,
-                borderColor = AnwarAndroidPalette.Outline,
-                backgroundColor = AnwarAndroidPalette.SurfaceVariant
-            ),
-            LinearLayout.LayoutParams(dp(36), dp(38)).apply { marginEnd = dp(9) }
-        )
-        localLibraryNotice.addView(text(
-            "ستظهر الابتهالات عند تضمين تسجيلاتها المعتمدة داخل حزمة المفكرة.",
-            12f, muted
-        ), LinearLayout.LayoutParams(0, -2, 1f))
-        contentArea.addView(localLibraryNotice, marginTop(dp(7)))
     }
 
     private fun loadCatalogForMode(requestedMode: String) {

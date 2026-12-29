@@ -5,6 +5,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const exists = (path) => existsSync(new URL(path, import.meta.url));
 
 const activity = read("../android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt");
+const radioLauncher = read("../android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt");
 const mediaCatalog = read("../android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt");
 const quranCatalog = read("../android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranCatalog.kt");
 const policy = read("../android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt");
@@ -22,7 +23,14 @@ assert.ok(quranScreen.includes("OfflineQuranCatalog.isValidBundledTrack"));
 assert.ok(quranScreen.includes("addAudioCardGrid"));
 
 assert.ok(activity.includes("OfflineQuranCatalog.validBroadcastTracks"));
-assert.ok(activity.includes("Player.REPEAT_MODE_ALL"));
+assert.ok(activity.includes("Player.REPEAT_MODE_ONE"));
+assert.doesNotMatch(activity, /Player\.REPEAT_MODE_ALL/);
+assert.ok(activity.includes('it.reciter.id == "abdelrahman-benmoussa" && it.track.surahNumber == 2'));
+assert.ok(radioLauncher.includes('const val RECITER_ID = "abdelrahman-benmoussa"'));
+assert.ok(radioLauncher.includes("const val BAQARAH_SURAH = 2"));
+assert.ok(radioLauncher.includes("player.setMediaItem(target)"));
+assert.ok(radioLauncher.includes("player.play()"));
+assert.doesNotMatch(radioLauncher, /NativeAudioActivity::class\.java/);
 assert.ok(activity.includes("playAvailableQuranBroadcast"));
 assert.ok(activity.includes("إذاعة أنوار المحلية"));
 assert.doesNotMatch(activity, /RecordingRightsStatus|rightsStatus|rightsEvidence|isApprovedTrack|approvedBroadcastTracks/,
@@ -52,4 +60,4 @@ for (const retired of [
 ]) assert.equal(exists(retired), false, "Retired network audio source must be absent: " + retired);
 
 assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/);
-console.log("Native Quran surah library and radio use automatically discovered, hash-verified local assets only.");
+console.log("Native radio uses one hash-verified local Baqarah recording by the requested reciter; no network audio fallback.");

@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   rootGradle, appGradle, main, theme, home, writing, manifest,
-  debugStrings, palette, gate, notebook
+  debugStrings, palette, gate, notebook, audio, radioLauncher, qrGenerator, toolCatalog, quranCatalog
 ] = await Promise.all([
   read("android/build.gradle.kts"),
   read("android/app/build.gradle.kts"),
@@ -20,7 +20,12 @@ const [
   read("android/app/src/debug/res/values/strings.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/AnwarAndroidPalette.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeAppGateActivity.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeQrGeneratorActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeWritingToolCatalog.kt"),
+  read("android/app/src/main/assets/quran-library/catalog.json")
 ]);
 
 const has = (source, value, label = value) => {
@@ -49,6 +54,8 @@ has(main, "NativeNotebookActivity.EXTRA_UNLOCK_TO_HOME, true");
 has(main, "finish()");
 lacks(main, /AnouarXExternalBridge|NativeAnouarXActivity|com\.anwar\.anwarx/, "Memo does not know or launch the AnouarX package");
 has(main, "onOpenProsodyClock = { open(NativeProsodyClockActivity::class.java) }");
+has(main, "onOpenQrGenerator = { openQrGenerator() }");
+has(main, "NativeNotebookActivity.EXTRA_OPEN_QR_GENERATOR_AFTER_AUTH");
 has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false, createNewNote = true) }");
 has(main, "onOpenNotebook = { openPrimaryWriting(openTools = false) }");
 has(main, "NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true");
@@ -78,9 +85,11 @@ has(home, "Arrangement.SpaceEvenly");
 has(home, "الأرشيف");
 has(home, "HomeHeaderAction");
 has(home, 'HomeServiceItem("مركز أدوات أنوار")');
-has(home, 'HomeServiceItem("القرآن الكريم")');
 has(home, 'HomeServiceItem("إذاعة أنوار المحلية للقرآن الكريم")');
-has(home, 'HomeServiceItem("الدروس والمحاضرات")');
+lacks(home, /HomeServiceItem\("القرآن الكريم"\)|HomeServiceItem\("الدروس والمحاضرات"\)/, "empty Quran and lessons menu entries stay removed");
+has(home, "مولد الباركود");
+has(home, "onOpenQrGenerator");
+has(home, 'HomeServiceItem("إذاعة أنوار المحلية للقرآن الكريم")');
 has(home, 'HomeServiceItem("مواقيت الصلاة والأذان")');
 has(home, 'HomeServiceItem("مكتبة أنوار الأصلية")');
 has(home, 'HomeServiceItem("ساعة العقارب العروضية")');
@@ -106,6 +115,8 @@ lacks(notebook.slice(notebook.indexOf("if (unlockToHome) {"), notebook.indexOf("
   /buildScreen\(|loadNotes\(/,
   "the successful app-gate branch must navigate straight to MainActivity without loading the old notebook");
 has(notebook, "REQUEST_DEVICE_UNLOCK");
+has(notebook, "EXTRA_OPEN_QR_GENERATOR_AFTER_AUTH");
+has(notebook, "NativeQrGeneratorActivity::class.java");
 
 has(manifest, 'android:name=".NativeAppGateActivity"');
 has(manifest, 'android:name=".MainActivity"');
@@ -125,6 +136,11 @@ lacks(manifest.slice(mainManifestStart, mainManifestEnd), /android.intent.catego
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
 has(writing, 'text = "حلل قصيدتك"');
+has(writing, 'iconButton("lock", "قفل مساحة الكتابة", 42)');
+lacks(writing, /iconButton\("back", "العودة"/, "the redundant editor exit arrow stays removed");
+lacks(writing, /فتح مركز أدوات أنوار/, "the writing surface does not duplicate the home tools entry");
+has(writing, '"custom-keyboard" -> showNativeArabicKeyboard()');
+has(writing, "private fun showNativeArabicKeyboard()");
 has(writing, "setOnClickListener { analyzeText() }");
 has(writing, "NativeWritingClassifier.resolve");
 has(writing, "analysisPanel");
@@ -140,5 +156,23 @@ has(palette, "#23434F");
 has(palette, "#F4F7F8");
 lacks(home, /paletteExpanded|selectedPalette|HomePaletteItem/);
 lacks(writing, /android\.webkit|WebView|prosodyWebView/);
+
+lacks(audio, /MODE_QURAN to "القرآن"|MODE_LESSONS to "الدروس"|MODE_IBTIHALAT to "الابتهالات"|private fun renderLessons|private fun renderIbtihalat/,
+  "the native audio surface contains only the requested local radio");
+has(audio, 'it.reciter.id == "abdelrahman-benmoussa" && it.track.surahNumber == 2');
+has(audio, "player.repeatMode = Player.REPEAT_MODE_ONE");
+has(radioLauncher, "player.setMediaItem(target)");
+has(radioLauncher, "player.play()");
+lacks(radioLauncher, /NativeAudioActivity::class\.java/, "radio starts without opening the audio library");
+has(qrGenerator, "QRCodeWriter");
+has(qrGenerator, "Intent.ACTION_CREATE_DOCUMENT");
+has(qrGenerator, "image/png");
+lacks(qrGenerator, /HttpURLConnection|OkHttpClient/, "QR generation remains on-device without network calls");
+has(toolCatalog, '"custom-keyboard"');
+has(toolCatalog, '"keyboard" to listOf(');
+const parsedQuran = JSON.parse(quranCatalog);
+assert.equal(parsedQuran.reciters.length, 1, "the radio catalog contains only the requested reciter");
+assert.equal(parsedQuran.reciters[0].id, "abdelrahman-benmoussa");
+assert.deepEqual(parsedQuran.reciters[0].tracks, [], "no unlicensed or absent audio is fabricated");
 
 console.log("PASS: one protected launcher gate opens the restored native home; the second notebook entry and legacy editor route are removed.");

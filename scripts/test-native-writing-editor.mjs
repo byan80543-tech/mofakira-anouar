@@ -163,7 +163,13 @@ assert.match(activity, /finishNotebookHandoff\(requireDeviceReauth = true\)/);
 assert.match(activity, /EXTRA_NOTEBOOK_REQUIRE_REAUTH/);
 assert.match(activity, /if \(isNotebookHandoff\(\)\)/);
 assert.match(activity, /if \(!isNotebookHandoff\(\)\) scheduleAutoSave\(\)/);
-assert.match(activity, /dockGlyphButton\("clipboard", "فتح مركز أدوات أنوار"/);
+assert.doesNotMatch(activity, /dockGlyphButton\("clipboard", "فتح مركز أدوات أنوار"/,
+  "the editor must not duplicate the tools entry already available from the home menus");
+assert.match(activity, /private fun showNativeArabicKeyboard\(\)/);
+assert.match(activity, /bodyInput\.showSoftInputOnFocus = false/);
+assert.match(activity, /bodyInput\.showSoftInputOnFocus = restoreSystemImeOnFocus/);
+assert.match(activity, /"custom-keyboard" -> showNativeArabicKeyboard\(\)/);
+assert.match(catalog, /NativeWritingTool\("custom-keyboard"/);
 assert.match(activity, /NativeWritingToolCatalog\.tools/);
 assert.match(activity, /runNativeTool\(tool\)/);
 assert.match(activity, /private fun processNativeText/);
@@ -333,9 +339,9 @@ assert.doesNotMatch(gradle, /src\/main\/assets\/prosody/);
 
 // The web editor catalog is fully represented in Android by native models and
 // vector paths. UI commands route into Android Views, not the web shell.
-assert.equal((catalog.match(/NativeWritingTool\("/g) || []).length, 80);
+assert.equal((catalog.match(/NativeWritingTool\("/g) || []).length, 81);
 assert.equal((catalog.match(/NativeWritingToolCategory\("/g) || []).length, 12);
-assert.equal((catalog.match(/ to listOf\(/g) || []).length, 50);
+assert.equal((catalog.match(/ to listOf\(/g) || []).length, 51);
 assert.match(catalog, /"calendar-check" to listOf/);
 assert.match(catalog, /"audio" to listOf/);
 assert.match(activity, /PathParser\.createPathFromPathData/);
@@ -382,8 +388,8 @@ assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
-assert.ok(parity.includes("80 أداة"));
+assert.ok(parity.includes("81 أداة"));
 assert.ok(parity.includes("12 شبكة تصنيفية"));
-assert.ok(parity.includes("50 رسماً متجهياً"));
+assert.ok(parity.includes("51 رسماً متجهياً"));
 
-console.log("PASS: primary native writing, automatic encrypted draft save/discard, pinned prosody, paragraph spans and 80 functional tools in native grids are wired.");
+console.log("PASS: primary native writing, pinned prosody, 81 tools, local custom keyboard and the encrypted draft route are wired.");

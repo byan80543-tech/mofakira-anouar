@@ -37,15 +37,16 @@ assert.ok(!quranAssetCatalog.includes('https://') &&
   !quranAssetCatalog.includes('http://') &&
   !quranAssetCatalog.includes('biographySources'),
   'external research links must remain in development documentation, not in the app asset catalogue');
-assert.match(activity, /Player\.REPEAT_MODE_ALL/);
+assert.match(activity, /Player\.REPEAT_MODE_ONE/);
+assert.doesNotMatch(activity, /Player\.REPEAT_MODE_ALL/);
 assert.match(activity, /playAvailableQuranBroadcast/);
 const radioStart = activity.indexOf("private fun renderRadio()");
 const radioEnd = activity.indexOf("private fun playAvailableQuranBroadcast(", radioStart);
 assert.ok(radioStart >= 0 && radioEnd > radioStart, "radio screen must be present");
 const radioScreen = activity.slice(radioStart, radioEnd);
-assert.match(activity, /if \(mode == MODE_RADIO\) "إذاعة أنوار المحلية للقرآن الكريم"/);
+assert.match(activity, /screenTitle\.text = "إذاعة أنوار المحلية · سورة البقرة"/);
 assert.match(radioScreen, /يُتلى آناء الليل وأطراف النهار/);
-assert.match(radioScreen, /تشغيل إذاعة أنوار/);
+assert.match(radioScreen, /تشغيل سورة البقرة/);
 assert.ok(!radioScreen.includes('addAudioCardGrid') && !radioScreen.includes('http://') && !radioScreen.includes('https://'),
   "radio is one local station, not a visible list of external sources or source clips");
 
@@ -96,9 +97,12 @@ assert.match(service, /restorePlaybackState/);
 assert.match(service, /LocalOnlyMediaDataSourceFactory/);
 assert.match(service, /Network or non-catalogued media source rejected/);
 
-assert.match(launcher, /NativeAudioActivity/);
-assert.match(launcher, /MODE_RADIO/);
-assert.doesNotMatch(launcher, /https|setMediaItem|prepare\(\)|play\(\)/);
+assert.match(launcher, /NativeMediaService/);
+assert.match(launcher, /RECITER_ID = "abdelrahman-benmoussa"/);
+assert.match(launcher, /BAQARAH_SURAH = 2/);
+assert.match(launcher, /player\.setMediaItem\(target\)/);
+assert.match(launcher, /player\.play\(\)/);
+assert.doesNotMatch(launcher, /NativeAudioActivity::class\.java|https?:\/\//);
 
 for (const path of [
   'android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranDownloadManager.kt',
@@ -110,5 +114,5 @@ for (const path of [
 }
 
 console.log('PASS: bundled-only Quran audio, automatic asset discovery, container signatures and SHA-256 verification.');
-console.log('PASS: radio combines available local Moroccan surahs; no rights-status fields gate playback.');
+console.log('PASS: one-tap radio is constrained to the local Baqarah recording by the requested reciter.');
 console.log('PASS: MediaSession enforces local media and retains Android Audio Focus.');

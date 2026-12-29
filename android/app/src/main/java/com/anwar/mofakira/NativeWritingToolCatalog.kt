@@ -40,6 +40,7 @@ internal object NativeWritingToolCatalog {
 
     val tools = listOf(
         NativeWritingTool("date", "إدراج التاريخ", "writing", "calendar", "أدخل تاريخ اليوم بصيغة عربية.", "insert", null, null, null),
+        NativeWritingTool("custom-keyboard", "لوحة مفاتيح أنوار", "writing", "keyboard", "لوحة مستقلة لإدراج العربية والإنجليزية والحركات والأرقام وعلامات الترقيم داخل النص دون استبدال لوحة Android.", "custom", null, null, null),
         NativeWritingTool("time", "إدراج الوقت", "writing", "clock", "أدخل الوقت المحلي الحالي.", "insert", null, null, null),
         NativeWritingTool("divider", "فاصل نصي", "writing", "separator", "أضف فاصلًا مرتبًا بين المقاطع.", "insert", null, null, null),
         NativeWritingTool("quote", "كتلة اقتباس", "writing", "quote", "أنشئ مساحة مستقلة للاقتباس.", "insert", null, null, null),
@@ -122,6 +123,7 @@ internal object NativeWritingToolCatalog {
     )
 
     val iconPaths: Map<String, List<String>> = mapOf(
+        "keyboard" to listOf("M3 5h18v14H3z", "M6 9h.1M9 9h.1M12 9h.1M15 9h.1M18 9h.1", "M6 12h.1M9 12h.1M12 12h.1M15 12h.1M18 12h.1", "M8 16h8"),
         "calendar" to listOf("M5 4h14v16H5z", "M8 2.8v3.5M16 2.8v3.5M5 8h14", "M8 12h3M13 12h3M8 16h3"),
         "clock" to listOf("M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18Z", "M12 7v5l3.5 2"),
         "separator" to listOf("M4 8h16M4 16h16", "M8 5v6M16 13v6"),

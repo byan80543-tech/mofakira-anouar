@@ -67,8 +67,8 @@ class ReligiousGateActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        heading.addView(text("الخدمات القرآنية والدينية", 19f, navy, true))
-        heading.addView(text("أقسامك الدينية في مكان واحد", 12f, muted, top = 3))
+        heading.addView(text("الخدمات الدينية", 19f, navy, true))
+        heading.addView(text("أقسامك الدينية المحلية في مكان واحد", 12f, muted, top = 3))
         header.addView(heading, LinearLayout.LayoutParams(0, dp(58), 1f))
 
         val back = TextView(this).apply {
@@ -110,14 +110,8 @@ class ReligiousGateActivity : Activity() {
             PortalItem(R.drawable.ic_service_adhan, "أصوات الأذان", "اختيار الصوت والتنبيهات") {
                 startActivity(Intent(this, NativePrayerActivity::class.java))
             },
-            PortalItem(R.drawable.ic_service_quran, "القرآن الكريم", "السور والقراء والتلاوات") {
-                openAudio(NativeAudioActivity.MODE_QURAN)
-            },
-            PortalItem(R.drawable.ic_service_radio, "الإذاعات", "محطات البث المباشر") {
-                openAudio(NativeAudioActivity.MODE_RADIO)
-            },
-            PortalItem(R.drawable.ic_service_lessons, "الدروس والمحاضرات", "السلاسل والدروس الصوتية") {
-                openAudio(NativeAudioActivity.MODE_LESSONS)
+            PortalItem(R.drawable.ic_service_radio, "إذاعة أنوار المحلية", "سورة البقرة بصوت عبد الرحمن بنموسى") {
+                openRadio()
             },
             PortalItem(R.drawable.ic_service_adhkar, "أذكار التحصين", "الأذكار اليومية والرقية") {
                 startActivity(Intent(this, NativeAdhkarActivity::class.java))
@@ -252,11 +246,8 @@ class ReligiousGateActivity : Activity() {
         LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = dp(value) }
 
-    private fun openAudio(mode: String) {
-        startActivity(
-            Intent(this, NativeAudioActivity::class.java)
-                .putExtra(NativeAudioActivity.EXTRA_MODE, mode)
-        )
+    private fun openRadio() {
+        startActivity(Intent(this, NativeRadioQuickLaunchActivity::class.java))
     }
 
     private fun dp(value: Int): Int =
