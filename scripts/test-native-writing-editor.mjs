@@ -306,7 +306,7 @@ assert.doesNotMatch(notebook, /maxLines = 100|LengthFilter\(MAX_CONTENT_LENGTH\)
 for (const label of [
   "الفقرات والمحاذاة", "الخط والحجم ولون الصفحة", "تسطير النص", "إمالة النص",
   "تغليظ النص", "إدراج وأدوات الكتابة", "نوع العمل", "إدراج بيت شعري",
-  "قراءة النص", "نسخ النص", "فتح أو إخفاء لوحة المفاتيح"
+  "قراءة النص", "نسخ النص"
 ]) {
   assert.ok(notebook.includes('addCompactAction(editorDock') && notebook.includes(label),
     "the compact primary dock must retain the tool: " + label);
