@@ -241,7 +241,7 @@ object OfflineQuranCatalog {
             require(header.size == 12 && hasSupportedAudioSignature(extension, header)) {
                 "Unsupported or malformed bundled audio file"
             }
-            require(digest.update(header) == Unit)
+            digest.update(header)
             val buffer = ByteArray(16 * 1024)
             var total = header.size.toLong()
             while (true) {
