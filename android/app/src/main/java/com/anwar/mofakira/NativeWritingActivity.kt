@@ -2266,6 +2266,12 @@ class NativeWritingActivity : ComponentActivity() {
      * selection; other app fields continue to use the system keyboard.
      */
     private fun showNativeArabicKeyboard() {
+        val systemIme = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+            as? android.view.inputmethod.InputMethodManager
+        systemIme?.hideSoftInputFromWindow(bodyInput.windowToken, 0)
+        val restoreSystemImeOnFocus = bodyInput.showSoftInputOnFocus
+        bodyInput.showSoftInputOnFocus = false
+
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -2382,6 +2388,9 @@ class NativeWritingActivity : ComponentActivity() {
             .setView(shell)
             .setNegativeButton("إغلاق", null)
             .create()
+        dialog.setOnDismissListener {
+            bodyInput.showSoftInputOnFocus = restoreSystemImeOnFocus
+        }
         dialog.show()
         dialog.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.97f).toInt(),
