@@ -439,55 +439,47 @@ class NativeAudioActivity : Activity() {
             15f, navy, true, top = 2, bottom = 5
         ))
         contentArea.addView(text(
-            "تلاوات مغربية محفوظة داخل المفكرة، تعمل دون إنترنت.",
-            12f, muted, top = 2, bottom = 8
+            "إذاعة قرآنية مغربية تعمل من التلاوات المحلية المحفوظة داخل المفكرة، دون اتصال بالإنترنت.",
+            12f, muted, top = 2, bottom = 12
         ))
+
         val reciters = runCatching { OfflineQuranCatalog.load(this) }
             .getOrElse {
-                statusText.text = "تعذّر فتح فهرس الإذاعة المحلية."
+                statusText.text = "تعذّر تجهيز إذاعة أنوار المحلية."
                 return
             }
         val broadcast = OfflineQuranCatalog.approvedBroadcastTracks(reciters)
         if (broadcast.isEmpty()) {
             contentArea.addView(text(
-                "ستبدأ الإذاعة فور توفر أول تلاوة محلية، ثم تتسع السور المتاحة تدريجيًا.",
+                "تتهيأ الإذاعة لأول التلاوات المحلية. ستبدأ بما يتيسر من المقاطع المعتمدة، ثم تتسع تباعًا.",
                 12f, muted, top = 8, bottom = 8
             ))
-            statusText.text = "إذاعة أنوار المحلية في انتظار أول تلاوة."
+            statusText.text = "إذاعة أنوار المحلية في انتظار أول تلاوة مضمّنة."
             return
         }
 
-        val covered = broadcast.map { it.track.surahNumber }.toSet()
-        contentArea.addView(sectionTitle("التلاوات المتاحة"))
-        contentArea.addView(text(
-            "المتوفر الآن: ${broadcast.size} من 114 سورة، من ${broadcast.map { it.reciter.id }.distinct().size} قراء مغاربة. ستُضاف بقية السور تدريجيًا.",
-            12f, muted, top = 2, bottom = 8
-        ))
+        val activePlayer = controller
+        val isRadioQueueLoaded = activePlayer?.currentMediaItem?.mediaId
+            ?.startsWith("offline-quran:") == true
         contentArea.addView(
             actionButton(
-                "ابدأ إذاعة أنوار · ${broadcast.size} سورة",
+                if (isRadioQueueLoaded) "استئناف إذاعة أنوار" else "تشغيل إذاعة أنوار",
                 blue,
                 Color.WHITE
-            ) { playAvailableQuranBroadcast(broadcast) },
+            ) {
+                val player = controller
+                if (player != null && player.currentMediaItem?.mediaId?.startsWith("offline-quran:") == true) {
+                    player.play()
+                } else {
+                    playAvailableQuranBroadcast(broadcast)
+                }
+            },
             marginTop(dp(5))
         )
-        addAudioCardGrid(
-            items = broadcast,
-            label = { entry ->
-                val name = NativeMediaCatalog.surahNames
-                    .getOrNull(entry.track.surahNumber - 1) ?: "السورة ${entry.track.surahNumber}"
-                "سورة $name\n${entry.reciter.name}"
-            },
-            key = { entry -> "offline-quran:${entry.reciter.id}:${entry.track.id}" }
-        ) { entry ->
-            playApprovedOfflineTrack(entry.reciter, entry.track)
-        }
-        val missing = (1..114).filterNot(covered::contains)
-        if (missing.isNotEmpty()) {
-            contentArea.addView(text(
-                "السور التي لم تُضمّن بعد: ${missing.size} سورة.",
-                11f, muted, top = 8, bottom = 2
-            ))
+        statusText.text = if (isRadioQueueLoaded && activePlayer?.isPlaying == true) {
+            "إذاعة أنوار المحلية تعمل الآن."
+        } else {
+            "إذاعة أنوار المحلية جاهزة للتشغيل."
         }
     }
 
