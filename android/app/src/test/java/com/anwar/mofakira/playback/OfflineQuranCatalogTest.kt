@@ -151,6 +151,28 @@ class OfflineQuranCatalogTest {
     }
 
     @Test
+    fun dynamicallyDiscoveredTracksCanBeQueuedBeforeTheirBackgroundHashIsComputed() {
+        val track = OfflineQuranTrack(
+            id = "surah-001-mp3",
+            surahNumber = 1,
+            assetPath = "quran-library/audio/reader-one/001.mp3",
+            sha256 = ""
+        )
+        val reciter = OfflineQuranReciter(
+            id = "reader-one",
+            name = "قارئ مغربي",
+            countryCode = "MA",
+            countryName = "المغرب",
+            priority = 1,
+            narration = "ورش عن نافع",
+            style = "الترتيل المغربي",
+            tracks = listOf(track)
+        )
+        assertTrue(OfflineQuranCatalog.isValidBundledTrack(reciter, track))
+        assertEquals(1, OfflineQuranCatalog.validBroadcastTracks(listOf(reciter)).size)
+    }
+
+    @Test
     fun supportedAudioHeadersMustMatchTheirExtensions() {
         val mp3 = ByteArray(12).apply {
             this[0] = 'I'.code.toByte()
