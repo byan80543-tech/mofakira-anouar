@@ -167,7 +167,7 @@ lacks(radioLauncher, /NativeAudioActivity::class\.java/, "radio starts without o
 has(qrGenerator, "QRCodeWriter");
 has(qrGenerator, "Intent.ACTION_CREATE_DOCUMENT");
 has(qrGenerator, "image/png");
-lacks(qrGenerator, /HttpURLConnection|OkHttpClient|https?:\\/\\//, "QR generation remains on-device without network calls");
+lacks(qrGenerator, /HttpURLConnection|OkHttpClient|URL\\(/, "QR generation remains on-device without network calls");
 has(toolCatalog, '"custom-keyboard"');
 has(toolCatalog, '"keyboard" to listOf(');
 const parsedQuran = JSON.parse(quranCatalog);
