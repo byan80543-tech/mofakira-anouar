@@ -38,6 +38,16 @@ assert.ok(!quranAssetCatalog.includes('https://') &&
   'external research links must remain in development documentation, not in the app asset catalogue');
 assert.match(activity, /Player\.REPEAT_MODE_ALL/);
 assert.match(activity, /playAvailableQuranBroadcast/);
+const radioStart = activity.indexOf("private fun renderRadio()");
+const radioEnd = activity.indexOf("private fun playAvailableQuranBroadcast(", radioStart);
+assert.ok(radioStart >= 0 && radioEnd > radioStart, "radio screen must be present");
+const radioScreen = activity.slice(radioStart, radioEnd);
+assert.match(radioScreen, /إذاعة أنوار المحلية للقرآن الكريم/);
+assert.match(radioScreen, /يُتلى آناء الليل وأطراف النهار/);
+assert.match(radioScreen, /تشغيل إذاعة أنوار/);
+assert.doesNotMatch(radioScreen, /addAudioCardGrid|https?:\\/\\//,
+  "radio is one local station, not a visible list of external sources or source clips");
+
 assert.doesNotMatch(activity, /ACTION_OPEN_DOCUMENT|ACTION_GET_CONTENT|MediaStore\.Audio|READ_MEDIA_AUDIO|WorkManager|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog/,
   'audio UI must not import phone media or schedule downloads');
 assert.match(activity, /MediaController\.Builder/);
