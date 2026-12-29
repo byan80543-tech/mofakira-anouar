@@ -180,12 +180,13 @@ class NativeMediaCatalogSecurityInstrumentedTest {
     }
 
     @Test
-    fun catalogueNeverPromotesUnverifiedRecordingsToTheBroadcastQueue() {
+    fun everyBroadcastEntryPassesItsIndividualRecordingChecks() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        OfflineQuranCatalog.load(context).forEach { reciter ->
-            if (reciter.rightsStatus != RecordingRightsStatus.APPROVED) {
-                assertFalse(OfflineQuranCatalog.isApprovedCompleteMushaf(reciter))
-            }
+        val reciters = OfflineQuranCatalog.load(context)
+        val queue = OfflineQuranCatalog.approvedBroadcastTracks(reciters)
+        assertEquals(queue.size, queue.map { it.track.surahNumber }.distinct().size)
+        queue.forEach { entry ->
+            assertTrue(OfflineQuranCatalog.isApprovedTrack(entry.reciter, entry.track))
         }
     }
 }
