@@ -429,67 +429,96 @@ class NativeAudioActivity : Activity() {
     }
 
     /**
-     * Offline broadcast: a complete, rights-approved Moroccan mushaf is
-     * played as one ordered queue. No station URL or network catalogue exists.
+     * Local radio starts with whatever individually verified Moroccan
+     * surahs are available. The queue may combine several reciters.
      */
     private fun renderRadio() {
         contentArea.addView(sectionTitle("إذاعة أنوار المحلية"))
         contentArea.addView(text(
-            "بث قرآني متواصل من تسجيلات محفوظة داخل المفكرة، يعمل دون إنترنت.",
+            "بث قرآني متواصل من التلاوات المغربية المحفوظة داخل المفكرة، ويعمل دون إنترنت.",
             12f, muted, top = 4, bottom = 8
         ))
-        val completeReciters = runCatching { OfflineQuranCatalog.load(this) }
+        val reciters = runCatching { OfflineQuranCatalog.load(this) }
             .getOrElse {
                 statusText.text = "تعذّر فتح فهرس الإذاعة المحلية."
                 return
             }
-            .filter(OfflineQuranCatalog::isApprovedCompleteMushaf)
-
-        if (completeReciters.isEmpty()) {
+        val broadcast = OfflineQuranCatalog.approvedBroadcastTracks(reciters)
+        if (broadcast.isEmpty()) {
             contentArea.addView(text(
-                "تُتاح الإذاعة عند تضمين مصحف كامل لقارئ مغربي بعد توثيق حقوق التسجيلات والتحقق من الملفات.",
+                "ستبدأ الإذاعة بما يتيسر من السور فور إضافة تسجيلات مغربية محلية موثقة. لا يشترط اكتمال مصحف قارئ واحد؛ يمكن جمع السور من عدة قراء.",
                 12f, muted, top = 8, bottom = 8
             ))
-            statusText.text = "المشغّل محلي؛ لا يحتاج إلى الإنترنت. مكتبة البث بانتظار التسجيلات المصرح بها."
+            statusText.text = "المشغّل محلي وجاهز؛ مكتبة التلاوات تنتظر أول تسجيلات مضمّنة."
             return
         }
 
-        contentArea.addView(sectionTitle("المصاحف المحلية الكاملة"))
+        val covered = broadcast.map { it.track.surahNumber }.toSet()
+        contentArea.addView(sectionTitle("التلاوات المتاحة"))
+        contentArea.addView(text(
+            "المتوفر الآن: ${broadcast.size} من 114 سورة، من ${broadcast.map { it.reciter.id }.distinct().size} قراء مغاربة. ستُضاف بقية السور تدريجيًا.",
+            12f, muted, top = 2, bottom = 8
+        ))
+        contentArea.addView(
+            actionButton(
+                "ابدأ إذاعة أنوار · ${broadcast.size} سورة",
+                blue,
+                Color.WHITE
+            ) { playAvailableQuranBroadcast(broadcast) },
+            marginTop(dp(5))
+        )
         addAudioCardGrid(
-            items = completeReciters,
-            label = { "${it.name}\nمصحف كامل · ${it.narration}" },
-            key = { "offline-radio:${it.id}" }
-        ) { reciter ->
-            playCompleteQuranBroadcast(reciter)
+            items = broadcast,
+            label = { entry ->
+                val name = NativeMediaCatalog.surahNames
+                    .getOrNull(entry.track.surahNumber - 1) ?: "السورة ${entry.track.surahNumber}"
+                "سورة $name\n${entry.reciter.name}"
+            },
+            key = { entry -> "offline-quran:${entry.reciter.id}:${entry.track.id}" }
+        ) { entry ->
+            playApprovedOfflineTrack(entry.reciter, entry.track)
+        }
+        val missing = (1..114).filterNot(covered::contains)
+        if (missing.isNotEmpty()) {
+            contentArea.addView(text(
+                "السور التي لم تُضمّن بعد: ${missing.size} سورة.",
+                11f, muted, top = 8, bottom = 2
+            ))
         }
     }
 
-    private fun playCompleteQuranBroadcast(
-        reciter: com.anwar.mofakira.playback.OfflineQuranReciter
+    private fun playAvailableQuranBroadcast(
+        entries: List<com.anwar.mofakira.playback.OfflineQuranBroadcastEntry>
     ) {
-        if (!OfflineQuranCatalog.isApprovedCompleteMushaf(reciter)) {
-            statusText.text = "رُفض تشغيل مصحف لا يجتاز التحقق الكامل أو توثيق الحقوق."
+        if (entries.isEmpty() || entries.any { entry ->
+                !OfflineQuranCatalog.isApprovedTrack(entry.reciter, entry.track)
+            }
+        ) {
+            statusText.text = "رُفض تشغيل قائمة لا تجتاز التحقق من التسجيلات."
             return
         }
-        statusText.text = "جارٍ التحقق من المصحف المحلي وتجهيز البث…"
+        statusText.text = "جارٍ التحقق من التلاوات المحلية وتجهيز الإذاعة…"
         val appContext = applicationContext
         Thread({
-            val items = ArrayList<MediaItem>(114)
+            val items = ArrayList<MediaItem>(entries.size)
             var failed = false
-            reciter.tracks.sortedBy { it.surahNumber }.forEach { track ->
+            entries.forEach { entry ->
                 if (failed) return@forEach
-                val uri = OfflineQuranCatalog.installApprovedTrack(appContext, reciter, track)
+                val uri = OfflineQuranCatalog.installApprovedTrack(
+                    appContext, entry.reciter, entry.track
+                )
                 if (uri == null) {
                     failed = true
                 } else {
                     val surahName = NativeMediaCatalog.surahNames
-                        .getOrNull(track.surahNumber - 1) ?: "السورة ${track.surahNumber}"
+                        .getOrNull(entry.track.surahNumber - 1)
+                        ?: "السورة ${entry.track.surahNumber}"
                     items += mediaItem(
-                        id = "offline-quran:${reciter.id}:${track.id}",
+                        id = "offline-quran:${entry.reciter.id}:${entry.track.id}",
                         url = uri.toString(),
                         title = "سورة $surahName",
-                        artist = reciter.name,
-                        album = "إذاعة أنوار المحلية · ${reciter.narration}"
+                        artist = entry.reciter.name,
+                        album = "إذاعة أنوار المحلية · ${entry.reciter.narration}"
                     )
                 }
             }
@@ -497,12 +526,17 @@ class NativeAudioActivity : Activity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 val player = controller
                 when {
-                    failed || items.size != 114 ->
-                        statusText.text = "توقف تجهيز الإذاعة: تعذّر التحقق من أحد تسجيلات المصحف."
+                    failed || items.size != entries.size ->
+                        statusText.text = "توقف تجهيز الإذاعة: تعذّر التحقق من أحد التسجيلات."
                     player == null -> notConnected()
                     else -> {
                         player.repeatMode = Player.REPEAT_MODE_ALL
-                        startPlaylist(player, items, 0, "إذاعة أنوار المحلية · ${reciter.name}")
+                        startPlaylist(
+                            player,
+                            items,
+                            0,
+                            "إذاعة أنوار المحلية · ${entries.size} سورة"
+                        )
                     }
                 }
             }
@@ -567,7 +601,7 @@ class NativeAudioActivity : Activity() {
                 connected.addListener(playerListener)
                 syncPlayerUi()
                 statusText.text = if (mode == MODE_RADIO) {
-                    "إذاعة أنوار المحلية جاهزة؛ اختر مصحفاً كاملاً."
+                    "إذاعة أنوار المحلية جاهزة؛ اختر التلاوات المتاحة."
                 } else "جاهز"
             } catch (_: Exception) {
                 statusText.text = "تعذّر الاتصال بمحرك الصوت. أغلق الشاشة وافتحها مجدداً."
