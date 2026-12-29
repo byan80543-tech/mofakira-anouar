@@ -61,10 +61,12 @@ assert.ok(migration.includes(".remove(LEGACY_KEY_LAST_PAGE)"));
 
 assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/);
 assert.match(home, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
-assert.match(gate, /NativeLibraryActivity::class\.java/);
-assert.match(gate, /مكتبة أنوار الأصلية/);
-assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
-  "the service gateway routes directly to the native library manager");
+assert.doesNotMatch(gate, /NativeLibraryActivity|مكتبة أنوار الأصلية/,
+  "the religious gateway does not expose phone-file import");
+assert.match(gate, /private fun tasbihShortcut\(\)/);
+assert.match(gate, /NativeTasbihActivity::class\.java/);
+assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/,
+  "the separate PDF library remains accessible from the normal native home");
 assert.match(notebook, /"فتح مكتبة أنوار الأصلية"/);
 assert.match(notebook, /3 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
 assert.match(prayer, /ReligiousGateActivity::class\.java/);
