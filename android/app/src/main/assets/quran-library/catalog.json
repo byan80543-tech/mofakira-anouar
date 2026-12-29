@@ -14,12 +14,7 @@
       "style": "القراءة المغربية الأصيلة والوقف الهبطي",
       "rightsStatus": "pending_review",
       "rightsEvidence": "",
-      "tracks": [],
-      "biographySources": [
-        "https://www.aljazeera.net/culture/2026/2/21/بنموسى-مقرئ-سكن-ذاكرة-المغرب-وطرز",
-        "https://www.aljamaa.net/posts/أصوات-من-السماء-5قارئ-المغرب-الأول-الشيخ-عبد-الرحمن-بنموسى",
-        "https://alqayyim.ma/reciteur-marocain/61-reciteur-abdou-rahman-ben-moussa"
-      ]
+      "tracks": []
     },
     {
       "id": "tayeb-kahl-aloyoun",
@@ -31,11 +26,7 @@
       "style": "الترتيل المغربي الأصيل",
       "rightsStatus": "pending_review",
       "rightsEvidence": "",
-      "tracks": [],
-      "biographySources": [
-        "https://www.pjd.ma/209866-",
-        "https://le12.ma/المقرىء-الحاج-الطيب-لكحل-العيون-في-ذمة/"
-      ]
+      "tracks": []
     },
     {
       "id": "abdelhamid-ihsain",
@@ -47,11 +38,7 @@
       "style": "الترتيل المغربي والإذاعة الوطنية والمسيرة الرمضانية",
       "rightsStatus": "pending_review",
       "rightsEvidence": "",
-      "tracks": [],
-      "biographySources": [
-        "https://www.aljazeera.net/amp/doc/2019/5/27/عبد-الحميد-إحساين-مقرئ-المسيرة-الرمضانية",
-        "https://al3omk.com/531770.html"
-      ]
+      "tracks": []
     },
     {
       "id": "mohamed-eltrabi",
@@ -63,10 +50,7 @@
       "style": "من أعلام الإقراء المغربي؛ من أوائل من سجلت الإذاعة تلاوته",
       "rightsStatus": "pending_review",
       "rightsEvidence": "",
-      "tracks": [],
-      "biographySources": [
-        "https://www.youtube.com/watch?v=JJqByXAuuFg"
-      ]
+      "tracks": []
     },
     {
       "id": "mohamed-kantaoui",
@@ -78,10 +62,7 @@
       "style": "المصحف الحسني المرتل والتلاوة المغربية التلفزيونية",
       "rightsStatus": "pending_review",
       "rightsEvidence": "",
-      "tracks": [],
-      "biographySources": [
-        "https://www.al-watan.com/article/81024/NEWS/الكنتاوي-قارئ-الإفطار-في-المغرب"
-      ]
+      "tracks": []
     }
   ]
 }
