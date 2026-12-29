@@ -5,6 +5,14 @@ const gate = readFileSync(
   new URL("../android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt", import.meta.url),
   "utf8"
 );
+const main = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/MainActivity.kt", import.meta.url),
+  "utf8"
+);
+const launcher = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt", import.meta.url),
+  "utf8"
+);
 const activity = readFileSync(
   new URL("../android/app/src/main/java/com/anwar/mofakira/NativeAudioActivity.kt", import.meta.url),
   "utf8"
@@ -14,21 +22,19 @@ const manifest = readFileSync(
   "utf8"
 );
 
-const openAudioStart = gate.indexOf("private fun openAudio(mode: String)");
-assert.notEqual(openAudioStart, -1, "The religious services audio entry point must exist.");
-const openAudio = gate.slice(openAudioStart, gate.indexOf("\n    }", openAudioStart) + 6);
-assert.ok(openAudio.includes("Intent(this, NativeAudioActivity::class.java)"),
-  "Quran, radio and lessons must open the native Android audio library.");
-assert.ok(!openAudio.includes("NativeAudioWebActivity"),
-  "The audio library entry point must not launch the WebView implementation.");
-
-for (const mode of ["MODE_QURAN", "MODE_RADIO", "MODE_LESSONS"]) {
-  assert.ok(gate.includes("openAudio(NativeAudioActivity." + mode + ")"),
-    "The religious portal must preserve the " + mode + " destination.");
-}
-for (const mode of ["MODE_QURAN", "MODE_RADIO", "MODE_LESSONS"]) {
-  assert.ok(activity.includes(mode), "The native audio activity must support " + mode + ".");
-}
+assert.ok(main.includes("onOpenRadio = { open(NativeRadioQuickLaunchActivity::class.java) }"),
+  "the primary home launches the invisible one-tap radio service directly.");
+assert.ok(gate.includes('PortalItem(R.drawable.ic_service_radio, "إذاعة أنوار المحلية", "سورة البقرة بصوت عبد الرحمن بنموسى")'),
+  "the legacy religious gate keeps only the single local radio card.");
+assert.ok(gate.includes("openRadio()"));
+assert.ok(gate.includes("Intent(this, NativeRadioQuickLaunchActivity::class.java)"));
+assert.doesNotMatch(gate, /القرآن الكريم|الدروس والمحاضرات|الابتهالات|NativeAudioActivity/);
+assert.doesNotMatch(activity, /MODE_QURAN to "القرآن"|MODE_LESSONS to "الدروس"|MODE_IBTIHALAT to "الابتهالات"/);
+assert.ok(launcher.includes("player.setMediaItem(target)"));
+assert.ok(launcher.includes("player.play()"));
+assert.ok(!launcher.includes("NativeAudioActivity::class.java"));
 assert.ok(manifest.includes('android:name=".NativeAudioActivity"'),
-  "The native audio activity must be registered in AndroidManifest.xml.");
+  "the native player controls remain available for playback sessions.");
+assert.ok(manifest.includes('android:name=".NativeRadioQuickLaunchActivity"'),
+  "the invisible direct-play activity is registered.");
 console.log("Native audio entry routing checks passed.");
