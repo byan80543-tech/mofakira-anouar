@@ -289,6 +289,9 @@ jobs:
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "ANWAR_RELEASE_CERT_SHA256=$CERT_SHA256" >> "$GITHUB_ENV"
 
+      - name: Prepare the offline Baqarah recording for the signed Android APK
+        run: bash scripts/fetch-native-baqara-audio.sh
+
       - name: Build the signed production APK
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
