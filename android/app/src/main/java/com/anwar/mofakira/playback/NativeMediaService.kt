@@ -28,8 +28,8 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * Shared native playback engine for Quran recitations, live radio, lessons,
- * and devotional recordings.
+ * Shared native playback engine for locally bundled Quran recitations and
+ * other explicitly approved local devotional recordings.
  *
  * Playback and MediaSession live in this service rather than an Activity.
  * The current queue and position are persisted locally; a restored queue is
@@ -111,7 +111,7 @@ class NativeMediaService : MediaSessionService() {
                 ): ListenableFuture<MutableList<MediaItem>> {
                     // Validate at the service boundary as well as in the UI.
                     // A trusted controller cannot use the MediaSession as a
-                    // route to play an arbitrary HTTPS URL.
+                    // route to play a network or non-catalogued media URL.
                     val allApproved = mediaItems.all { item ->
                         OfflineQuranPlaybackPolicy.isAllowedMediaItem(item, this@NativeMediaService)
                     }
