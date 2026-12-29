@@ -14,6 +14,19 @@ const quranCatalog = readFileSync(
   "utf8"
 );
 
+const audioBundler = readFileSync(
+  new URL("./fetch-native-baqara-audio.sh", import.meta.url),
+  "utf8"
+);
+const buildWorkflow = readFileSync(
+  new URL("../.github/workflows/build-anwar-android.yml", import.meta.url),
+  "utf8"
+);
+const releaseWorkflow = readFileSync(
+  new URL("../.github/workflows/android-release.yml", import.meta.url),
+  "utf8"
+);
+
 const quranStart = activity.indexOf("private fun renderQuran()");
 const radioStart = activity.indexOf("private fun renderRadio()", quranStart);
 assert.notEqual(quranStart, -1);
@@ -37,6 +50,12 @@ assert.ok(policy.includes("quran-library/bundled"));
 assert.ok(policy.includes('startsWith("offline-quran:")'));
 assert.ok(policy.includes('uri.scheme != "file"'));
 assert.ok(quranCatalog.includes("assets.list"));
+assert.ok(audioBundler.includes("quran-library/audio/abdelrahman-benmoussa/002.mp3"));
+assert.ok(audioBundler.includes("https://download.tvquran.com/download/recitations/243/187/002.mp3"));
+assert.ok(audioBundler.includes("duration >= 8200 && duration <= 8210"));
+assert.ok(audioBundler.includes("-b:a 80k"));
+assert.ok(buildWorkflow.includes("bash scripts/fetch-native-baqara-audio.sh"));
+assert.ok(releaseWorkflow.includes("bash scripts/fetch-native-baqara-audio.sh"));
 assert.ok(quranCatalog.includes("hasSupportedAudioSignature"));
 assert.ok(quranCatalog.includes("sha256(temporary) == copiedSourceHash"));
 assert.doesNotMatch(quranCatalog, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/);
