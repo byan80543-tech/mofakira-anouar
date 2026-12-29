@@ -400,7 +400,7 @@ class NativeAudioActivity : Activity() {
         }
     }
 
-    private fun playApprovedOfflineTrack(
+    private fun playBundledOfflineTrack(
         reciter: com.anwar.mofakira.playback.OfflineQuranReciter,
         track: com.anwar.mofakira.playback.OfflineQuranTrack
     ) {
@@ -504,7 +504,7 @@ class NativeAudioActivity : Activity() {
             var failed = false
             entries.forEach { entry ->
                 if (failed) return@forEach
-                val uri = OfflineQuranCatalog.installApprovedTrack(
+                val uri = OfflineQuranCatalog.installBundledTrack(
                     appContext, entry.reciter, entry.track
                 )
                 if (uri == null) {
