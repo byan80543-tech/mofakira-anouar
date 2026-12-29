@@ -190,8 +190,13 @@ assert.match(radioLaunch, /PLAYBACK_START_TIMEOUT_MS/);
 assert.match(radioLaunch, /playbackHandler\.removeCallbacks\(playbackStartTimeout\)/);
 assert.match(baqaraFetch, /quran-library\/audio\/abdelrahman-benmoussa\/002\.mp3/);
 assert.match(releaseWorkflow, /Prepare the offline Baqarah recording for the signed Android APK/);
-assert.match(releaseWorkflow, /ASSET_BYTES[\s\S]*?70000000/,
-  "the signed production APK must include the actual bundled Baqarah MP3");
+assert.match(baqaraFetch, /SOURCE_DURATION[\s\S]*?duration >= 8200 && duration <= 8210/);
+assert.match(baqaraFetch, /OUTPUT_CODEC/);
+assert.match(baqaraFetch, /ffmpeg -hide_banner -loglevel error -i \"\$TEMP_OUTPUT\" -f null -/);
+assert.match(workflow, /Verify offline Baqarah is bundled in the debug APK[\s\S]*?ASSET_PATH=\"assets\/quran-library\/audio\/abdelrahman-benmoussa\/002\.mp3\"[\s\S]*?70000000/,
+  "the debug APK is inspected for the complete local Quran asset");
+assert.match(releaseWorkflow, /Verify offline Baqarah is bundled in the production APK[\s\S]*?ASSET_PATH=\"assets\/quran-library\/audio\/abdelrahman-benmoussa\/002\.mp3\"[\s\S]*?70000000/,
+  "the signed production APK is inspected for the complete local Quran asset");
 assert.match(activity, /private fun processNativeText/);
 assert.ok(activity.includes('"""(?:https?://|www\\.)[^\\s<>()]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"""'),
   "link extraction uses single regex escapes inside Kotlin raw strings");
