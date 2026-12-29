@@ -62,6 +62,7 @@ class NativeAudioActivity : Activity() {
     private val directExecutor = Executor { it.run() }
 
     private lateinit var contentArea: LinearLayout
+    private lateinit var screenTitle: TextView
     private lateinit var statusText: TextView
     private lateinit var nowPlayingText: TextView
     private lateinit var playPauseButton: NativeAudioPlayButton
@@ -169,10 +170,13 @@ class NativeAudioActivity : Activity() {
         }
         header.addView(actionButton("رجوع", Color.WHITE, navy) { finish() },
             LinearLayout.LayoutParams(dp(76), dp(48)))
-        val title = text("المكتبة الصوتية", 20f, navy, true).apply {
+        screenTitle = text(
+            if (mode == MODE_RADIO) "إذاعة أنوار المحلية للقرآن الكريم" else "المكتبة الصوتية",
+            20f, navy, true
+        ).apply {
             typeface = Typeface.create(cairoHeadingTypeface, Typeface.BOLD)
         }
-        header.addView(title, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
+        header.addView(screenTitle, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(10) })
         root.addView(header)
 
         val tabs = LinearLayout(this).apply {
@@ -311,6 +315,11 @@ class NativeAudioActivity : Activity() {
     }
 
     private fun renderMode() {
+        screenTitle.text = if (mode == MODE_RADIO) {
+            "إذاعة أنوار المحلية للقرآن الكريم"
+        } else {
+            "المكتبة الصوتية"
+        }
         audioGridCardViews.clear()
         contentArea.removeAllViews()
         tabButtons.forEach { (key, button) ->
@@ -433,7 +442,6 @@ class NativeAudioActivity : Activity() {
      * surahs are available. The queue may combine several reciters.
      */
     private fun renderRadio() {
-        contentArea.addView(sectionTitle("إذاعة أنوار المحلية للقرآن الكريم"))
         contentArea.addView(text(
             "يُتلى آناء الليل وأطراف النهار",
             15f, navy, true, top = 2, bottom = 5
