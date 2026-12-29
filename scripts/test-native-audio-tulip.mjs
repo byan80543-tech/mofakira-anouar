@@ -23,11 +23,15 @@ assert.doesNotMatch(artworkImports, /WebView|JavascriptInterface/);
 assert.doesNotMatch(activityImports, /WebView|JavascriptInterface/);
 assert.doesNotMatch(activity, /renderIbtihalat|renderLessons|NativeAudioArtwork\.badge/,
   "the radio-only screen must not recreate empty devotional or lessons cards");
-assert.match(activity, /private fun renderRadio\(/);
+const radioStart = activity.indexOf("private fun renderRadio()");
+const radioEnd = activity.indexOf("private fun playAvailableQuranBroadcast(", radioStart);
+assert.ok(radioStart >= 0 && radioEnd > radioStart);
+const radioScreen = activity.slice(radioStart, radioEnd);
+assert.ok(radioScreen.includes("تشغيل سورة البقرة"));
+assert.doesNotMatch(radioScreen, /addAudioCardGrid|renderLessons|renderIbtihalat/,
+  "the single-station radio does not render empty lists or card grids");
 assert.match(activity, /Player\.REPEAT_MODE_ONE/);
 assert.ok(activity.includes("NativeAudioPlayButton("));
-assert.doesNotMatch(activity, /addAudioCardGrid/,
-  "the single-station radio does not render empty lists or card grids");
 assert.doesNotMatch(activity, /WebView|JavascriptInterface/);
 assert.ok(artwork.includes("audio/tulip-cutout.svg"));
 assert.ok(artwork.includes("BitmapFactory.decodeByteArray"));
