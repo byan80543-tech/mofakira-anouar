@@ -36,7 +36,7 @@ data class OfflineQuranBroadcastEntry(
  * Catalogue for Quran audio shipped inside the APK.
  *
  * A recording is eligible based only on its local asset path, supported audio
- * container signature, minimum size, and SHA-256. Rights/status metadata is
+ * container signature and SHA-256. Rights/status metadata is
  * deliberately not part of the playback contract. Files are discovered from:
  *
  * quran-library/audio/<reciter-id>/<surah-number>.<mp3|ogg|m4a>
@@ -241,11 +241,9 @@ object OfflineQuranCatalog {
             }
             digest.update(header)
             val buffer = ByteArray(16 * 1024)
-            var total = header.size.toLong()
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                total += count
                 digest.update(buffer, 0, count)
             }
         }
