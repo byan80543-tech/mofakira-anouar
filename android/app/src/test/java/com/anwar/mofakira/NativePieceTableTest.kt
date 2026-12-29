@@ -2,6 +2,7 @@ package com.anwar.mofakira
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
@@ -80,6 +81,49 @@ class NativePieceTableTest {
             assertEquals(reference.length, table.length)
             assertEquals(reference, table.materialize())
         }
+    }
+
+    @Test
+    fun balancesLongEditHistoryAndKeepsRangeReadsExact() {
+        val table = NativePieceTable("بداية")
+        val expected = StringBuilder("بداية")
+        repeat(12_000) { index ->
+            val insertion = "سطر-$index|"
+            table.insert(table.length, insertion)
+            expected.append(insertion)
+        }
+        assertEquals(expected.length, table.length)
+        assertEquals(expected.toString(), table.materialize())
+        assertTrue(table.treeHeight < 80)
+
+        repeat(6_000) {
+            val start = table.length / 3
+            val end = start + 1
+            table.delete(start, end)
+            expected.delete(start, end)
+        }
+        assertEquals(expected.toString(), table.materialize())
+        assertEquals(expected.substring(100, 500), table.substring(100, 500))
+        assertTrue(table.treeHeight < 80)
+    }
+
+    @Test
+    fun preservesEmojiAcrossTreapSplitsAndRejectsHalfSurrogateOffsets() {
+        val source = "قبل😀وسط🧡بعد"
+        val table = NativePieceTable(source)
+        val emojiStart = source.indexOf("😀")
+        table.insert(emojiStart, "نص")
+        val expected = source.replace("😀", "نص😀")
+        assertEquals(expected, table.materialize())
+
+        val highSurrogateBoundary = expected.indexOf("😀") + 1
+        assertThrows(IllegalArgumentException::class.java) {
+            table.insert(highSurrogateBoundary, "ممنوع")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            table.substring(highSurrogateBoundary, highSurrogateBoundary + 1)
+        }
+        assertEquals(expected, table.materialize())
     }
 
     @Test
