@@ -43,6 +43,11 @@ data class OfflineQuranReciter(
     val tracks: List<OfflineQuranTrack>
 )
 
+data class OfflineQuranBroadcastEntry(
+    val reciter: OfflineQuranReciter,
+    val track: OfflineQuranTrack
+)
+
 object OfflineQuranCatalog {
     private const val CATALOG_ASSET = "quran-library/catalog.json"
     private const val AUDIO_PREFIX = "quran-library/audio/"
@@ -114,10 +119,52 @@ object OfflineQuranCatalog {
     }
 
     /**
-     * A reciter is eligible for the local radio only when all 114 surahs are
-     * present exactly once and both the recitation and every recording have
-     * documented redistribution approval.
+     * One individually approved Moroccan recording is enough to join the
+     * local broadcast. A complete mushaf is not required: the radio combines
+     * available surahs from different reciters and orders them by surah.
      */
+    fun isApprovedTrack(reciter: OfflineQuranReciter, track: OfflineQuranTrack): Boolean {
+        if (reciter.countryCode.uppercase() != "MA" ||
+            reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
+            reciter.rightsEvidence.isBlank() ||
+            track !in reciter.tracks
+        ) return false
+        return idPattern.matches(reciter.id) &&
+            idPattern.matches(track.id) &&
+            track.surahNumber in 1..114 &&
+            isSafeBundledAudioPath(track.assetPath) &&
+            sha256Pattern.matches(track.sha256) &&
+            track.license.isNotBlank() &&
+            track.rightsEvidence.isNotBlank()
+    }
+
+    /**
+     * Builds a partial-or-complete radio queue. For each surah, use the
+     * highest-priority approved Moroccan recording; different reciters may
+     * therefore contribute different surahs to one continuous queue.
+     */
+    fun approvedBroadcastTracks(
+        reciters: List<OfflineQuranReciter>
+    ): List<OfflineQuranBroadcastEntry> =
+        reciters.flatMap { reciter ->
+            reciter.tracks
+                .filter { track -> isApprovedTrack(reciter, track) }
+                .map { track -> OfflineQuranBroadcastEntry(reciter, track) }
+        }
+            .groupBy { it.track.surahNumber }
+            .toSortedMap()
+            .values
+            .mapNotNull { entries ->
+                entries.minWithOrNull(
+                    compareBy<OfflineQuranBroadcastEntry>(
+                        { it.reciter.priority },
+                        { it.reciter.id },
+                        { it.track.id }
+                    )
+                )
+            }
+
+    /** True only when this single reciter has a fully verified 114-surah mushaf. */
     fun isApprovedCompleteMushaf(reciter: OfflineQuranReciter): Boolean {
         if (reciter.countryCode.uppercase() != "MA" ||
             reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
@@ -129,13 +176,7 @@ object OfflineQuranCatalog {
             tracks.map { it.id }.distinct().size != 114 ||
             tracks.map { it.assetPath }.distinct().size != 114
         ) return false
-        return tracks.all { track ->
-            idPattern.matches(track.id) &&
-                isSafeBundledAudioPath(track.assetPath) &&
-                sha256Pattern.matches(track.sha256) &&
-                track.license.isNotBlank() &&
-                track.rightsEvidence.isNotBlank()
-        }
+        return tracks.all { track -> isApprovedTrack(reciter, track) }
     }
 
     /** Installs a rights-approved, hash-verified APK asset into app-private storage. */
@@ -144,15 +185,7 @@ object OfflineQuranCatalog {
         reciter: OfflineQuranReciter,
         track: OfflineQuranTrack
     ): Uri? {
-        if (reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
-            reciter.rightsEvidence.isBlank() ||
-            track.license.isBlank() ||
-            track.rightsEvidence.isBlank() ||
-            track !in reciter.tracks ||
-            !isSafeBundledAudioPath(track.assetPath)
-        ) return null
-
-        if (!idPattern.matches(reciter.id) || !idPattern.matches(track.id)) return null
+        if (!isApprovedTrack(reciter, track)) return null
         val bundledRoot = File(context.filesDir, "quran-library/bundled").canonicalFile
         val directory = File(bundledRoot, reciter.id).canonicalFile
         if (!directory.path.startsWith(bundledRoot.path + File.separator)) return null
