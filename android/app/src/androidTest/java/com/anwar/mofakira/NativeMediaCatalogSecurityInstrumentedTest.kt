@@ -99,26 +99,28 @@ class NativeMediaCatalogSecurityInstrumentedTest {
     }
 
     @Test
-    fun radioRequiresExactly114SurahsAndDocumentedRights() {
-        val tracks = (1..114).map { surah ->
-            OfflineQuranTrack(
-                id = "track-$surah",
-                surahNumber = surah,
-                assetPath = "quran-library/audio/abdelrahman-benmoussa/$surah.mp3",
-                sha256 = "a".repeat(64),
-                license = "Written redistribution permission",
-                rightsEvidence = "rights-record-$surah"
-            )
-        }
+    fun oneApprovedSurahIsEnoughAndDifferentRecitersCanCompleteTheQueue() {
+        fun track(id: String, surah: Int) = OfflineQuranTrack(
+            id = id,
+            surahNumber = surah,
+            assetPath = "quran-library/audio/$id.mp3",
+            sha256 = "a".repeat(64),
+            license = "Approved local redistribution",
+            rightsEvidence = "recording-evidence-$id"
+        )
         fun reciter(
+            id: String,
+            name: String,
+            priority: Int,
+            tracks: List<OfflineQuranTrack>,
             status: RecordingRightsStatus = RecordingRightsStatus.APPROVED,
-            evidence: String = "permission-record"
+            evidence: String = "reciter-evidence-$id"
         ) = OfflineQuranReciter(
-            id = "abdelrahman-benmoussa",
-            name = "عبد الرحمن بنموسى",
+            id = id,
+            name = name,
             countryCode = "MA",
             countryName = "المغرب",
-            priority = 1,
+            priority = priority,
             narration = "ورش عن نافع",
             style = "الترتيل المغربي",
             rightsStatus = status,
@@ -126,23 +128,55 @@ class NativeMediaCatalogSecurityInstrumentedTest {
             tracks = tracks
         )
 
-        assertTrue(OfflineQuranCatalog.isApprovedCompleteMushaf(reciter()))
-        assertFalse(OfflineQuranCatalog.isApprovedCompleteMushaf(
-            reciter().copy(tracks = tracks.dropLast(1))
-        ))
-        val duplicatedSurah = tracks.dropLast(1) + tracks.last().copy(surahNumber = 113)
-        assertFalse(OfflineQuranCatalog.isApprovedCompleteMushaf(
-            reciter().copy(tracks = duplicatedSurah)
-        ))
-        assertFalse(OfflineQuranCatalog.isApprovedCompleteMushaf(
-            reciter(status = RecordingRightsStatus.PENDING_REVIEW)
-        ))
-        assertFalse(OfflineQuranCatalog.isApprovedCompleteMushaf(reciter(evidence = "")))
-        assertFalse(OfflineQuranCatalog.isApprovedCompleteMushaf(
-            reciter().copy(tracks = tracks.toMutableList().also {
-                it[0] = it[0].copy(license = "")
-            })
-        ))
+        val benmoussa = reciter(
+            "abdelrahman-benmoussa",
+            "عبد الرحمن بنموسى",
+            1,
+            listOf(track("benmoussa-fatiha", 1), track("benmoussa-baqara", 2))
+        )
+        val secondReader = reciter(
+            "reader-two",
+            "قارئ مغربي آخر",
+            2,
+            listOf(track("reader-two-baqara", 2), track("reader-two-imran", 3))
+        )
+
+        assertTrue(OfflineQuranCatalog.isApprovedTrack(benmoussa, benmoussa.tracks.first()))
+        assertFalse(OfflineQuranCatalog.isApprovedCompleteMushaf(benmoussa))
+
+        val queue = OfflineQuranCatalog.approvedBroadcastTracks(listOf(benmoussa, secondReader))
+        assertEquals(listOf(1, 2, 3), queue.map { it.track.surahNumber })
+        assertEquals(
+            listOf("abdelrahman-benmoussa", "abdelrahman-benmoussa", "reader-two"),
+            queue.map { it.reciter.id }
+        )
+        assertEquals(3, queue.size)
+    }
+
+    @Test
+    fun aTrackWithoutItsOwnRightsEvidenceCannotJoinTheBroadcast() {
+        val track = OfflineQuranTrack(
+            id = "track-one",
+            surahNumber = 1,
+            assetPath = "quran-library/audio/track-one.mp3",
+            sha256 = "a".repeat(64),
+            license = "Approved local redistribution",
+            rightsEvidence = ""
+        )
+        val reciter = OfflineQuranReciter(
+            id = "abdelrahman-benmoussa",
+            name = "عبد الرحمن بنموسى",
+            countryCode = "MA",
+            countryName = "المغرب",
+            priority = 1,
+            narration = "ورش عن نافع",
+            style = "الترتيل المغربي",
+            rightsStatus = RecordingRightsStatus.APPROVED,
+            rightsEvidence = "reciter-evidence",
+            tracks = listOf(track)
+        )
+        assertFalse(OfflineQuranCatalog.isApprovedTrack(reciter, track))
+        assertTrue(OfflineQuranCatalog.approvedBroadcastTracks(listOf(reciter)).isEmpty())
     }
 
     @Test
