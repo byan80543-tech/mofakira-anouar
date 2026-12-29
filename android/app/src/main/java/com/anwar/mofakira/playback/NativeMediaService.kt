@@ -1,5 +1,6 @@
 package com.anwar.mofakira.playback
 
+import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -9,6 +10,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -19,6 +22,7 @@ import com.anwar.mofakira.NativeShadowLedger
 import com.anwar.mofakira.NativeShadowSignal
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.Executors
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -79,8 +83,7 @@ class NativeMediaService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
 
-        val guardedHttpFactory = ApprovedRedirectHttpDataSource.Factory()
-        val mediaDataSourceFactory = DefaultDataSource.Factory(this, guardedHttpFactory)
+        val mediaDataSourceFactory = LocalOnlyMediaDataSourceFactory(this)
         val mediaSourceFactory = DefaultMediaSourceFactory(mediaDataSourceFactory)
         val exoPlayer = ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
@@ -246,5 +249,35 @@ class NativeMediaService : MediaSessionService() {
         private const val KEY_POSITION = "position_ms"
         private const val PERSIST_INTERVAL_MS = 15_000L
         private const val MAX_RESTORED_ITEMS = 600
+    }
+}
+
+
+/**
+ * Defence in depth for Media3: even if a URL is injected through another
+ * controller path, the data-source boundary refuses everything except
+ * verified app-private Quran audio files. There is no HTTP source here.
+ */
+@OptIn(UnstableApi::class)
+private class LocalOnlyMediaDataSourceFactory(
+    context: Context
+) : DataSource.Factory {
+    private val appContext = context.applicationContext
+    private val delegateFactory = DefaultDataSource.Factory(appContext)
+
+    override fun createDataSource(): DataSource {
+        val delegate = delegateFactory.createDataSource()
+        return object : DataSource by delegate {
+            override fun open(dataSpec: DataSpec): Long {
+                if (!OfflineQuranPlaybackPolicy.isAllowed(
+                        dataSpec.uri.toString(),
+                        appContext
+                    )
+                ) {
+                    throw IOException("Network or non-catalogued media source rejected")
+                }
+                return delegate.open(dataSpec)
+            }
+        }
     }
 }
