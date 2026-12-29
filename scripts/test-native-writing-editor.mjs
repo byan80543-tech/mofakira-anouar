@@ -8,7 +8,8 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
-  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, fileStore, notebookRepository, notebook
+  bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, fileStore, notebookRepository, notebook,
+  radioLaunch, baqaraFetch, releaseWorkflow
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -26,7 +27,10 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/AnwarEncryptedStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeEncryptedFileStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt"),
+  read("scripts/fetch-native-baqara-audio.sh"),
+  read(".github/workflows/android-release.yml")
 ]);
 
 // One native full-page editor; no Compose form, no in-app PWA home and no
@@ -34,7 +38,12 @@ const [
 assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\)/);
 assert.match(activity, /ScrollView\(this\)/);
 assert.match(activity, /titleInput = AnwarSystemEditText\(this\)/);
+assert.match(activity, /hint = "عنوان اختياري"/);
+assert.match(activity, /setTextSize\(TypedValue\.COMPLEX_UNIT_SP, 14f\)/);
+assert.match(activity, /maxLines = 1/);
 assert.match(activity, /bodyInput = AnwarSystemEditText\(this\)/);
+assert.doesNotMatch(activity, /dockGlyphButton\("keyboard"/,
+  "the advanced editor does not reserve toolbar space for a redundant keyboard icon");
 assert.match(activity, /hint = "ابدأ الكتابة هنا/);
 assert.match(activity, /buildBottomDock\(\)/);
 assert.match(activity, /buildCompactBottomDock\(\)/);
@@ -165,13 +174,24 @@ assert.match(activity, /if \(isNotebookHandoff\(\)\)/);
 assert.match(activity, /if \(!isNotebookHandoff\(\)\) scheduleAutoSave\(\)/);
 assert.doesNotMatch(activity, /dockGlyphButton\("clipboard", "فتح مركز أدوات أنوار"/,
   "the editor must not duplicate the tools entry already available from the home menus");
-assert.match(activity, /private fun showNativeArabicKeyboard\(\)/);
-assert.match(activity, /bodyInput\.showSoftInputOnFocus = false/);
-assert.match(activity, /bodyInput\.showSoftInputOnFocus = restoreSystemImeOnFocus/);
-assert.match(activity, /"custom-keyboard" -> showNativeArabicKeyboard\(\)/);
-assert.match(catalog, /NativeWritingTool\("custom-keyboard"/);
+assert.doesNotMatch(activity, /showNativeArabicKeyboard|custom-keyboard/,
+  "the native editor no longer exposes a separate in-app keyboard");
+assert.doesNotMatch(catalog, /NativeWritingTool\("custom-keyboard"/,
+  "the writing tools catalog does not duplicate Android's system keyboard");
+assert.match(activity, /inAppKeyboard\.attachCompact\(search\)/,
+  "the tools search field remains connected to Android's system keyboard");
 assert.match(activity, /NativeWritingToolCatalog\.tools/);
 assert.match(activity, /runNativeTool\(tool\)/);
+assert.match(radioLaunch, /onIsPlayingChanged\(isPlaying: Boolean\)/,
+  "radio success is reported only after Media3 actually begins playback");
+assert.match(radioLaunch, /onPlayerError\(error: PlaybackException\)/,
+  "offline Quran playback failures are surfaced clearly");
+assert.match(radioLaunch, /PLAYBACK_START_TIMEOUT_MS/);
+assert.match(radioLaunch, /playbackHandler\.removeCallbacks\(playbackStartTimeout\)/);
+assert.match(baqaraFetch, /quran-library\/audio\/abdelrahman-benmoussa\/002\.mp3/);
+assert.match(releaseWorkflow, /Prepare the offline Baqarah recording for the signed Android APK/);
+assert.match(releaseWorkflow, /ASSET_BYTES[\s\S]*?70000000/,
+  "the signed production APK must include the actual bundled Baqarah MP3");
 assert.match(activity, /private fun processNativeText/);
 assert.ok(activity.includes('"""(?:https?://|www\\.)[^\\s<>()]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"""'),
   "link extraction uses single regex escapes inside Kotlin raw strings");
@@ -339,7 +359,7 @@ assert.doesNotMatch(gradle, /src\/main\/assets\/prosody/);
 
 // The web editor catalog is fully represented in Android by native models and
 // vector paths. UI commands route into Android Views, not the web shell.
-assert.equal((catalog.match(/NativeWritingTool\("/g) || []).length, 81);
+assert.equal((catalog.match(/NativeWritingTool\("/g) || []).length, 80);
 assert.equal((catalog.match(/NativeWritingToolCategory\("/g) || []).length, 12);
 assert.equal((catalog.match(/ to listOf\(/g) || []).length, 51);
 assert.match(catalog, /"calendar-check" to listOf/);
@@ -388,8 +408,8 @@ assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 
 assert.match(workflow, /test-native-writing-editor\.mjs/);
 assert.match(workflow, /Validate native writing editor, encrypted draft and shared prosody engine/);
-assert.ok(parity.includes("81 أداة"));
+assert.ok(parity.includes("80 أداة"));
 assert.ok(parity.includes("12 شبكة تصنيفية"));
 assert.ok(parity.includes("51 رسماً متجهياً"));
 
-console.log("PASS: primary native writing, pinned prosody, 81 tools, local custom keyboard and the encrypted draft route are wired.");
+console.log("PASS: primary native writing, pinned prosody, 80 tools, Android system keyboard and verified offline Baqarah playback are wired.");
