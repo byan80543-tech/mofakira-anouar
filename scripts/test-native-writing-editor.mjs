@@ -166,6 +166,8 @@ assert.match(activity, /if \(!isNotebookHandoff\(\)\) scheduleAutoSave\(\)/);
 assert.doesNotMatch(activity, /dockGlyphButton\("clipboard", "فتح مركز أدوات أنوار"/,
   "the editor must not duplicate the tools entry already available from the home menus");
 assert.match(activity, /private fun showNativeArabicKeyboard\(\)/);
+assert.match(activity, /bodyInput\.showSoftInputOnFocus = false/);
+assert.match(activity, /bodyInput\.showSoftInputOnFocus = restoreSystemImeOnFocus/);
 assert.match(activity, /"custom-keyboard" -> showNativeArabicKeyboard\(\)/);
 assert.match(catalog, /NativeWritingTool\("custom-keyboard"/);
 assert.match(activity, /NativeWritingToolCatalog\.tools/);
