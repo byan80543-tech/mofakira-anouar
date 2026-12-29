@@ -197,6 +197,21 @@ jobs:
         run: node scripts/test-android-native-separation.mjs
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest assembleHardened testHardenedUnitTest :shared-core:jvmTest
+      - name: Verify offline Baqarah is bundled in the debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          ASSET_PATH="assets/quran-library/audio/abdelrahman-benmoussa/002.mp3"
+          test -s "$APK"
+          ASSET_BYTES="$(unzip -l "$APK" "$ASSET_PATH" | awk -v path="$ASSET_PATH" '$4 == path { print $1; exit }')"
+          if [[ ! "$ASSET_BYTES" =~ ^[0-9]+$ ]] || (( 10#$ASSET_BYTES < 70000000 )); then
+            echo "::error::The debug APK does not contain the complete offline Baqarah recording."
+            echo "Expected at least 70,000,000 bytes at $ASSET_PATH; found: ${ASSET_BYTES:-missing}."
+            exit 1
+          fi
+          echo "PASS: debug APK contains the offline Baqarah MP3 (${ASSET_BYTES} bytes)."
+
       - name: Install Android API 35 emulator image for runtime security tests
         run: |
           yes | sdkmanager --licenses >/dev/null
