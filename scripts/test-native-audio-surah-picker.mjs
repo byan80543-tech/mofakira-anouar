@@ -36,7 +36,7 @@ assert.ok(mediaCatalog.includes("الناس"));
 assert.match(quranCatalog, /MAX_MOROCCAN_RECITERS = 5/);
 assert.ok(quranCatalog.includes("assets.list"));
 assert.ok(quranCatalog.includes("hasSupportedAudioSignature"));
-assert.ok(quranCatalog.includes("sha256(temporary) == track.sha256"));
+assert.ok(quranCatalog.includes("sha256(temporary) == copiedSourceHash"));
 assert.doesNotMatch(quranCatalog, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/);
 assert.ok(policy.includes("quran-library/bundled"));
 assert.ok(policy.includes('startsWith("offline-quran:")'));
