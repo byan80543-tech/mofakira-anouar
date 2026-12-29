@@ -183,7 +183,7 @@ class NativeAudioActivity : Activity() {
         val tabMap = linkedMapOf<String, TextView>()
         listOf(
             MODE_QURAN to "القرآن",
-            MODE_RADIO to "إذاعة أنوار",
+            MODE_RADIO to "إذاعة أنوار المحلية",
             MODE_LESSONS to "الدروس",
             MODE_IBTIHALAT to "الابتهالات"
         ).forEach { (key, label) ->
@@ -597,7 +597,7 @@ class NativeAudioActivity : Activity() {
                 connected.addListener(playerListener)
                 syncPlayerUi()
                 statusText.text = if (mode == MODE_RADIO) {
-                    "إذاعة أنوار المحلية جاهزة؛ اختر التلاوات المتاحة."
+                    "إذاعة أنوار المحلية جاهزة للتشغيل."
                 } else "جاهز"
             } catch (_: Exception) {
                 statusText.text = "تعذّر الاتصال بمحرك الصوت. أغلق الشاشة وافتحها مجدداً."
