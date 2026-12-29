@@ -21,9 +21,9 @@ assert.ok(quranScreen.includes("RecordingRightsStatus.APPROVED"));
 assert.ok(quranScreen.includes("OfflineQuranCatalog.installApprovedTrack"));
 assert.ok(quranScreen.includes("addAudioCardGrid"));
 
-assert.ok(activity.includes("OfflineQuranCatalog.isApprovedCompleteMushaf"));
+assert.ok(activity.includes("OfflineQuranCatalog.approvedBroadcastTracks"));
 assert.ok(activity.includes("Player.REPEAT_MODE_ALL"));
-assert.ok(activity.includes("items.size != 114"));
+assert.ok(activity.includes("playAvailableQuranBroadcast"));
 assert.ok(activity.includes("إذاعة أنوار المحلية"));
 assert.doesNotMatch(activity, /renderDownloadableQuranCatalog|showQuranEditionSurahActions|downloadQuranEditionSurah|playQuranEditionSurah|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog|WorkManager/,
   "No Quran stream or download pipeline remains.");
@@ -49,4 +49,4 @@ for (const retired of [
 ]) assert.equal(exists(retired), false, "Retired network audio source must be absent: " + retired);
 
 assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/);
-console.log("Native Quran audio and radio are local-only; radio requires a complete rights-approved Moroccan mushaf.");
+console.log("Native Quran audio and radio are local-only; radio requires a individually approved Moroccan surahs, including mixed-reciter queues.");
