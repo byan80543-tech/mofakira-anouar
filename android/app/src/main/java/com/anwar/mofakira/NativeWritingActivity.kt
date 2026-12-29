@@ -2289,7 +2289,19 @@ class NativeWritingActivity : ComponentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(0, dp(8), 0, 0)
         }
-        shell.addView(keyRows)
+        val keyScroll = ScrollView(this).apply {
+            isFillViewport = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        }
+        keyScroll.addView(keyRows, ScrollView.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val screenHeightDp = (resources.displayMetrics.heightPixels /
+            resources.displayMetrics.density).toInt()
+        val keyboardViewportHeight = (screenHeightDp * 0.54f).toInt().coerceIn(110, 280)
+        shell.addView(keyScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(keyboardViewportHeight)
+        ))
 
         fun insertKey(value: String) {
             when (value) {
