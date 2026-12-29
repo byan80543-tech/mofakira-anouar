@@ -23,9 +23,9 @@ assert.ok(quranScreen.includes("RecordingRightsStatus.APPROVED"));
 assert.ok(activity.includes("startPlaylist(player, listOf(item), 0"));
 assert.ok(activity.includes("OfflineQuranPlaybackPolicy.isAllowedMediaItem"));
 assert.ok(activity.includes("MODE_QURAN -> Unit"));
-assert.ok(activity.includes("OfflineQuranCatalog.isApprovedCompleteMushaf"));
+assert.ok(activity.includes("OfflineQuranCatalog.approvedBroadcastTracks"));
 assert.ok(activity.includes("Player.REPEAT_MODE_ALL"));
-assert.ok(activity.includes("items.size != 114"));
+assert.ok(activity.includes("playAvailableQuranBroadcast"));
 assert.ok(activity.includes("إذاعة أنوار المحلية"));
 assert.ok(policy.includes("quran-library/bundled"));
 assert.ok(policy.includes('startsWith("offline-quran:")'));
@@ -37,4 +37,4 @@ assert.doesNotMatch(activity, /NativeMediaCatalog\.loadReciters\(\)/);
 assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/);
 assert.doesNotMatch(policy, /https|radio:/);
 
-console.log("Native Quran playback and the full-mushaf radio accept only verified local recordings.");
+console.log("Native Quran playback and the partial radio queue accepts only individually verified local recordings.");
