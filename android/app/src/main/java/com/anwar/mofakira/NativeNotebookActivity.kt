@@ -150,6 +150,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var openWritingAfterAuth = false
     private var createNewNoteAfterAuth = false
     private var openToolCenterAfterAuth = false
+    private var openQrGeneratorAfterAuth = false
     private var archiveOnly = false
     private var unlockToHome = false
     private var startSafeEvacuationAfterAuth = false
@@ -171,6 +172,7 @@ class NativeNotebookActivity : FragmentActivity() {
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
         createNewNoteAfterAuth = intent.getBooleanExtra(EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, false)
         openToolCenterAfterAuth = intent.getBooleanExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
+        openQrGeneratorAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_QR_GENERATOR_AFTER_AUTH, false)
         archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
         unlockToHome = intent.getBooleanExtra(EXTRA_UNLOCK_TO_HOME, false)
         startSafeEvacuationAfterAuth = intent.getBooleanExtra(EXTRA_START_SAFE_EVACUATION, false)
@@ -287,6 +289,11 @@ class NativeNotebookActivity : FragmentActivity() {
                     addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 }
             )
+            finish()
+            return
+        }
+        if (openQrGeneratorAfterAuth) {
+            startActivity(Intent(this, NativeQrGeneratorActivity::class.java))
             finish()
             return
         }
@@ -3756,6 +3763,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
     companion object {
         const val EXTRA_UNLOCK_TO_HOME = "com.anwar.mofakira.extra.UNLOCK_TO_HOME"
+        const val EXTRA_OPEN_QR_GENERATOR_AFTER_AUTH = "open_qr_generator_after_auth"
         const val EXTRA_ARCHIVE_ONLY = "com.anwar.mofakira.extra.ARCHIVE_ONLY"
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         const val EXTRA_CREATE_NEW_NOTE_AFTER_AUTH = "com.anwar.mofakira.extra.CREATE_NEW_NOTE_AFTER_AUTH"
