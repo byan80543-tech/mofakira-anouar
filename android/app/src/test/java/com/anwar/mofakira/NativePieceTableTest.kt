@@ -37,10 +37,17 @@ class NativePieceTableTest {
     fun rejectsOffsetsInsideSurrogatePairsWithoutMutation() {
         val table = NativePieceTable("قبل😀بعد")
         val before = table.materialize()
-        assertThrows(IllegalArgumentException::class.java) { table.insert(5, "x") }
+        // UTF-16 index 4 is between the emoji's high and low surrogates.
+        assertThrows(IllegalArgumentException::class.java) { table.insert(4, "x") }
+        assertThrows(IllegalArgumentException::class.java) { table.delete(3, 4) }
         assertThrows(IllegalArgumentException::class.java) { table.delete(4, 5) }
         assertEquals(before, table.materialize())
         assertEquals(before.length, table.length)
+
+        // Index 5 is the valid boundary after the complete surrogate pair.
+        table.insert(5, "!")
+        assertEquals("قبل😀!بعد", table.materialize())
+        assertEquals(before.length + 1, table.length)
     }
 
     @Test
