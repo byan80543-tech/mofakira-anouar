@@ -46,6 +46,7 @@ data class OfflineQuranReciter(
 object OfflineQuranCatalog {
     private const val CATALOG_ASSET = "quran-library/catalog.json"
     private const val AUDIO_PREFIX = "quran-library/audio/"
+    private const val MAX_MOROCCAN_RECITERS = 5
     private val idPattern = Regex("[a-z0-9][a-z0-9-]{1,63}")
     private val sha256Pattern = Regex("[a-fA-F0-9]{64}")
 
@@ -61,11 +62,14 @@ object OfflineQuranCatalog {
             "Offline Quran catalogue must use bundled audio only"
         }
         val source = root.optJSONArray("reciters") ?: JSONArray()
+        require(source.length() <= MAX_MOROCCAN_RECITERS) {
+            "Offline Quran library is intentionally limited to five Moroccan reciters"
+        }
         return buildList {
             for (index in 0 until source.length()) {
                 val item = source.optJSONObject(index) ?: continue
                 val id = item.optString("id")
-                if (!idPattern.matches(id)) continue
+                if (!idPattern.matches(id) || item.optString("countryCode").uppercase() != "MA") continue
                 val tracksJson = item.optJSONArray("tracks") ?: JSONArray()
                 val tracks = buildList {
                     for (trackIndex in 0 until tracksJson.length()) {
@@ -115,7 +119,8 @@ object OfflineQuranCatalog {
      * documented redistribution approval.
      */
     fun isApprovedCompleteMushaf(reciter: OfflineQuranReciter): Boolean {
-        if (reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
+        if (reciter.countryCode.uppercase() != "MA" ||
+            reciter.rightsStatus != RecordingRightsStatus.APPROVED ||
             reciter.rightsEvidence.isBlank()
         ) return false
         val tracks = reciter.tracks
