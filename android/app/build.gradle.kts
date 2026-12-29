@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val releaseCertificateSha256 = providers.environmentVariable("ANWAR_RELEASE_CERT_SHA256")
+    .orNull.orEmpty().trim().lowercase()
+if (releaseCertificateSha256.isNotEmpty() &&
+    !Regex("^[0-9a-f]{64}$").matches(releaseCertificateSha256)
+) {
+    throw GradleException("ANWAR_RELEASE_CERT_SHA256 must be a 64-character SHA-256 fingerprint.")
+}
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -10,12 +18,16 @@ android {
         buildConfig = true
     }
     compileSdk = 36
+    ndkVersion = "27.2.12479018"
+    // CI selects the hardened target when running the isolated R8 instrumentation suite.
+    testBuildType = providers.gradleProperty("androidTestBuildType").orElse("debug").get()
     defaultConfig {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 79
-        versionName = "0.10.60"
+        versionCode = 80
+        versionName = "0.10.61"
+        buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -39,6 +51,24 @@ android {
         getByName("release") {
             // All public updates must retain this one private signing key forever.
             signingConfig = signingConfigs.getByName("release")
+            buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"$releaseCertificateSha256\"")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            testProguardFiles += file("proguard-android-test-rules.pro")
+        }
+        create("hardened") {
+            // Isolated R8 validation variant: never used for public updates.
+            initWith(getByName("release"))
+            // Keep the production certificate pin out of this non-production variant.
+            buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
+            applicationIdSuffix = ".hardened"
+            versionNameSuffix = "-hardened"
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -56,6 +86,7 @@ android {
     }
 }
 dependencies {
+    implementation(project(":shared-core"))
     val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
     implementation(composeBom)
     implementation("androidx.activity:activity-compose:1.13.0")
@@ -80,17 +111,30 @@ dependencies {
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    // AndroidX Test Runner resolves Trace while starting instrumentation under R8.
+    androidTestImplementation("androidx.tracing:tracing:1.2.0")
 }
 
 
-// The Rust JNI core is packaged into Debug only during this integration
-// milestone. Release builds remain unchanged until native device validation,
-// compatibility review, and the security migration plan are complete.
+val verifyReleaseSigningPin = tasks.register("verifyReleaseSigningPin") {
+    group = "verification"
+    description = "Require the official release certificate fingerprint to be embedded in production builds."
+    doLast {
+        if (!Regex("^[0-9a-f]{64}$").matches(releaseCertificateSha256)) {
+            throw GradleException(
+                "Production Release requires ANWAR_RELEASE_CERT_SHA256 from the persistent signing keystore."
+            )
+        }
+    }
+}
+
+// The Rust JNI core is packaged into Debug and the isolated hardened validation
+// variant. Public Release packaging remains unchanged in this integration stage.
 val nativeCoreRoot = rootProject.projectDir.resolve("native-core")
 val nativeCoreJniLibs = layout.buildDirectory.dir("generated/native-core-jniLibs")
-val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
+val buildNativeCoreForAndroid = tasks.register<Exec>("buildNativeCoreForAndroid") {
     group = "build"
-    description = "Build the isolated Rust JNI core for all supported Android ABIs."
+    description = "Build the isolated Rust JNI core for Debug and hardened validation ABIs."
     inputs.file(nativeCoreRoot.resolve("Cargo.toml"))
     inputs.file(nativeCoreRoot.resolve("Cargo.lock"))
     inputs.file(nativeCoreRoot.resolve("rust-toolchain.toml"))
@@ -119,12 +163,24 @@ val buildNativeCoreForDebug = tasks.register<Exec>("buildNativeCoreForDebug") {
 }
 
 android.sourceSets.getByName("debug").jniLibs.srcDir(nativeCoreJniLibs)
+android.sourceSets.getByName("hardened").jniLibs.srcDir(nativeCoreJniLibs)
 // Android Gradle Plugin may register variant lifecycle tasks after this
-// script has begun configuring. Match lazily so the Debug task is wired
-// regardless of plugin registration order, without resolving a missing task.
+// script has begun configuring. Match lazily so Debug and hardened tasks are
+// wired regardless of plugin registration order.
 tasks.configureEach {
-    if (name == "preDebugBuild") {
-        dependsOn(buildNativeCoreForDebug)
+    if (name == "preDebugBuild" || name == "preHardenedBuild") {
+        dependsOn(buildNativeCoreForAndroid)
+    }
+    if (name == "preReleaseBuild") {
+        dependsOn(verifyReleaseSigningPin)
+    }
+}
+
+// Keep a dedicated instrumentation target for R8/JNI validation without
+// changing the production Release build type.
+androidComponents {
+    beforeVariants(selector().withBuildType("hardened")) { variantBuilder ->
+        variantBuilder.enableAndroidTest = true
     }
 }
 

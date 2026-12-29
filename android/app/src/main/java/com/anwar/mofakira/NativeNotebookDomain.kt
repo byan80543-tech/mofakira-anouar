@@ -1,93 +1,25 @@
 package com.anwar.mofakira
 
-import java.util.UUID
-
 /**
- * Opaque identifier for one native notebook document.
- *
- * String conversion is deliberately restricted to persistence and API
- * boundaries; in-memory note relations use NoteId so arbitrary text cannot
- * accidentally be passed where a document identifier is required.
+ * Android-facing aliases preserve the existing app source API while the
+ * immutable notebook domain model lives in shared-core.
  */
-@JvmInline
-internal value class NoteId private constructor(val value: String) {
-    companion object {
-        const val MAX_LENGTH = 80
-
-        fun parse(raw: String): NoteId {
-            val normalized = raw.trim()
-            require(normalized.isNotEmpty() && normalized.length <= MAX_LENGTH) {
-                "معرّف العمل غير صالح."
-            }
-            return NoteId(normalized)
-        }
-
-        fun generate(): NoteId = NoteId(UUID.randomUUID().toString())
-    }
-}
+internal typealias NoteId = com.anwar.shared.core.NoteId
+internal typealias NativeNotebookHistoryVersion = com.anwar.shared.core.NativeNotebookHistoryVersion
+internal typealias NativeNotebookNote = com.anwar.shared.core.NativeNotebookNote
+internal typealias VerifiedNativeArchive = com.anwar.shared.core.VerifiedNativeArchive
 
 /**
- * Immutable snapshot of one historical notebook revision.
- * It contains only domain values; Android Views and persistence formats stay
- * outside the domain model.
- */
-internal data class NativeNotebookHistoryVersion(
-    val title: String,
-    val type: String,
-    val text: String,
-    val updatedAt: Long,
-    val font: String,
-    val sizeSp: Int,
-    val textColor: Int,
-    val paper: String,
-    val pinned: Boolean,
-    val richHtml: String = "",
-    val tags: List<String> = emptyList(),
-    val links: List<NoteId> = emptyList()
-)
-
-/**
- * Immutable in-memory representation of a private notebook document.
- *
- * IDs and relations use NoteId; conversion to their legacy JSON string shape is
- * performed only by the encrypted storage codec at the persistence boundary.
- */
-internal data class NativeNotebookNote(
-    val id: NoteId,
-    val title: String,
-    val type: String,
-    val text: String,
-    val pinned: Boolean,
-    val updatedAt: Long,
-    val font: String,
-    val sizeSp: Int,
-    val textColor: Int,
-    val paper: String,
-    val history: List<NativeNotebookHistoryVersion> = emptyList(),
-    val richHtml: String = "",
-    val tags: List<String> = emptyList(),
-    val links: List<NoteId> = emptyList()
-)
-
-/** Fully validated replacement/merge input; it is not a persisted record. */
-internal data class VerifiedNativeArchive(
-    val notes: List<NativeNotebookNote>,
-    val notebookSnapshot: String,
-    val writingDraftSnapshot: String?,
-    val totalWorkCount: Int
-)
-
-/**
- * Shared validation limits for the native notebook domain and its codec.
- * Keeping one source prevents UI, archive and storage boundaries drifting apart.
+ * Keep the legacy Android codec names stable while sourcing every policy
+ * constant from the cross-platform domain module.
  */
 internal object NativeNotebookLimits {
-    const val MAX_NOTES = 2500
-    const val MAX_TITLE_LENGTH = 300
-    const val MAX_CONTENT_LENGTH = Int.MAX_VALUE
-    const val MAX_RICH_HTML_LENGTH = Int.MAX_VALUE
-    const val MAX_PLAINTEXT_BYTES = Int.MAX_VALUE
-    const val MAX_HISTORY = 15
-    const val MAX_TAGS = 12
-    const val MAX_TAG_LENGTH = 48
+    const val MAX_NOTES = com.anwar.shared.core.NativeNotebookLimits.MAX_NOTES
+    const val MAX_TITLE_LENGTH = com.anwar.shared.core.NativeNotebookLimits.MAX_TITLE_LENGTH
+    const val MAX_CONTENT_LENGTH = com.anwar.shared.core.NativeNotebookLimits.MAX_CONTENT_LENGTH
+    const val MAX_RICH_HTML_LENGTH = com.anwar.shared.core.NativeNotebookLimits.MAX_RICH_HTML_LENGTH
+    const val MAX_PLAINTEXT_BYTES = com.anwar.shared.core.NativeNotebookLimits.MAX_PLAINTEXT_BYTES
+    const val MAX_HISTORY = com.anwar.shared.core.NativeNotebookLimits.MAX_HISTORY
+    const val MAX_TAGS = com.anwar.shared.core.NativeNotebookLimits.MAX_TAGS
+    const val MAX_TAG_LENGTH = com.anwar.shared.core.NativeNotebookLimits.MAX_TAG_LENGTH
 }

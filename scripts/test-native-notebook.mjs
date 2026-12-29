@@ -7,6 +7,7 @@ const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt'
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
+const sharedNotebookModels = read('android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt');
 const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
 const notebookRepository = read('android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt');
 const encryptedFileStore = read('android/app/src/main/java/com/anwar/mofakira/NativeEncryptedFileStore.kt');
@@ -149,7 +150,7 @@ for (const feature of [
 }
 
 assert.match(activity, /TYPE_TEXT_FLAG_MULTI_LINE/);
-assert.match(notebookDomain, /richHtml: String = ""/, "domain notes keep optional formatted HTML alongside the legacy plain-text field");
+assert.match(sharedNotebookModels, /richHtml: String = ""/, "shared domain notes keep optional formatted HTML alongside the legacy plain-text field");
 assert.match(notebookCodec, /\.put\("html", note\.richHtml\.ifBlank \{ plainTextToHtml\(note\.text\) \}\)/, "encrypted local records preserve editor formatting");
 assert.match(activity, /richHtmlFromEditor\(bodyInput\.text\)/, "the editor serializes styled spans before saving");
 assert.match(notebookCodec, /normalizeRichHtml\(item\.optString\("html", ""\)\)/, "legacy HTML is sanitized and retained on import");
@@ -192,14 +193,14 @@ assert.match(notebookCodec, /\.put\("size", note\.sizeSp\)/);
 assert.match(notebookCodec, /\.put\("textColor", note\.textColor\)/);
 assert.match(notebookCodec, /\.put\("paper", note\.paper\)/);
 assert.match(notebookCodec, /put\("history", encodeHistory\(note\.history\)\)/);
-assert.match(notebookDomain, /const val MAX_HISTORY = 15/);
+assert.match(sharedNotebookModels, /const val MAX_HISTORY = 15/);
 assert.match(notebookCodec, /takeLast\(NativeNotebookLimits\.MAX_HISTORY\)/);
 assert.match(notebookCodec, /decodeHistory\(item\.optJSONArray\("history"\)\)/);
 assert.match(activity, /current\.toHistoryVersion\(\)/);
-assert.match(notebookDomain, /val font: String/, "font choice is part of the immutable notebook domain model");
-assert.match(notebookDomain, /val sizeSp: Int/, "the sizeSp field belongs to the notebook domain model");
-assert.match(notebookDomain, /val textColor: Int/, "the textColor field belongs to the notebook domain model");
-assert.match(notebookDomain, /val paper: String/, "the paper field belongs to the notebook domain model");
+assert.match(sharedNotebookModels, /val font: String/, "font choice is part of the immutable notebook domain model");
+assert.match(sharedNotebookModels, /val sizeSp: Int/, "the sizeSp field belongs to the notebook domain model");
+assert.match(sharedNotebookModels, /val textColor: Int/, "the textColor field belongs to the notebook domain model");
+assert.match(sharedNotebookModels, /val paper: String/, "the paper field belongs to the notebook domain model");
 assert.match(activity, /private fun showOptionPicker/);
 assert.match(activity, /private fun fontTypeface/);
 assert.match(activity, /private fun paperBackground/);

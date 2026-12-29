@@ -1312,11 +1312,12 @@ class NativeNotebookActivity : FragmentActivity() {
             }
 
             var draftChanged = false
+            val archiveWritingDraftSnapshot = archive.writingDraftSnapshot
             try {
                 if (restoreDraft) {
                     when {
-                        archive.writingDraftSnapshot != null -> {
-                            NativeWritingStore.restoreSnapshot(this, archive.writingDraftSnapshot)
+                        archiveWritingDraftSnapshot != null -> {
+                            NativeWritingStore.restoreSnapshot(this, archiveWritingDraftSnapshot)
                             draftChanged = true
                         }
                         replaceNotes && previousDraft != null -> {
@@ -1331,8 +1332,8 @@ class NativeNotebookActivity : FragmentActivity() {
                 saveEncryptedStateAsync {
                     if (draftChanged && previousDraft != null) {
                         runCatching { NativeWritingStore.restoreSnapshot(this, previousDraft) }
-                    } else if (draftChanged && archive.writingDraftSnapshot != null) {
-                        runCatching { NativeWritingStore.removeSnapshot(this, archive.writingDraftSnapshot) }
+                    } else if (draftChanged && archiveWritingDraftSnapshot != null) {
+                        runCatching { NativeWritingStore.removeSnapshot(this, archiveWritingDraftSnapshot) }
                     }
                     storageMessage = error.message
                         ?: "تعذّرت استعادة مسودة المحرر؛ احتفظنا بالأرشيف الأصلي."
