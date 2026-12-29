@@ -10,6 +10,7 @@ const manifest = read('android/app/src/main/AndroidManifest.xml');
 const gradle = read('android/app/build.gradle.kts');
 const providerPaths = read('android/app/src/main/res/xml/update_file_paths.xml');
 const releaseWorkflow = read('.github/workflows/android-release.yml');
+const baqarahPreparation = read('scripts/fetch-native-baqara-audio.sh');
 
 assert.match(main, /AppUpdateManager\(this\)/,
   'the native home must keep the in-app updater active without a toolbar button');
@@ -97,6 +98,23 @@ assert.match(releaseWorkflow, /--target "\$TARGET_COMMIT"/,
 assert.match(releaseWorkflow, /mofakira-anwar-update\.json/);
 assert.match(releaseWorkflow, /sha256sum/,
   'every published update must include its APK digest');
+assert.match(baqarahPreparation, /quran-library\/audio\/abdelrahman-benmoussa\/002\.mp3/,
+  'the selected reciter full Baqarah recording must be prepared at the native bundled audio path');
+assert.match(baqarahPreparation, /duration >= 8200 && duration <= 8210/,
+  'the full-length Baqarah source and transcoded file must retain the expected two-hour duration');
+assert.ok(
+  releaseWorkflow.indexOf('Prepare the offline Baqarah recording for the signed Android APK')
+    >= 0
+    && releaseWorkflow.indexOf('Prepare the offline Baqarah recording for the signed Android APK')
+      < releaseWorkflow.indexOf('Build the signed production APK'),
+  'the complete offline recitation must be prepared before the signed production APK is built'
+);
+assert.match(releaseWorkflow, /Verify the complete offline Baqarah asset inside the production APK/,
+  'publishing must verify that the Baqarah MP3 is embedded in the actual production APK');
+assert.match(releaseWorkflow, /assets\/quran-library\/audio\/abdelrahman-benmoussa\/002\.mp3/,
+  'production verification must target the exact bundled Baqarah asset path');
+assert.match(releaseWorkflow, /ASSET_BYTES < 70000000/,
+  'production publishing must reject an absent or incomplete Baqarah recording');
 assert.match(releaseWorkflow, /Restore or create the persistent encrypted release key/);
 assert.match(releaseWorkflow, /keytool -list -keystore/);
 assert.match(releaseWorkflow, /cmp "\$KEYSTORE_PATH" "\$SIGNING_DIR\/verify\.jks"/);
