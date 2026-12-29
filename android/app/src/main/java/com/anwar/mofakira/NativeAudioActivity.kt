@@ -34,7 +34,7 @@ import java.util.concurrent.Executor
 
 /**
  * Unified native audio library:
- * Quran recitations, live radio, lessons and selected devotional recordings.
+ * Quran recitations, offline Quran radio, lessons and selected devotional recordings.
  * The playback engine lives in NativeMediaService and is not tied to this screen.
  */
 class NativeAudioActivity : Activity() {
@@ -95,7 +95,7 @@ class NativeAudioActivity : Activity() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            statusText.text = "تعذّر تشغيل هذا المصدر الصوتي. تحقق من الاتصال أو اختر مصدراً آخر."
+            statusText.text = "تعذّر تشغيل التسجيل المحلي. تحقق من سلامة الملف الصوتي."
             Toast.makeText(this@NativeAudioActivity, "تعذّر تشغيل الملف الصوتي", Toast.LENGTH_LONG).show()
             syncPlayerUi()
         }
@@ -612,7 +612,7 @@ class NativeAudioActivity : Activity() {
         else if (c.mediaItemCount > 0) {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
             c.play()
-        } else statusText.text = "اختر قارئاً أو محطة أو درساً أولا."
+        } else statusText.text = "اختر قارئاً أو مصحفاً كاملاً أو درساً أولاً."
         syncPlayerUi()
     }
 
