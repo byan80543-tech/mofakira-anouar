@@ -15,6 +15,7 @@ const service = read('android/app/src/main/java/com/anwar/mofakira/playback/Nati
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const quran = read('android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranCatalog.kt');
 const quranAssetCatalog = read('android/app/src/main/assets/quran-library/catalog.json');
+const quranAudioReadme = read('android/app/src/main/assets/quran-library/audio/README.txt');
 const policy = read('android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt');
 
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
@@ -99,6 +100,6 @@ for (const path of [
   assert.equal(exists(path), false, 'retired audio network source must be absent: ' + path);
 }
 
-console.log('PASS: bundled-only Quran audio and local-only Media3 playback; no phone audio import or audio downloads.');
-console.log('PASS: radio combines individually approved Moroccan surahs; a complete mushaf is optional.');
+console.log('PASS: bundled-only Quran audio, automatic asset discovery, container signatures and SHA-256 verification.');
+console.log('PASS: radio combines available local Moroccan surahs; no rights-status fields gate playback.');
 console.log('PASS: MediaSession enforces local media and retains Android Audio Focus.');
