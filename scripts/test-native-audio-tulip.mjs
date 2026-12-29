@@ -21,16 +21,15 @@ const artworkImports = artwork.split("\n").filter((line) => line.startsWith("imp
 const activityImports = activity.split("\n").filter((line) => line.startsWith("import ")).join("\n");
 assert.doesNotMatch(artworkImports, /WebView|JavascriptInterface/);
 assert.doesNotMatch(activityImports, /WebView|JavascriptInterface/);
-const devotionalStart = activity.indexOf("private fun renderIbtihalat()");
-const playbackStart = activity.indexOf("private fun loadCatalogForMode(", devotionalStart);
-assert.notEqual(devotionalStart, -1);
-assert.notEqual(playbackStart, -1);
-const devotionalCards = activity.slice(devotionalStart, playbackStart);
-assert.equal((activity.match(/NativeAudioArtwork[.]badge[(]/g) || []).length, 1,
-  "The original tulip artwork remains in the devotional card surface.");
-assert.ok(devotionalCards.includes("NativeAudioArtwork.badge"));
+assert.doesNotMatch(activity, /renderIbtihalat|renderLessons|NativeAudioArtwork\.badge/,
+  "the radio-only screen must not recreate empty devotional or lessons cards");
+assert.match(activity, /private fun renderRadio\(/);
+assert.match(activity, /Player\.REPEAT_MODE_ONE/);
 assert.ok(activity.includes("NativeAudioPlayButton("));
-assert.ok(activity.includes("addAudioCardGrid"));
-assert.doesNotMatch(activity, /TulipRowStyle|tulipRow|tulipArrayAdapter|ListView|WebView|JavascriptInterface/);
+assert.doesNotMatch(activity, /addAudioCardGrid/,
+  "the single-station radio does not render empty lists or card grids");
+assert.doesNotMatch(activity, /WebView|JavascriptInterface/);
+assert.ok(artwork.includes("audio/tulip-cutout.svg"));
+assert.ok(artwork.includes("BitmapFactory.decodeByteArray"));
 
-console.log("Native audio tulip artwork checks passed.");
+console.log("Radio-only UI removes empty devotional cards; retained native tulip asset remains a valid local WebP source.");
