@@ -58,6 +58,21 @@ page. Each bundled recording must have its source and usage basis recorded
 alongside its individual asset metadata. The implementation remains local-only
 after installation.
 
+## Research references for the first audio pack
+
+- Moroccan Ministry of Habous: the national collection of twenty Moroccan
+  khatmas and the seventeen reciters, including Benmoussa:
+  https://www.habous.gov.ma/التعليم-العتيق/32-أنشطة-أمير-المؤمنين.html?start=150
+- Public Benmoussa catalogue listing 114 Warsh recitations:
+  https://www.allahservants.com/en/listen/abderrahman-benmoussa
+- Historical 60-cassette archive description:
+  https://www.rudraveena.org/theBlog/oriental-traditional-music.blogspot.com/2018/05/haj-abderrahman-ben-moussa-1908-1997.html
+
+These are discovery and provenance leads. The actual audio files must be checked
+for completeness, recording identity, quality, and the terms attached to their
+source before being copied into the bundled assets. Public streaming or download
+availability is not treated as proof of permission to redistribute inside an APK.
+
 ## Current implementation status
 
 The local-only MediaSession boundary, per-track admission rule, mixed-reciter
