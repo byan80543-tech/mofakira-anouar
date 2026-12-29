@@ -30,9 +30,11 @@ assert.match(activity, /OfflineQuranCatalog\.approvedBroadcastTracks/);
 assert.match(activity, /OfflineQuranPlaybackPolicy\.isAllowedMediaItem/);
 assert.match(activity, /إذاعة أنوار المحلية للقرآن الكريم/);
 assert.match(activity, /يُتلى آناء الليل وأطراف النهار/);
-assert.doesNotMatch(activity, /https?:\\/\\//,
+assert.ok(!activity.includes('https://') && !activity.includes('http://'),
   'the native radio screen must not expose external source URLs');
-assert.doesNotMatch(quranAssetCatalog, /https?:\\/\\/|biographySources/,
+assert.ok(!quranAssetCatalog.includes('https://') &&
+  !quranAssetCatalog.includes('http://') &&
+  !quranAssetCatalog.includes('biographySources'),
   'external research links must remain in development documentation, not in the app asset catalogue');
 assert.match(activity, /Player\.REPEAT_MODE_ALL/);
 assert.match(activity, /playAvailableQuranBroadcast/);
