@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "libraryId": "anouar-offline-quran",
   "policy": "bundled-audio-only",
-  "description": "مكتبة صوتية محلية محدودة بخمسة قراء مغاربة كحد أقصى. يتصدرها الحاج عبد الرحمن بنموسى برواية ورش. لا يصبح أي تسجيل قابلاً للتشغيل أو التوزيع حتى توثيق حق إعادة التوزيع وإرفاق الملف الصوتي والتحقق من بصمته.",
+  "description": "كتالوج محلي لخمسة قراء مغاربة. تكتشف المفكرة تلقائيًا الملفات الصوتية المضمّنة في مجلد كل قارئ، وتتحقق من صيغة الملف وبصمة SHA-256 قبل نقله إلى مساحة التطبيق الخاصة وتشغيله.",
   "reciters": [
     {
       "id": "abdelrahman-benmoussa",
@@ -12,8 +12,6 @@
       "priority": 1,
       "narration": "ورش عن نافع",
       "style": "القراءة المغربية الأصيلة والوقف الهبطي",
-      "rightsStatus": "pending_review",
-      "rightsEvidence": "",
       "tracks": []
     },
     {
@@ -24,8 +22,6 @@
       "priority": 2,
       "narration": "قيد توثيق الرواية لكل تسجيل",
       "style": "الترتيل المغربي الأصيل",
-      "rightsStatus": "pending_review",
-      "rightsEvidence": "",
       "tracks": []
     },
     {
@@ -36,8 +32,6 @@
       "priority": 3,
       "narration": "ورش عن نافع",
       "style": "الترتيل المغربي والإذاعة الوطنية والمسيرة الرمضانية",
-      "rightsStatus": "pending_review",
-      "rightsEvidence": "",
       "tracks": []
     },
     {
@@ -48,8 +42,6 @@
       "priority": 4,
       "narration": "قيد توثيق الرواية لكل تسجيل",
       "style": "من أعلام الإقراء المغربي؛ من أوائل من سجلت الإذاعة تلاوته",
-      "rightsStatus": "pending_review",
-      "rightsEvidence": "",
       "tracks": []
     },
     {
@@ -60,8 +52,6 @@
       "priority": 5,
       "narration": "قراءات متعددة؛ تُوثق لكل تسجيل",
       "style": "المصحف الحسني المرتل والتلاوة المغربية التلفزيونية",
-      "rightsStatus": "pending_review",
-      "rightsEvidence": "",
       "tracks": []
     }
   ]
