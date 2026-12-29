@@ -33,7 +33,7 @@ assert.match(activity, /setOnLongClickListener[\s\S]*?showArchiveMenu\(\)/,
 assert.doesNotMatch(activity, /private fun showServicesMenu\(anchor: View\)|private fun toggleRadioPlayback/);
 assert.match(nativeHome, /HomeHeaderAction/);
 assert.match(nativeHome, /HomeServiceItem\("القرآن الكريم"\)/);
-assert.match(nativeHome, /HomeServiceItem\("الإذاعات المباشرة"\)/);
+assert.match(nativeHome, /HomeServiceItem\("إذاعة أنوار المحلية للقرآن الكريم"\)/);
 assert.match(nativeHome, /HomeServiceItem\("مركز أدوات أنوار"\)/);
 assert.match(nativeHome, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.match(nativeHome, /HomeServiceItem\("ساعة العقارب العروضية"\)/);

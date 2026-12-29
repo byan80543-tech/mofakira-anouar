@@ -17,7 +17,7 @@ class OfflineQuranCatalogTest {
               "countryCode": "MA",
               "countryName": "المغرب",
               "priority": 2,
-              "narration": "قيد توثيق الرواية لكل تسجيل",
+              "narration": "رواية مغربية",
               "style": "الترتيل المغربي الأصيل",
               "rightsStatus": "pending_review",
               "rightsEvidence": "",
@@ -43,8 +43,6 @@ class OfflineQuranCatalogTest {
               "priority": 3,
               "narration": "ورش عن نافع",
               "style": "الترتيل المغربي",
-              "rightsStatus": "pending_review",
-              "rightsEvidence": "",
               "tracks": []
             },
             {
@@ -53,10 +51,8 @@ class OfflineQuranCatalogTest {
               "countryCode": "MA",
               "countryName": "المغرب",
               "priority": 4,
-              "narration": "قيد التوثيق",
+              "narration": "قراءة مغربية",
               "style": "القراءة المغربية",
-              "rightsStatus": "pending_review",
-              "rightsEvidence": "",
               "tracks": []
             },
             {
@@ -65,10 +61,8 @@ class OfflineQuranCatalogTest {
               "countryCode": "MA",
               "countryName": "المغرب",
               "priority": 5,
-              "narration": "قيد التوثيق",
+              "narration": "قراءات مغربية",
               "style": "القراءة المغربية",
-              "rightsStatus": "pending_review",
-              "rightsEvidence": "",
               "tracks": []
             }
           ]
@@ -88,20 +82,119 @@ class OfflineQuranCatalogTest {
     }
 
     @Test
-    fun pendingRightsNeverProducePlayableTracks() {
-        val reciters = OfflineQuranCatalog.parse(catalog)
-        assertTrue(reciters.all { it.rightsStatus == RecordingRightsStatus.PENDING_REVIEW })
-        assertTrue(reciters.all { it.tracks.isEmpty() })
-        assertFalse(reciters.any {
-            it.rightsStatus == RecordingRightsStatus.APPROVED && it.tracks.isNotEmpty()
-        })
+    fun pendingReviewMetadataDoesNotBlockAValidHashPinnedTrack() {
+        val hash = "a".repeat(64)
+        val json = """
+            {
+              "schemaVersion": 1,
+              "policy": "bundled-audio-only",
+              "reciters": [{
+                "id": "reader-one",
+                "name": "قارئ مغربي",
+                "countryCode": "MA",
+                "countryName": "المغرب",
+                "priority": 1,
+                "rightsStatus": "pending_review",
+                "rightsEvidence": "",
+                "tracks": [{
+                  "id": "track-one",
+                  "surahNumber": 1,
+                  "assetPath": "quran-library/audio/reader-one/001.mp3",
+                  "sha256": "$hash"
+                }]
+              }]
+            }
+        """.trimIndent()
+        val reciter = OfflineQuranCatalog.parse(json).single()
+        val track = reciter.tracks.single()
+        assertTrue(OfflineQuranCatalog.isValidBundledTrack(reciter, track))
+        assertEquals(1, OfflineQuranCatalog.validBroadcastTracks(listOf(reciter)).size)
     }
 
     @Test
-    fun unsafeAssetPathsAreRejected() {
-        assertTrue(OfflineQuranCatalog.isSafeBundledAudioPath("quran-library/audio/ma/reader/001.mp3"))
-        assertFalse(OfflineQuranCatalog.isSafeBundledAudioPath("../audio/001.mp3"))
-        assertFalse(OfflineQuranCatalog.isSafeBundledAudioPath("quran-library/audio/../../private.mp3"))
-        assertFalse(OfflineQuranCatalog.isSafeBundledAudioPath("https://example.com/001.mp3"))
+    fun safeAudioPathsAreBoundToReaderAndSupportedContainer() {
+        assertTrue(
+            OfflineQuranCatalog.isSafeBundledAudioPath(
+                "quran-library/audio/reader-one/001.mp3", "reader-one"
+            )
+        )
+        assertTrue(
+            OfflineQuranCatalog.isSafeBundledAudioPath(
+                "quran-library/audio/reader-one/114.ogg", "reader-one"
+            )
+        )
+        assertFalse(
+            OfflineQuranCatalog.isSafeBundledAudioPath(
+                "../audio/001.mp3", "reader-one"
+            )
+        )
+        assertFalse(
+            OfflineQuranCatalog.isSafeBundledAudioPath(
+                "quran-library/audio/../../private.mp3", "reader-one"
+            )
+        )
+        assertFalse(
+            OfflineQuranCatalog.isSafeBundledAudioPath(
+                "https://example.com/001.mp3", "reader-one"
+            )
+        )
+        assertFalse(
+            OfflineQuranCatalog.isSafeBundledAudioPath(
+                "quran-library/audio/other-reader/001.mp3", "reader-one"
+            )
+        )
+        assertFalse(
+            OfflineQuranCatalog.isSafeBundledAudioPath(
+                "quran-library/audio/reader-one/file.wav", "reader-one"
+            )
+        )
+    }
+
+    @Test
+    fun dynamicallyDiscoveredTracksCanBeQueuedBeforeTheirBackgroundHashIsComputed() {
+        val track = OfflineQuranTrack(
+            id = "surah-001-mp3",
+            surahNumber = 1,
+            assetPath = "quran-library/audio/reader-one/001.mp3",
+            sha256 = ""
+        )
+        val reciter = OfflineQuranReciter(
+            id = "reader-one",
+            name = "قارئ مغربي",
+            countryCode = "MA",
+            countryName = "المغرب",
+            priority = 1,
+            narration = "ورش عن نافع",
+            style = "الترتيل المغربي",
+            tracks = listOf(track)
+        )
+        assertTrue(OfflineQuranCatalog.isValidBundledTrack(reciter, track))
+        assertEquals(1, OfflineQuranCatalog.validBroadcastTracks(listOf(reciter)).size)
+    }
+
+    @Test
+    fun supportedAudioHeadersMustMatchTheirExtensions() {
+        val mp3 = ByteArray(12).apply {
+            this[0] = 'I'.code.toByte()
+            this[1] = 'D'.code.toByte()
+            this[2] = '3'.code.toByte()
+        }
+        val ogg = ByteArray(12).apply {
+            this[0] = 'O'.code.toByte()
+            this[1] = 'g'.code.toByte()
+            this[2] = 'g'.code.toByte()
+            this[3] = 'S'.code.toByte()
+        }
+        val m4a = ByteArray(12).apply {
+            this[4] = 'f'.code.toByte()
+            this[5] = 't'.code.toByte()
+            this[6] = 'y'.code.toByte()
+            this[7] = 'p'.code.toByte()
+        }
+        assertTrue(OfflineQuranCatalog.hasSupportedAudioSignature("mp3", mp3))
+        assertTrue(OfflineQuranCatalog.hasSupportedAudioSignature("ogg", ogg))
+        assertTrue(OfflineQuranCatalog.hasSupportedAudioSignature("m4a", m4a))
+        assertFalse(OfflineQuranCatalog.hasSupportedAudioSignature("ogg", mp3))
+        assertFalse(OfflineQuranCatalog.hasSupportedAudioSignature("wav", mp3))
     }
 }

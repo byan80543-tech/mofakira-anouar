@@ -6,21 +6,17 @@ import androidx.media3.common.MediaItem
 import java.io.File
 
 /**
- * Media capability boundary for the shared native player:
- * - APK-bundled Quran audio in one app-private subdirectory.
- * - One explicitly allowed live-radio HTTPS origin.
- * All other URI schemes, local roots, and media roles are rejected.
+ * Local-only media capability boundary.
+ * The shared player accepts only verified Quran files installed beneath
+ * the app-private quran-library/bundled directory. Network audio is never
+ * an allowed media role, regardless of host or URL.
  */
 object OfflineQuranPlaybackPolicy {
     fun isAllowed(raw: String, context: Context): Boolean {
         val uri = runCatching { Uri.parse(raw.trim()) }.getOrNull() ?: return false
-        if (uri.scheme == "https") return NativeMediaCatalog.isAllowedLiveRadioUrl(raw)
-
-        // Uri.fromFile() may serialize a local URI as file:///path and
-        // Android exposes its empty authority as ""; reject only a non-empty
-        // authority so canonical private-file URIs remain playable.
-        if (uri.scheme != "file" || !uri.authority.isNullOrEmpty() || uri.userInfo != null ||
-            uri.query != null || uri.fragment != null
+        // Reject all network and provider URI schemes at this boundary.
+        if (uri.scheme != "file" || !uri.authority.isNullOrEmpty() ||
+            uri.userInfo != null || uri.query != null || uri.fragment != null
         ) return false
 
         return runCatching {
@@ -35,19 +31,15 @@ object OfflineQuranPlaybackPolicy {
         }.getOrDefault(false)
     }
 
-    /** The ID is part of the capability: a Quran asset cannot masquerade as a lesson. */
+    /** The media ID is part of the capability: only catalogued Quran tracks may play. */
     fun isAllowedMediaItem(item: MediaItem, context: Context): Boolean {
         val uri = item.localConfiguration?.uri ?: return false
-        return when (uri.scheme?.lowercase()) {
-            "https" -> item.mediaId.startsWith("radio:") &&
-                isAllowed(uri.toString(), context)
-            "file" -> item.mediaId.startsWith("offline-quran:") &&
-                isAllowed(uri.toString(), context)
-            else -> false
-        }
+        return uri.scheme?.lowercase() == "file" &&
+            item.mediaId.startsWith("offline-quran:") &&
+            isAllowed(uri.toString(), context)
     }
 
-    private const val MIN_BUNDLED_AUDIO_BYTES = 4_096L
+    private const val MIN_BUNDLED_AUDIO_BYTES = 12L
     private val RECITER_DIRECTORY = Regex("[a-z0-9][a-z0-9-]{1,63}")
     private val BUNDLED_FILE_NAME = Regex("[a-z0-9][a-z0-9_-]{0,63}\\.(mp3|ogg|m4a)")
 }

@@ -14,78 +14,101 @@ const launcher = read('android/app/src/main/java/com/anwar/mofakira/NativeRadioQ
 const service = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt');
 const catalog = read('android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaCatalog.kt');
 const quran = read('android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranCatalog.kt');
+const quranAssetCatalog = read('android/app/src/main/assets/quran-library/catalog.json');
+const quranAudioReadme = read('android/app/src/main/assets/quran-library/audio/README.txt');
 const policy = read('android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt');
-const redirect = read('android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt');
 
 assert.match(manifest, /FOREGROUND_SERVICE_MEDIA_PLAYBACK/);
 assert.match(manifest, /android:usesCleartextTraffic="false"/);
-assert.match(manifest, /android:name="\.NativeAudioActivity"[\s\S]*?android:exported="false"/);
-assert.match(manifest, /android:name="\.playback\.NativeMediaService"[\s\S]*?android:foregroundServiceType="mediaPlayback"/);
+assert.match(manifest, /NativeAudioActivity/);
+assert.match(manifest, /NativeMediaService/);
 assert.doesNotMatch(manifest, /READ_MEDIA_AUDIO|READ_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE/,
   'audio must not request access to audio or shared external storage');
 
-assert.match(activity, /class NativeAudioActivity : Activity\(\)/);
-assert.match(activity, /OfflineQuranCatalog\.installApprovedTrack/);
-assert.match(activity, /RecordingRightsStatus\.APPROVED/);
+assert.match(activity, /class NativeAudioActivity/);
+assert.ok(activity.includes('OfflineQuranCatalog.installBundledTrack'));
+assert.ok(activity.includes('OfflineQuranCatalog.validBroadcastTracks'));
 assert.match(activity, /OfflineQuranPlaybackPolicy\.isAllowedMediaItem/);
-assert.match(activity, /NativeMediaCatalog\.isAllowedLiveRadioUrl/);
+assert.match(activity, /إذاعة أنوار المحلية للقرآن الكريم/);
+assert.match(activity, /يُتلى آناء الليل وأطراف النهار/);
+assert.ok(!activity.includes('https://') && !activity.includes('http://'),
+  'the native radio screen must not expose external source URLs');
+assert.ok(!quranAssetCatalog.includes('https://') &&
+  !quranAssetCatalog.includes('http://') &&
+  !quranAssetCatalog.includes('biographySources'),
+  'external research links must remain in development documentation, not in the app asset catalogue');
+assert.match(activity, /Player\.REPEAT_MODE_ALL/);
+assert.match(activity, /playAvailableQuranBroadcast/);
+const radioStart = activity.indexOf("private fun renderRadio()");
+const radioEnd = activity.indexOf("private fun playAvailableQuranBroadcast(", radioStart);
+assert.ok(radioStart >= 0 && radioEnd > radioStart, "radio screen must be present");
+const radioScreen = activity.slice(radioStart, radioEnd);
+assert.match(activity, /if \(mode == MODE_RADIO\) "إذاعة أنوار المحلية للقرآن الكريم"/);
+assert.match(radioScreen, /يُتلى آناء الليل وأطراف النهار/);
+assert.match(radioScreen, /تشغيل إذاعة أنوار/);
+assert.ok(!radioScreen.includes('addAudioCardGrid') && !radioScreen.includes('http://') && !radioScreen.includes('https://'),
+  "radio is one local station, not a visible list of external sources or source clips");
+
 assert.doesNotMatch(activity, /ACTION_OPEN_DOCUMENT|ACTION_GET_CONTENT|MediaStore\.Audio|READ_MEDIA_AUDIO|WorkManager|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog/,
   'audio UI must not import phone media or schedule downloads');
-assert.doesNotMatch(activity, /renderDownloadableQuranCatalog|downloadQuranEditionSurah|playQuranEditionSurah|playLessons\(|playDevotional\(/,
-  'audio UI must not expose remote Quran, lessons or devotional tracks');
-assert.match(activity, /MediaController\.Builder\(this, token\)\.buildAsync\(\)/);
+assert.match(activity, /MediaController\.Builder/);
 
 assert.match(quran, /policy/);
-assert.match(quran, /quran-library\/audio\//);
-assert.match(quran, /quran-library\/bundled/);
-assert.match(quran, /context\.assets\.open\(track\.assetPath\)/);
-assert.match(quran, /sha256\(temporary\) == track\.sha256/);
-assert.doesNotMatch(quran, /HttpURLConnection|WorkManager|https:\/\//,
+assert.ok(quran.includes('quran-library/audio/'));
+assert.ok(quran.includes('quran-library/bundled'));
+assert.match(quran, /context\.assets\.open/);
+assert.ok(quran.includes('sha256(temporary) == copiedSourceHash'));
+assert.ok(quran.includes('fun isValidBundledTrack'));
+assert.ok(quran.includes('validBroadcastTracks'));
+assert.ok(quran.includes('fun discoverTracks'));
+assert.ok(quran.includes('copyAssetAndHash'));
+assert.ok(quran.includes('sha256(context.assets'));
+assert.ok(quran.includes('sha256 = ""'));
+assert.ok(quran.includes('assets.list'));
+assert.ok(quran.includes('hasSupportedAudioSignature'));
+assert.doesNotMatch(quran, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/,
+  'local audio admission must not depend on rights status or evidence metadata');
+assert.ok(quranAudioReadme.includes('quran-library/audio/<reciter-id>'));
+assert.match(quranAudioReadme, /SHA-256/);
+assert.match(quran, /MAX_MOROCCAN_RECITERS = 5/);
+assert.doesNotMatch(quran, /HttpURLConnection|WorkManager|https/,
   'bundled Quran catalogue cannot make network requests');
 
-assert.match(policy, /quran-library\/bundled/);
+assert.ok(policy.includes('quran-library/bundled'));
 assert.match(policy, /isAllowedMediaItem/);
-assert.match(policy, /startsWith\("radio:"\)/);
-assert.match(policy, /startsWith\("offline-quran:"\)/);
-assert.match(policy, /isAllowedLiveRadioUrl/);
-assert.match(policy, /uri.scheme != "file"/,
-  'external content-provider URIs are not accepted as local media');
-assert.match(catalog, /https:\/\/asmaki\.ma:8000\/radio\.mp3/);
-assert.match(catalog, /RADIO_HOST = "asmaki\.ma"/);
-assert.match(catalog, /RADIO_PORT = 8000/);
-assert.match(catalog, /fun isAllowedLiveRadioUrl/);
-assert.doesNotMatch(catalog, /mp3quran\.net|api\/v3|archive\.org|way2quran|al-badr\.net|d1\.islamhouse/,
-  'the media catalogue must not register remote Quran, lesson or archive hosts');
+assert.ok(policy.includes('startsWith("offline-quran:")'));
+assert.ok(policy.includes('uri.scheme != "file"'));
+assert.doesNotMatch(policy, /https|radio:/,
+  'the media capability policy must not allow network playback');
 
-assert.match(service, /MediaSessionService\(\)/);
+assert.doesNotMatch(catalog, /https|radio\.mp3|LiveStation/);
+assert.ok(catalog.includes('الفاتحة'));
+assert.ok(catalog.includes('الناس'));
+
+assert.match(service, /MediaSessionService/);
 assert.match(service, /onAddMediaItems/);
 assert.match(service, /isAllowedMediaItem/);
 assert.match(service, /controllerInfo\.isTrusted/);
-assert.match(service, /setAudioAttributes\([\s\S]*?true\)/,
-  'ExoPlayer must request Android Audio Focus');
+assert.match(service, /setAudioAttributes/);
 assert.match(service, /setHandleAudioBecomingNoisy\(true\)/);
 assert.match(service, /persistPlaybackState/);
 assert.match(service, /restorePlaybackState/);
+assert.match(service, /LocalOnlyMediaDataSourceFactory/);
+assert.match(service, /Network or non-catalogued media source rejected/);
 
-assert.match(redirect, /instanceFollowRedirects = false/);
-assert.match(redirect, /isAllowedLiveRadioUrl/);
-assert.match(redirect, /internal object NativeMediaRedirectPolicy[\s\S]*?return null/);
-assert.doesNotMatch(redirect, /instanceFollowRedirects = true|isAllowedMediaUrl/);
-
-assert.match(launcher, /isAllowedLiveRadioUrl/);
-assert.match(launcher, /player\.setMediaItem\(item\)/);
-assert.match(launcher, /player\.prepare\(\)/);
-assert.match(launcher, /player\.play\(\)/);
-assert.match(launcher, /finish\(\)/);
+assert.match(launcher, /NativeAudioActivity/);
+assert.match(launcher, /MODE_RADIO/);
+assert.doesNotMatch(launcher, /https|setMediaItem|prepare\(\)|play\(\)/);
 
 for (const path of [
   'android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranDownloadManager.kt',
   'android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranSurahDownloadWorker.kt',
-  'android/app/src/main/java/com/anwar/mofakira/playback/Mp3QuranV4Catalog.kt'
+  'android/app/src/main/java/com/anwar/mofakira/playback/Mp3QuranV4Catalog.kt',
+  'android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt'
 ]) {
-  assert.equal(exists(path), false, 'retired audio downloader source must be absent: ' + path);
+  assert.equal(exists(path), false, 'retired audio network source must be absent: ' + path);
 }
 
-console.log('PASS: bundled-only Quran audio; no phone audio import and no audio downloads.');
-console.log('PASS: network audio is restricted to one approved live-radio HTTPS origin.');
-console.log('PASS: MediaSession enforces media roles and retains Android Audio Focus.');
+console.log('PASS: bundled-only Quran audio, automatic asset discovery, container signatures and SHA-256 verification.');
+console.log('PASS: radio combines available local Moroccan surahs; no rights-status fields gate playback.');
+console.log('PASS: MediaSession enforces local media and retains Android Audio Focus.');

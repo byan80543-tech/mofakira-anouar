@@ -23,7 +23,7 @@ assert.ok(activity.includes("controller?.volume = safePercent / 100f"));
 assert.ok(activity.includes("player.seekTo("));
 assert.doesNotMatch(activity, /devotionalPlayButtons|currentMediaId == "ibtihal:/,
   "Removed external devotional URLs must not leave per-track play controls.");
-assert.ok(activity.includes("OfflineQuranCatalog.installApprovedTrack"));
+assert.ok(activity.includes("OfflineQuranCatalog.installBundledTrack"));
 assert.ok(service.includes("setAudioAttributes("));
 assert.ok(service.includes("setHandleAudioBecomingNoisy(true)"));
 

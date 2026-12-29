@@ -9,37 +9,47 @@ const mediaCatalog = read("../android/app/src/main/java/com/anwar/mofakira/playb
 const quranCatalog = read("../android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranCatalog.kt");
 const policy = read("../android/app/src/main/java/com/anwar/mofakira/playback/OfflineQuranPlaybackPolicy.kt");
 const service = read("../android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt");
-const redirect = read("../android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt");
 
 const quranStart = activity.indexOf("private fun renderQuran()");
 const radioStart = activity.indexOf("private fun renderRadio()", quranStart);
 assert.notEqual(quranStart, -1, "The native Quran section must exist.");
-assert.notEqual(radioStart, -1, "The radio section must remain separate.");
+assert.notEqual(radioStart, -1, "The local radio section must remain separate.");
 const quranScreen = activity.slice(quranStart, radioStart);
 assert.ok(quranScreen.includes("renderOfflineQuranLibrary()"));
 assert.ok(quranScreen.includes("OfflineQuranCatalog.load(this)"));
-assert.ok(quranScreen.includes("RecordingRightsStatus.APPROVED"));
-assert.ok(quranScreen.includes("OfflineQuranCatalog.installApprovedTrack"));
+assert.ok(quranScreen.includes("OfflineQuranCatalog.installBundledTrack"));
+assert.ok(quranScreen.includes("OfflineQuranCatalog.isValidBundledTrack"));
 assert.ok(quranScreen.includes("addAudioCardGrid"));
-assert.ok(quranScreen.includes("ستظهر التلاوات هنا عند تضمين التسجيلات المعتمدة"));
 
+assert.ok(activity.includes("OfflineQuranCatalog.validBroadcastTracks"));
+assert.ok(activity.includes("Player.REPEAT_MODE_ALL"));
+assert.ok(activity.includes("playAvailableQuranBroadcast"));
+assert.ok(activity.includes("إذاعة أنوار المحلية"));
+assert.doesNotMatch(activity, /RecordingRightsStatus|rightsStatus|rightsEvidence|isApprovedTrack|approvedBroadcastTracks/,
+  "Rights-review metadata must not gate local audio playback.");
 assert.doesNotMatch(activity, /renderDownloadableQuranCatalog|showQuranEditionSurahActions|downloadQuranEditionSurah|playQuranEditionSurah|NativeQuranDownloadManager|NativeQuranSurahDownloadWorker|Mp3QuranV4Catalog|WorkManager/,
   "No Quran stream or download pipeline remains.");
-assert.doesNotMatch(mediaCatalog, /mp3quran\.net|api\/v3|archive\.org|way2quran|al-badr\.net|d1\.islamhouse/,
-  "The audio media catalogue carries no third-party Quran, lesson or devotional endpoints.");
-assert.match(mediaCatalog, /isAllowedLiveRadioUrl/);
-assert.match(policy, /quran-library\/bundled/);
-assert.match(policy, /startsWith\("offline-quran:"\)/);
-assert.match(service, /isAllowedMediaItem/);
-assert.match(redirect, /isAllowedLiveRadioUrl/);
-assert.match(redirect, /internal object NativeMediaRedirectPolicy[\s\S]*?return null/);
-assert.match(activity, /MODE_QURAN -> renderQuran\(\)/);
-assert.match(activity, /MODE_QURAN -> Unit/);
+
+assert.doesNotMatch(mediaCatalog, /https|radio\.mp3|LiveStation/);
+assert.ok(mediaCatalog.includes("الفاتحة"));
+assert.ok(mediaCatalog.includes("الناس"));
+assert.match(quranCatalog, /MAX_MOROCCAN_RECITERS = 5/);
+assert.ok(quranCatalog.includes("assets.list"));
+assert.ok(quranCatalog.includes("hasSupportedAudioSignature"));
+assert.ok(quranCatalog.includes("sha256(temporary) == copiedSourceHash"));
+assert.doesNotMatch(quranCatalog, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/);
+assert.ok(policy.includes("quran-library/bundled"));
+assert.ok(policy.includes('startsWith("offline-quran:")'));
+assert.doesNotMatch(policy, /https|radio:/);
+assert.match(service, /LocalOnlyMediaDataSourceFactory/);
+assert.match(service, /Network or non-catalogued media source rejected/);
+
 for (const retired of [
   "../android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranDownloadManager.kt",
   "../android/app/src/main/java/com/anwar/mofakira/playback/NativeQuranSurahDownloadWorker.kt",
-  "../android/app/src/main/java/com/anwar/mofakira/playback/Mp3QuranV4Catalog.kt"
-]) assert.equal(exists(retired), false, "Retired downloader must be absent: " + retired);
+  "../android/app/src/main/java/com/anwar/mofakira/playback/Mp3QuranV4Catalog.kt",
+  "../android/app/src/main/java/com/anwar/mofakira/playback/ApprovedRedirectHttpDataSource.kt"
+]) assert.equal(exists(retired), false, "Retired network audio source must be absent: " + retired);
 
 assert.doesNotMatch(activity, /android\.webkit\.WebView|JavascriptInterface/);
-console.log("Native Quran audio is bundled-only; phone imports, external catalogues and audio downloads are retired.");
+console.log("Native Quran surah library and radio use automatically discovered, hash-verified local assets only.");
