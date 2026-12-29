@@ -36,7 +36,7 @@ assert.ok(policy.includes('startsWith("offline-quran:")'));
 assert.ok(policy.includes('uri.scheme != "file"'));
 assert.ok(quranCatalog.includes("assets.list"));
 assert.ok(quranCatalog.includes("hasSupportedAudioSignature"));
-assert.ok(quranCatalog.includes("sha256(temporary) == track.sha256"));
+assert.ok(quranCatalog.includes("sha256(temporary) == copiedSourceHash"));
 assert.doesNotMatch(quranCatalog, /RecordingRightsStatus|rightsStatus|rightsEvidence|license|isApprovedTrack|approvedBroadcastTracks/);
 
 assert.doesNotMatch(activity, /showQuranEditionSurahActions|حفظ دون إنترنت|renderDownloadableQuranCatalog|NativeQuranDownloadManager|Mp3QuranV4Catalog|WorkManager/);
