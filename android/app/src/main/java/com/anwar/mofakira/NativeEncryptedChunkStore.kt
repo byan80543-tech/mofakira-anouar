@@ -104,6 +104,7 @@ internal object NativeEncryptedChunkStore {
         val active = File(root, ACTIVE_DIRECTORY)
         val previous = File(root, PREVIOUS_DIRECTORY)
         val pending = File(root, PENDING_DIRECTORY)
+        prepareExistingGenerationForWrite(active, previous, root, name, key)
         deleteDirectoryIfPresent(pending)
 
         val generationId = UUID.randomUUID().toString()
@@ -304,6 +305,50 @@ internal object NativeEncryptedChunkStore {
         if (!root.exists()) return
         deleteDirectoryIfPresent(root)
         check(!root.exists()) { "لم يكتمل حذف أجيال المستند المشفر." }
+    }
+
+    private fun prepareExistingGenerationForWrite(
+        active: File,
+        previous: File,
+        root: File,
+        name: String,
+        key: SecretKey
+    ) {
+        if (active.exists()) {
+            val current = Generation(active, readManifest(active, name, key))
+            verifyGeneration(current, name, key)
+            return
+        }
+        if (previous.exists()) {
+            val recoverable = Generation(previous, readManifest(previous, name, key))
+            verifyGeneration(recoverable, name, key)
+            Os.rename(previous.absolutePath, active.absolutePath)
+            syncDirectory(root)
+        }
+    }
+
+    /** Authenticates every chunk without materializing the complete document. */
+    private fun verifyGeneration(generation: Generation, name: String, key: SecretKey) {
+        generation.manifest.chunks.forEach { descriptor ->
+            val bytes = decryptFile(
+                chunkFile(generation.directory, descriptor.index),
+                key,
+                CHUNK_MAGIC,
+                chunkAad(name, generation.manifest.generation, descriptor),
+                maxChunkBytes()
+            )
+            try {
+                check(bytes.size == descriptor.byteLength && sha256(bytes) == descriptor.sha256) {
+                    "فشل التحقق من أحد مقاطع المستند السابق؛ أوقفنا الحفظ للحفاظ عليه."
+                }
+                val chunk = decodeUtf8(bytes)
+                check(chunk.length == descriptor.utf16Length) {
+                    "طول أحد مقاطع المستند السابق غير مطابق؛ أوقفنا الحفظ للحفاظ عليه."
+                }
+            } finally {
+                bytes.fill(0)
+            }
+        }
     }
 
     private fun readGenerationOrNull(directory: File, name: String, key: SecretKey): Generation? {
@@ -642,7 +687,7 @@ internal object NativeEncryptedChunkStore {
     }
 
     private fun validateName(name: String) {
-        require(name.matches(Regex("[A-Za-z0-9._-]{1,80}"))) {
+        require(name.matches(Regex("[A-Za-z0-9._-]{1,80}")) && name != "." && name != "..") {
             "اسم المستند المشفر غير صالح."
         }
     }
