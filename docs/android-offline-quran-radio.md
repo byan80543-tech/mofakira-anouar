@@ -38,6 +38,32 @@ The historical cassette packaging includes a reproduction-prohibition notice.
 No recitation asset may be bundled until the rightsholder or authorised
 custodian provides written permission for inclusion and redistribution.
 
+
+## Moroccan recording and permission route
+
+The Moroccan Ministry of Habous records that a collection presented by the
+Minister contains twenty complete Moroccan Quran khatmas, with seventeen
+reciters each recording a full mushaf in Warsh; the oldest named reciter is
+الحاج عبد الرحمان بنموسى. This establishes a credible archive lead, not a
+licence to copy or redistribute the audio.
+
+The Moroccan legal framework defines recording, publication and distribution
+of the Mushaf as regulated operations. The Mohammed VI Foundation for the
+Publication of the Holy Quran is the relevant national body for supervision and
+licensing. Before using the historical Benmoussa recording, obtain written
+authorization that explicitly covers the underlying sound recording and its
+inclusion, local storage, and redistribution inside the Anouar application.
+Keep any separate rights-holder permission and Foundation authorization in the
+recording's evidence file.
+
+Public institutional contact listed by the Foundation:
+- Address: زاوية شارع عبد الله ابن ياسين وزقاق ابن زيدون، المحمدية، المغرب
+- Telephone: +212 5 23 31 85 10
+- Email: fondmed6@gmail.com
+
+No audio is to be added merely because it can be streamed, downloaded, or found
+on a public catalogue page.
+
 ## Current implementation status
 
 The offline playback boundary, complete-mushaf gate, radio UI route, queue
