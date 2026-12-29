@@ -115,7 +115,7 @@ object OfflineQuranCatalog {
         }.sortedBy { it.priority }
     }
 
-    /** Discovers audio assets added without requiring catalogue edits. */
+    /** Discovers audio asset names without reading large files on the UI thread. */
     private fun discoverTracks(assets: AssetManager, reciterId: String): List<OfflineQuranTrack> {
         if (!idPattern.matches(reciterId)) return emptyList()
         val directory = AUDIO_PREFIX + reciterId
@@ -125,14 +125,13 @@ object OfflineQuranCatalog {
                 ?: return@mapNotNull null
             val path = "$directory/$filename"
             if (!isSafeBundledAudioPath(path, reciterId)) return@mapNotNull null
-            val digest = runCatching { inspectAssetSha256(assets, path, match.groupValues[2]) }
-                .getOrNull() ?: return@mapNotNull null
             val extension = match.groupValues[2]
             OfflineQuranTrack(
                 id = "surah-${surah.toString().padStart(3, '0')}-$extension",
                 surahNumber = surah,
                 assetPath = path,
-                sha256 = digest
+                // The digest is computed and verified on the worker thread at installation.
+                sha256 = ""
             )
         }.sortedWith(compareBy<OfflineQuranTrack>({ it.surahNumber }, { it.assetPath }))
     }
@@ -162,7 +161,7 @@ object OfflineQuranCatalog {
             track in reciter.tracks &&
             track.surahNumber in 1..114 &&
             isSafeBundledAudioPath(track.assetPath, reciter.id) &&
-            sha256Pattern.matches(track.sha256)
+            (track.sha256.isBlank() || sha256Pattern.matches(track.sha256))
 
     /** Builds one queue ordered by surah; reader priority resolves duplicate surahs. */
     fun validBroadcastTracks(
@@ -195,6 +194,7 @@ object OfflineQuranCatalog {
         if (!isValidBundledTrack(reciter, track)) return null
         val extension = track.assetPath.substringAfterLast(".")
         if (extension !in setOf("mp3", "ogg", "m4a")) return null
+        val expectedHash = track.sha256.takeIf { sha256Pattern.matches(it) }
 
         val bundledRoot = File(context.filesDir, "quran-library/bundled").canonicalFile
         val directory = File(bundledRoot, reciter.id).canonicalFile
@@ -202,19 +202,31 @@ object OfflineQuranCatalog {
         if (!directory.exists() && !directory.mkdirs()) return null
         val target = File(directory, track.id + "." + extension).canonicalFile
         if (!target.path.startsWith(directory.path + File.separator)) return null
-        if (target.isFile && target.length() >= 12L &&
-            runCatching { isSupportedAudioFile(target, extension) && sha256(target) == track.sha256 }
-                .getOrDefault(false)
-        ) return Uri.fromFile(target)
+
+        // Cached data is reused only after checking the current APK asset and
+        // confirming that the stored copy has exactly the same SHA-256.
+        if (target.isFile && isSupportedAudioFile(target, extension)) {
+            val assetHash = runCatching {
+                sha256(context.assets, track.assetPath, extension)
+            }.getOrNull()
+            if (assetHash != null &&
+                (expectedHash == null || expectedHash == assetHash) &&
+                runCatching { sha256(target) == assetHash }.getOrDefault(false)
+            ) return Uri.fromFile(target)
+        }
 
         val temporary = File(directory, track.id + ".part").canonicalFile
         if (!temporary.path.startsWith(directory.path + File.separator)) return null
         return runCatching {
-            context.assets.open(track.assetPath).use { input ->
-                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            val copiedSourceHash = copyAssetAndHash(
+                context.assets, track.assetPath, temporary, extension
+            )
+            require(expectedHash == null || copiedSourceHash == expectedHash) {
+                "Bundled audio asset hash mismatch"
             }
-            require(isSupportedAudioFile(temporary, extension)) { "Unsupported or malformed audio file" }
-            require(sha256(temporary) == track.sha256) { "Bundled audio asset hash mismatch" }
+            require(sha256(temporary) == copiedSourceHash) {
+                "Local audio copy SHA-256 mismatch"
+            }
             if (target.exists() && !target.delete()) error("Unable to replace invalid cached audio")
             require(temporary.renameTo(target)) { "Unable to finalize local audio file" }
             Uri.fromFile(target)
@@ -232,7 +244,7 @@ object OfflineQuranCatalog {
             path.length <= 240 &&
             path.matches(Regex("quran-library/audio/[a-z0-9][a-z0-9-]{1,63}/[0-9]{1,3}\\.(mp3|ogg|m4a)"))
 
-    private fun inspectAssetSha256(assets: AssetManager, path: String, extension: String): String {
+    private fun sha256(assets: AssetManager, path: String, extension: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
         assets.open(path).use { input ->
             val header = readPrefix(input, 12)
@@ -245,6 +257,34 @@ object OfflineQuranCatalog {
                 val count = input.read(buffer)
                 if (count < 0) break
                 digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Streams an APK asset to private storage while hashing the exact source bytes. */
+    private fun copyAssetAndHash(
+        assets: AssetManager,
+        path: String,
+        destination: File,
+        extension: String
+    ): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        assets.open(path).use { input ->
+            val header = readPrefix(input, 12)
+            require(header.size == 12 && hasSupportedAudioSignature(extension, header)) {
+                "Unsupported or malformed bundled audio file"
+            }
+            destination.outputStream().buffered().use { output ->
+                output.write(header)
+                digest.update(header)
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    output.write(buffer, 0, count)
+                    digest.update(buffer, 0, count)
+                }
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
