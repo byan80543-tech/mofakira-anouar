@@ -149,10 +149,11 @@ fun NativeHomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .padding(horizontal = 18.dp),
+                        .padding(horizontal = 18.dp)
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(16.dp))
                     Text(
                         text = "ابدأ الكتابة",
                         color = mainText,
@@ -202,7 +203,7 @@ fun NativeHomeScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
