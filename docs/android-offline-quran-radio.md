@@ -14,6 +14,18 @@ each surah (reader priority breaks duplicates). As more recordings are added,
 the queue grows until it covers all 114 surahs. Any current partial queue loops
 continuously; missing surahs are shown as not yet included.
 
+## User-facing presentation
+
+The app shows a single native radio identity:
+- **إذاعة أنوار المحلية للقرآن الكريم**
+- **يُتلى آناء الليل وأطراف النهار**
+
+It does not show external websites, archive/provider names, source URLs, or a file/source browser. It does not expose the bundled audio clips as a user-managed file collection. The user sees and controls the radio station; source clips remain implementation details.
+
+## Local clip architecture
+
+Approved recordings are shipped as app assets under quran-library/audio/. At runtime the catalog selects the approved clips, verifies their SHA-256, and copies them into the app-private filesDir/quran-library/bundled/<reciter-id>/ area. Playback reads only those verified private files through the native Media3 service. No clip is imported from the phone, indexed into shared storage, or exposed through a file picker. The station builds one continuous queue from available clips, follows Quran surah order, and repeats the current partial queue.
+
 ## Playback boundary
 
 - The home radio launcher opens the native offline-radio surface.
@@ -78,8 +90,8 @@ availability is not treated as proof of permission to redistribute inside an APK
 The local-only MediaSession boundary, per-track admission rule, mixed-reciter
 queue builder, partial queue repeat behavior, and radio UI are implemented on
 the feature branch. The current catalogue still contains reader metadata only
-and no bundled audio tracks, so the first audio pack must still be added before
-the radio can produce sound. The UI now accepts the first approved surah and
+and no bundled audio tracks, so the first approved local clips must still be
+bundled before the radio can produce sound. The UI now accepts the first approved surah and
 does not wait for a complete mushaf.
 
 ## Acceptance checks before merge
