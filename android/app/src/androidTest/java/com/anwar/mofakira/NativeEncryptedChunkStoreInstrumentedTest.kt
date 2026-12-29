@@ -37,9 +37,10 @@ class NativeEncryptedChunkStoreInstrumentedTest {
             assertTrue("A long document must be split into several encrypted chunks.", saved.chunkCount > 1)
             assertEquals(text.length, saved.utf16Length)
 
-            val firstRange = NativeEncryptedChunkStore.readRange(context, name, 0, 240)
+            val firstEnd = text.indexOf("😀")
+            val firstRange = NativeEncryptedChunkStore.readRange(context, name, 0, firstEnd)
             assertNotNull(firstRange)
-            assertEquals(text.substring(0, 240), firstRange?.text)
+            assertEquals(text.substring(0, firstEnd), firstRange?.text)
             assertFalse(firstRange?.recoveredFromPreviousGeneration == true)
 
             val emojiStart = text.indexOf("😀")
@@ -102,9 +103,18 @@ class NativeEncryptedChunkStoreInstrumentedTest {
             }
             firstChunk.writeBytes(tampered)
 
-            val recovered = NativeEncryptedChunkStore.readRange(context, name, 0, 160)
+            assertThrows(Exception::class.java) {
+                NativeEncryptedChunkStore.save(context, name, "محاولة استبدال الجيل التالف")
+            }
+            assertTrue(
+                "A failed authenticated overwrite must retain the damaged active bytes for diagnosis.",
+                tampered.contentEquals(firstChunk.readBytes())
+            )
+
+            val recoveryEnd = previousText.indexOf("😀")
+            val recovered = NativeEncryptedChunkStore.readRange(context, name, 0, recoveryEnd)
             assertNotNull(recovered)
-            assertEquals(previousText.substring(0, 160), recovered?.text)
+            assertEquals(previousText.substring(0, recoveryEnd), recovered?.text)
             assertTrue("Fallback must be reported, not hidden.", recovered?.recoveredFromPreviousGeneration == true)
         } finally {
             NativeEncryptedChunkStore.remove(context, name)
@@ -131,6 +141,22 @@ class NativeEncryptedChunkStoreInstrumentedTest {
             assertNotNull(restored)
             assertEquals(original, restored?.text)
             assertFalse(restored?.recoveredFromPreviousGeneration == true)
+        } finally {
+            NativeEncryptedChunkStore.remove(context, name)
+        }
+    }
+
+    @Test
+    fun emptyDocumentHasAnAuthenticatedEmptyManifest() {
+        val name = documentName()
+        try {
+            val saved = NativeEncryptedChunkStore.save(context, name, "")
+            assertEquals(0, saved.utf16Length)
+            assertEquals(0, saved.chunkCount)
+            val loaded = NativeEncryptedChunkStore.readAll(context, name)
+            assertNotNull(loaded)
+            assertEquals("", loaded?.text)
+            assertEquals(0, NativeEncryptedChunkStore.metadata(context, name)?.chunkCount)
         } finally {
             NativeEncryptedChunkStore.remove(context, name)
         }
