@@ -75,8 +75,10 @@ assert.match(gradle, /keyPassword = releasePassword/);
 assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD/);
 assert.doesNotMatch(releaseWorkflow, /ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_KEY_PASSWORD/,
   'the default-branch release listener must derive signing values from one user-managed password secret');
-assert.match(releaseWorkflow, /ANWAR_RELEASE_STORE_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_PASSWORD\s*\}\}/);
-assert.match(releaseWorkflow, /ANWAR_RELEASE_KEY_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_PASSWORD\s*\}\}/);
+assert.match(releaseWorkflow, /SIGNING_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_PASSWORD\s*\}\}/,
+  'the release gate must read the single persistent signing password secret');
+assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD:\s*\$\{\{\s*secrets\.ANWAR_RELEASE_PASSWORD\s*\}\}/,
+  'the production Gradle build must receive the same persistent signing password');
 assert.match(releaseWorkflow, /anwar-release-keystore\.jks\.gpg/);
 assert.match(releaseWorkflow, /Restore or create the persistent encrypted release key/);
 assert.match(releaseWorkflow, /keytool -genkeypair/);
@@ -84,7 +86,10 @@ assert.match(releaseWorkflow, /gpg --batch/);
 assert.match(releaseWorkflow, /gh release create/);
 assert.match(releaseWorkflow, /apksigner" verify --verbose --print-certs/,
   "the production APK must pass Android signature verification before publication");
-assert.match(releaseWorkflow, /source_commit=\$SOURCE_COMMIT/);
+assert.match(releaseWorkflow, /sourceCommit:\s*process\.env\.SOURCE_COMMIT/,
+  'update metadata must bind the exact validated source commit');
+assert.match(releaseWorkflow, /SOURCE_COMMIT:\s*\$\{\{\s*github\.event_name == 'workflow_run'/,
+  'metadata must receive the exact upstream validated commit');
 assert.match(releaseWorkflow, /ANWAR_SOURCE_REVISION:/);
 assert.match(releaseWorkflow, /ANWAR_BUILD_RUN_ID:/);
 assert.match(releaseWorkflow, /--target "\$TARGET_COMMIT"/,
@@ -103,6 +108,8 @@ assert.match(releaseWorkflow, /github\.event_name == 'workflow_dispatch'/,
   'manual production publishing remains an explicit guarded path');
 assert.match(releaseWorkflow, /github\.event\.workflow_run\.conclusion == 'success'/,
   'automatic production publishing requires a successful verified build');
+assert.match(releaseWorkflow, /github\.event\.workflow_run\.event == 'push'/,
+  'automatic production publishing must only follow a push to the Golden branch, never a pull request run');
 assert.match(releaseWorkflow, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/,
   'automatic production publishing is limited to the Golden branch');
 assert.match(releaseWorkflow, /github\.event\.workflow_run\.workflow_id == 425136865/,
@@ -117,8 +124,8 @@ assert.doesNotMatch(releaseWorkflow, /anouarx-standalone/,
   'the release workflow must not request modules that do not exist in the Golden source branch');
 assert.ok(
   releaseWorkflow.indexOf('Restore or create the persistent encrypted release key')
-    < releaseWorkflow.indexOf('Build the signed Golden production APK')
-    && releaseWorkflow.indexOf('Build the signed Golden production APK')
+    < releaseWorkflow.indexOf('Build the signed production APK')
+    && releaseWorkflow.indexOf('Build the signed production APK')
       < releaseWorkflow.indexOf('Publish the update release'),
   'the fixed release key must be decoded before building and publishing the Golden APK'
 );
