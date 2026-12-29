@@ -47,12 +47,15 @@ Reference:
 
 ## Quran Foundation API route
 
-Quran Foundation publishes official developer documentation and Content APIs. An app integrating those APIs must follow its current Developer Terms, use approved endpoints, establish rights and attribution for external content, and follow the applicable review/registration process. Its general consumer terms separately restrict copying or distributing Service Content without prior written consent. Therefore, do not scrape Quran.com or bulk-copy its displayed content into the offline assets. Use the official developer route and its current content/usage requirements if an API integration is ever selected.
+Quran Foundation publishes official Content APIs under Developer Terms updated 2026-12-28. The terms permit in-app display of its content but prohibit selling, sublicensing, or redistributing raw content as a dataset or prepackaged content bundle. For offline copies, Content Sync is the only permitted path and must be refreshed at least every seven days when connectivity permits. Recitation audio may be downloaded only at the end user's request (or by an explicit user-enabled setting), kept in app-private storage, credited to Quran Foundation and the reciter, and removed/replaced when required by Content Sync changes or a rights-holder request. Font files and Mushaf images have a separate bundling exception for an active Developer Console account, with Quran Foundation attribution.
+
+This route is not selected for the current radio: the feature is designed around pre-bundled, local-only recordings and no recurring service synchronization. Do not scrape Quran.com, create a build-time Quran Foundation content bundle, or use standard API responses as an offline dataset. If the app later chooses this API route, it must first adopt the Developer Console/account obligations, Content Sync refresh process, and the user-driven audio download lifecycle.
 
 References:
 - Developer portal: https://quran.com/devs
-- Connected Apps and content/attribution requirements: https://api-docs.quran.foundation/docs/connected-apps/
-- General terms: https://quran.com/terms-and-conditions
+- Connected Apps: https://api-docs.quran.foundation/docs/connected-apps/
+- Developer Terms of Service (updated 2026-12-28): https://api-docs.quran.foundation/legal/developer-terms/
+- General service terms: https://quran.com/terms-and-conditions
 
 ## Recitation text alignment
 
