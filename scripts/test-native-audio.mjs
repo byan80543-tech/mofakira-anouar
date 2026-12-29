@@ -57,7 +57,7 @@ assert.match(quran, /policy/);
 assert.ok(quran.includes('quran-library/audio/'));
 assert.ok(quran.includes('quran-library/bundled'));
 assert.match(quran, /context\.assets\.open/);
-assert.match(quran, /sha256\(temporary\) == track\.sha256/);
+assert.ok(quran.includes('sha256(temporary) == copiedSourceHash'));
 assert.ok(quran.includes('fun isValidBundledTrack'));
 assert.ok(quran.includes('validBroadcastTracks'));
 assert.ok(quran.includes('fun discoverTracks'));
