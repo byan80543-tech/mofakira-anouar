@@ -42,10 +42,12 @@ quran-library/audio/abdelrahman-benmoussa/002.ogg
 quran-library/audio/reader-two/003.m4a
 ```
 
-The loader discovers files automatically; no per-surah entry needs to be added
-to `catalog.json`. For each asset it checks that the path belongs to the reader,
-checks the file signature against its extension, and calculates SHA-256. During
-installation into app-private storage it checks the signature and SHA-256 again.
+The loader discovers filenames automatically without reading large audio files
+on the UI thread; no per-surah entry needs to be added to `catalog.json`. When a
+recording is selected for playback, a worker checks the file signature, streams
+the asset into app-private storage while calculating SHA-256, then recomputes
+the copied file's SHA-256 and requires an exact match before it becomes playable.
+An explicit expected SHA-256 in a catalogue entry, when present, is checked too.
 A file that fails either check is not added to the queue.
 
 Reader metadata (name, Moroccan identity, narration, style and priority) remains
