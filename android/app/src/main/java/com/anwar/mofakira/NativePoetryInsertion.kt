@@ -21,6 +21,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -168,7 +169,7 @@ internal object NativePoetryInsertion {
                 this.hint = hint
                 setSingleLine(true)
                 maxLines = 1
-                isHorizontallyScrolling = true
+                setHorizontallyScrolling(true)
                 imeOptions = imeAction
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or
                     android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -225,7 +226,7 @@ internal object NativePoetryInsertion {
         cells.addView(ajuzColumn, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-        scroller.addView(cells, HorizontalScrollView.LayoutParams(
+        scroller.addView(cells, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         host.addView(scroller, LinearLayout.LayoutParams(
