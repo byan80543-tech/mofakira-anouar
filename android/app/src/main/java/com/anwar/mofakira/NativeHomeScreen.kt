@@ -197,7 +197,7 @@ fun NativeHomeScreen(
                             }
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                "صفحة كتابة جديدة",
+                                "مفكرة جديدة",
                                 color = mainText,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -228,7 +228,7 @@ fun NativeHomeScreen(
                         ) {
                             HomeGlyphIcon(HomeGlyph.TOOLS, accent, Modifier.size(25.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("أدوات الكتابة", color = mainText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                                Text("محرر متقدم", color = mainText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                             }
                             Text("‹", color = mutedText, fontSize = 27.sp)
                         }
@@ -313,9 +313,9 @@ fun NativeHomeScreen(
                         )
                     }
                     Spacer(Modifier.height(16.dp))
-                    HomeDrawerRow("صفحة كتابة جديدة", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenNativeWriting() }
+                    HomeDrawerRow("مفكرة جديدة", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenNativeWriting() }
                     HomeDrawerRow("كتاباتي المحفوظة", mainText, HomeGlyph.ARCHIVE) { drawerOpen = false; onOpenNotebook() }
-                    HomeDrawerRow("مركز أدوات الكتابة", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenWritingTools() }
+                    HomeDrawerRow("محرر متقدم", mainText, HomeGlyph.TOOLS) { drawerOpen = false; onOpenWritingTools() }
                     Spacer(Modifier.height(10.dp))
                     Text("مساحة العمل الشخصية", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
                     HomeDrawerRow("العقل الثاني والبحث", mainText, HomeGlyph.BOOK) { drawerOpen = false; onOpenPersonalKnowledge() }

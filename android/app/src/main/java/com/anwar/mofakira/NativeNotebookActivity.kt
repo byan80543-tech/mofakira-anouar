@@ -2900,6 +2900,7 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         editor.setSelection(rightPromptStart, (rightPromptStart + rightPrompt.length).coerceAtMost(editable.length))
         editor.requestFocus()
+        inAppKeyboard.showFor(editor)
     }
 
     private fun NativeNotebookNote.toHistoryVersion(): NativeNotebookHistoryVersion = NativeNotebookHistoryVersion(

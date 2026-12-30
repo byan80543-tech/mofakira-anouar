@@ -33,6 +33,8 @@ import android.text.style.AlignmentSpan
 import android.text.style.BulletSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.QuoteSpan
+import android.text.style.LineBackgroundSpan
+import android.text.style.TabStopSpan
 import android.text.Layout
 import android.util.TypedValue
 import android.view.Gravity
@@ -328,11 +330,12 @@ class NativeWritingActivity : ComponentActivity() {
             setTextColor(muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             gravity = Gravity.CENTER
+            maxLines = 2
             visibility = View.GONE
-            setPadding(dp(8), 0, dp(8), dp(2))
+            setPadding(dp(8), dp(2), dp(8), dp(2))
         }
         editorShell.addView(statusText, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(19)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
         ))
         bottomDock = buildBottomDock()
         editorShell.addView(bottomDock, LinearLayout.LayoutParams(
@@ -449,6 +452,9 @@ class NativeWritingActivity : ComponentActivity() {
         toolbar.addView(iconButton("lock", "قفل مساحة الكتابة", 42) {
             requestWritingLock()
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        toolbar.addView(iconButton("tools", "مركز أدوات أنوار", 42) {
+            showToolCenter()
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(5) })
         toolbar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
         val meter = LinearLayout(this).apply {
@@ -671,8 +677,17 @@ class NativeWritingActivity : ComponentActivity() {
         if (!loading) return
         storageAvailable = false
         lastSaveError = message
-        setStatus("توقف الحفظ حمايةً للمسودة السابقة؛ لم نغيّر بياناتها.")
+        setStatus("تعذّر فتح الكتابة: " + message)
+        statusText.setTextColor(Color.rgb(150, 64, 20))
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        AlertDialog.Builder(this)
+            .setTitle("تعذّر فتح مساحة الكتابة")
+            .setMessage(
+                message + "\n\nأبقينا التحرير مقفلاً لأننا لم نتحقق من المسودة المشفرة. " +
+                    "لم ننشئ مسودة بديلة ولم نكتب فوق النسخة السابقة."
+            )
+            .setPositiveButton("فهمت", null)
+            .show()
         loading = false
         saving = false
         updateSensitiveLock()
@@ -888,6 +903,9 @@ class NativeWritingActivity : ComponentActivity() {
         editable.getSpans(0, editable.length, QuoteSpan::class.java).forEach { span ->
             add(editable.getSpanStart(span), editable.getSpanEnd(span), "quote")
         }
+        editable.getSpans(0, editable.length, NativeDividerSpan::class.java).forEach { span ->
+            add(editable.getSpanStart(span), editable.getSpanEnd(span), "divider")
+        }
         return result.distinct()
     }
 
@@ -916,10 +934,11 @@ class NativeWritingActivity : ComponentActivity() {
                     "bullet" -> BulletSpan(dp(10), blue)
                     "indent" -> LeadingMarginSpan.Standard(dp(22), dp(22))
                     "quote" -> QuoteSpan(blue)
+                    "divider" -> NativeDividerSpan(gold, dp(1).toFloat())
                     else -> null
                 }
             }.getOrNull() ?: return@forEach
-            val spanFlags = if (item.kind in setOf("alignment", "bullet", "indent", "quote")) {
+            val spanFlags = if (item.kind in setOf("alignment", "bullet", "indent", "quote", "divider")) {
                 Spanned.SPAN_PARAGRAPH
             } else {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -1259,7 +1278,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun showInsertMenu() {
         val items = arrayOf(
-            "بيت شعري (إدراج سطر جديد)",
+            "بيت شعري منسق",
             "قائمة نقطية",
             "قائمة مرقمة",
             "عنوان فرعي"
@@ -1271,30 +1290,80 @@ class NativeWritingActivity : ComponentActivity() {
                     0 -> insertPoetryVerse()
                     1 -> insertTextAtCursor("\n• ")
                     2 -> insertTextAtCursor("\n1. ")
-                    3 -> {
-                        insertTextAtCursor("\n")
-                        val length = bodyInput.text?.length ?: 0
-                        if (length > 0) {
-                            bodyInput.text?.setSpan(
-                                StyleSpan(Typeface.BOLD), length - 1, length,
-                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                            )
-                            markChanged()
-                        }
-                    }
+                    3 -> applyTextBlock("H2")
                 }
             }
             .show()
     }
 
     private fun insertPoetryVerse() {
-        // A verse slot is optional. The blank page remains ordinary free writing.
-        insertTextAtCursor("\n\n")
-        Toast.makeText(
-            this,
-            "أُدرجت مساحة للبيت. اكتب الصدر والعجز بالطريقة التي تناسبك.",
-            Toast.LENGTH_SHORT
-        ).show()
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(0, editable.length)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(start, editable.length)
+        val prefix = if (start > 0 && editable[start - 1] != '\n') "\n" else ""
+        val rightLabel = "الصدر: "
+        val rightPrompt = "اكتب الشطر الأول"
+        val leftLabel = "\t\tالعجز: "
+        val leftPrompt = "اكتب الشطر الثاني"
+        val verseLine = rightLabel + rightPrompt + leftLabel + leftPrompt + "\n"
+        editable.replace(start, end, prefix + verseLine)
+
+        val lineStart = start + prefix.length
+        val rightPromptStart = lineStart + rightLabel.length
+        val leftLabelStart = rightPromptStart + rightPrompt.length
+        val leftPromptStart = leftLabelStart + leftLabel.length
+        val paragraphEnd = (lineStart + verseLine.length).coerceAtMost(editable.length)
+        editable.setSpan(
+            AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
+            lineStart, paragraphEnd, Spanned.SPAN_PARAGRAPH
+        )
+        editable.setSpan(
+            TabStopSpan.Standard(dp(166)),
+            lineStart, paragraphEnd, Spanned.SPAN_PARAGRAPH
+        )
+        listOf(
+            lineStart to (lineStart + rightLabel.length),
+            (leftLabelStart + 2) to (leftLabelStart + 2 + "العجز:".length)
+        ).forEach { (labelStart, labelEnd) ->
+            editable.setSpan(StyleSpan(Typeface.BOLD), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            editable.setSpan(ForegroundColorSpan(navy), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        listOf(
+            rightPromptStart to (rightPromptStart + rightPrompt.length),
+            leftPromptStart to (leftPromptStart + leftPrompt.length)
+        ).forEach { (promptStart, promptEnd) ->
+            editable.setSpan(ForegroundColorSpan(muted), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            editable.setSpan(StyleSpan(Typeface.ITALIC), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            editable.setSpan(
+                BackgroundColorSpan(AnwarAndroidPalette.SurfaceVariant),
+                promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        bodyInput.setSelection(rightPromptStart, (rightPromptStart + rightPrompt.length).coerceAtMost(editable.length))
+        bodyInput.requestFocus()
+        inAppKeyboard.showFor(bodyInput)
+        markChanged()
+    }
+
+    private fun insertDividerBlock() {
+        val editable = bodyInput.text ?: return
+        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(0, editable.length)
+        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(start, editable.length)
+        val prefix = if (start > 0 && editable[start - 1] != '\n') "\n" else ""
+        val suffix = if (end < editable.length && editable[end] != '\n') "\n" else ""
+        val marker = "\u2063"
+        editable.replace(start, end, prefix + marker + suffix)
+        val markerStart = start + prefix.length
+        val markerEnd = markerStart + marker.length
+        val spanEnd = if (markerEnd < editable.length && editable[markerEnd] == '\n') markerEnd + 1 else markerEnd
+        editable.setSpan(
+            NativeDividerSpan(gold, dp(1).toFloat()),
+            markerStart, spanEnd, Spanned.SPAN_PARAGRAPH
+        )
+        bodyInput.setSelection(spanEnd.coerceAtMost(editable.length))
+        bodyInput.requestFocus()
+        inAppKeyboard.showFor(bodyInput)
+        markChanged()
     }
 
     private fun insertTextAtCursor(value: String) {
@@ -1571,13 +1640,43 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun applyTextBlock(block: String) {
         val editable = bodyInput.text ?: return
-        var start = bodyInput.selectionStart.coerceAtLeast(0)
-        var end = bodyInput.selectionEnd.coerceAtLeast(0)
+        var start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(0, editable.length)
+        var end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(start, editable.length)
         if (start == end) {
             val text = editable.toString()
-            start = (text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)) + 1).coerceAtLeast(0)
-            val lineEnd = text.indexOf('\n', start)
-            end = if (lineEnd < 0) text.length else lineEnd
+            val paragraphStart = (text.lastIndexOf('\n', (start - 1).coerceAtLeast(0)) + 1).coerceAtLeast(0)
+            val lineBreak = text.indexOf('\n', paragraphStart)
+            val paragraphEnd = if (lineBreak < 0) text.length else lineBreak
+            if (paragraphEnd == paragraphStart) {
+                val flags = Spanned.SPAN_INCLUSIVE_INCLUSIVE
+                when (block.uppercase(Locale.ROOT)) {
+                    "H1" -> {
+                        editable.setSpan(StyleSpan(Typeface.BOLD), start, end, flags)
+                        editable.setSpan(RelativeSizeSpan(1.55f), start, end, flags)
+                    }
+                    "H2" -> {
+                        editable.setSpan(StyleSpan(Typeface.BOLD), start, end, flags)
+                        editable.setSpan(RelativeSizeSpan(1.3f), start, end, flags)
+                    }
+                    "H3" -> {
+                        editable.setSpan(StyleSpan(Typeface.BOLD), start, end, flags)
+                        editable.setSpan(RelativeSizeSpan(1.15f), start, end, flags)
+                    }
+                    "BLOCKQUOTE" -> {
+                        editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, flags)
+                        editable.setSpan(RelativeSizeSpan(0.96f), start, end, flags)
+                        editable.setSpan(QuoteSpan(blue), start, end, Spanned.SPAN_PARAGRAPH)
+                    }
+                    else -> return
+                }
+                bodyInput.setSelection(start)
+                bodyInput.requestFocus()
+                inAppKeyboard.showFor(bodyInput)
+                markChanged()
+                return
+            }
+            start = paragraphStart
+            end = paragraphEnd
         }
         end = end.coerceAtMost(editable.length)
         if (end <= start) return
@@ -2188,17 +2287,25 @@ class NativeWritingActivity : ComponentActivity() {
         val value = when (id) {
             "date" -> date
             "time" -> time
-            "divider" -> "\n────────────────────\n"
-            "quote" -> "\n«  »\n"
+            "divider" -> null
+            "quote" -> null
             "checklist" -> "\n☐ بند أول\n☐ بند ثانٍ\n"
             "bullets" -> "\n• بند أول\n• بند ثانٍ\n"
             "numbered" -> "\n1. بند أول\n2. بند ثانٍ\n"
             "footnote" -> " [١]"
-            "pagebreak" -> "\n\n──────── فاصل صفحة ────────\n\n"
-            "poem-couplet" -> "\n\n"
+            "pagebreak" -> "\n\n"
+            "poem-couplet" -> null
             else -> null
         }
-        if (value != null) {
+        if (id == "divider") {
+            insertDividerBlock()
+        } else if (id == "poem-couplet") {
+            insertPoetryVerse()
+        } else if (id == "heading") {
+            applyTextBlock("H2")
+        } else if (id == "quote") {
+            applyTextBlock("BLOCKQUOTE")
+        } else if (value != null) {
             insertTextAtCursor(value)
         } else if (id == "symbols") {
             runNativeCustomTool(NativeWritingTool(id, "الرموز", "arabic", "punctuation", "", "custom"))
@@ -3184,7 +3291,7 @@ private class NativeEditorGlyphView(
         paint.color = tint
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.8f
-        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus", "keyboard")
+        val customGlyphs = setOf("back", "save", "balance", "analyze", "more", "list", "plus", "keyboard", "tools")
         val canonicalPaths = NativeWritingToolCatalog.iconPaths[glyph]
             ?: if (glyph in customGlyphs) null else NativeWritingToolCatalog.iconPaths["page"]
         if (!canonicalPaths.isNullOrEmpty()) {
@@ -3253,8 +3360,50 @@ private class NativeEditorGlyphView(
                 }
                 path.moveTo(8f, 16.5f); path.lineTo(16f, 16.5f)
             }
+            "tools" -> {
+                canvas.drawRoundRect(RectF(3f, 4f, 10f, 11f), 1.2f, 1.2f, paint)
+                canvas.drawRoundRect(RectF(14f, 4f, 21f, 11f), 1.2f, 1.2f, paint)
+                canvas.drawRoundRect(RectF(3f, 14f, 10f, 21f), 1.2f, 1.2f, paint)
+                canvas.drawRoundRect(RectF(14f, 14f, 21f, 21f), 1.2f, 1.2f, paint)
+            }
         }
         canvas.drawPath(path, paint)
         canvas.restore()
+    }
+}
+
+
+private class NativeDividerSpan(
+    private val color: Int,
+    private val thicknessPx: Float
+) : LineBackgroundSpan {
+    override fun drawBackground(
+        canvas: Canvas,
+        paint: Paint,
+        left: Int,
+        right: Int,
+        top: Int,
+        baseline: Int,
+        bottom: Int,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        lineNumber: Int
+    ) {
+        val oldColor = paint.color
+        val oldStyle = paint.style
+        val oldStrokeWidth = paint.strokeWidth
+        val oldCap = paint.strokeCap
+        paint.color = color
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = thicknessPx.coerceAtLeast(1f)
+        paint.strokeCap = Paint.Cap.ROUND
+        val inset = ((right - left) * 0.12f).coerceAtLeast(18f)
+        val y = (top + bottom) / 2f
+        canvas.drawLine(left + inset, y, right - inset, y, paint)
+        paint.color = oldColor
+        paint.style = oldStyle
+        paint.strokeWidth = oldStrokeWidth
+        paint.strokeCap = oldCap
     }
 }

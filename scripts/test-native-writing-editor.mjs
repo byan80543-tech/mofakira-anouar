@@ -103,7 +103,7 @@ for (const tool of ["poem-number-lines", "poem-rhyme-ends", "poem-stanzas", "dup
   assert.ok(catalog.includes('NativeWritingTool("' + tool + '"'), "missing focused Arabic writing tool: " + tool);
   assert.ok(activity.includes('"' + tool + '"'), "missing implementation for Arabic writing tool: " + tool);
 }
-for (const kind of ["alignment", "bullet", "indent", "quote"]) {
+for (const kind of ["alignment", "bullet", "indent", "quote", "divider"]) {
   assert.ok(activity.includes('"' + kind + '"'));
   assert.ok(store.includes('"' + kind + '"'), "paragraph span must persist in encrypted draft: " + kind);
 }
@@ -371,11 +371,18 @@ assert.match(catalog, /"calendar-check" to listOf/);
 assert.match(catalog, /"audio" to listOf/);
 assert.match(activity, /PathParser\.createPathFromPathData/);
 assert.match(activity, /private fun showToolCenter/);
+assert.match(activity, /iconButton\("tools", "مركز أدوات أنوار", 42\)/);
+assert.match(activity, /private fun insertDividerBlock/);
+assert.match(activity, /NativeDividerSpan/);
+assert.match(activity, /private fun insertPoetryVerse/);
+assert.match(activity, /TabStopSpan\.Standard/);
+assert.match(activity, /3 -> applyTextBlock\("H2"\)/);
 assert.match(activity, /private fun runNativeCustomTool/);
 assert.match(activity, /private fun showNativeTextTool/);
 
 // One secure launcher gate opens one restored home and one native writer.
-assert.match(home, /صفحة كتابة جديدة/);
+assert.match(home, /مفكرة جديدة/);
+assert.match(home, /محرر متقدم/);
 assert.match(home, /HomeDrawerRow/);
 assert.match(home, /HomeGlyph\.MENU/);
 assert.match(home, /HomeHeaderAction/);
@@ -404,7 +411,7 @@ assert.ok(!main.includes("NativeAnouarXActivity"));
 assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean, createNewNote: Boolean = false)"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
 assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
-assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true"));
+assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false"));
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));

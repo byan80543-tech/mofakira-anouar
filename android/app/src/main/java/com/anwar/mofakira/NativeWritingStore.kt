@@ -36,7 +36,7 @@ internal object NativeWritingStore {
     private const val VERSION = 1
     private val ALLOWED_FORMATS = setOf(
         "bold", "italic", "underline", "strike", "superscript", "subscript",
-        "foreground", "background", "relative-size", "alignment", "bullet", "indent", "quote"
+        "foreground", "background", "relative-size", "alignment", "bullet", "indent", "quote", "divider"
     )
     const val MAX_TITLE_CHARS = 120
     const val MAX_TEXT_CHARS = Int.MAX_VALUE
