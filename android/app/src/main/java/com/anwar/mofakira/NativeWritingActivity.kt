@@ -1278,7 +1278,7 @@ class NativeWritingActivity : ComponentActivity() {
 
     private fun showInsertMenu() {
         val items = arrayOf(
-            "بيت شعري (إدراج سطر جديد)",
+            "بيت شعري منسق",
             "قائمة نقطية",
             "قائمة مرقمة",
             "عنوان فرعي"
@@ -1665,6 +1665,7 @@ class NativeWritingActivity : ComponentActivity() {
                     "BLOCKQUOTE" -> {
                         editable.setSpan(StyleSpan(Typeface.ITALIC), start, end, flags)
                         editable.setSpan(RelativeSizeSpan(0.96f), start, end, flags)
+                        editable.setSpan(QuoteSpan(blue), start, end, Spanned.SPAN_PARAGRAPH)
                     }
                     else -> return
                 }
