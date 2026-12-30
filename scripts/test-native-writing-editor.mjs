@@ -255,6 +255,10 @@ assert.match(recoveryStore, /fun writeSnapshot\(context: Context, snapshot: Stri
 assert.match(recoveryTest, /isolatedRecoverySnapshotLeavesExistingEncryptedDocumentBytesUntouched/);
 assert.match(recoveryTest, /assertArrayEquals/);
 assert.match(encryptedStore, /fun hasStoredValue\(context: Context, namespace: String\): Boolean/);
+assert.match(encryptedStore, /fun readWithExistingKeyOnly\(context: Context, namespace: String\): String\?/);
+assert.match(store, /AnwarEncryptedStore\.readWithExistingKeyOnly\(context, NAMESPACE\)/,
+  "the legacy recovery probe must never generate a missing preferences key");
+
 assert.match(activity, /أبقينا ملفات التشفير الأصلية كما هي/);
 
 assert.match(fileStore, /CipherOutputStream/);
