@@ -84,6 +84,8 @@ jobs:
         run: |
           set -euo pipefail
           bash -n scripts/install-pinned-android-ndk.sh
+          bash -n scripts/test-install-pinned-android-ndk.sh
+          bash scripts/test-install-pinned-android-ndk.sh
           bash scripts/install-pinned-android-ndk.sh 27.2.12479018
       - name: Install pinned cargo-ndk
         working-directory: android/native-core
@@ -422,6 +424,8 @@ jobs:
         run: |
           set -euo pipefail
           bash -n scripts/install-pinned-android-ndk.sh
+          bash -n scripts/test-install-pinned-android-ndk.sh
+          bash scripts/test-install-pinned-android-ndk.sh
           bash scripts/install-pinned-android-ndk.sh 27.2.12479018
       - name: Install pinned cargo-ndk
         working-directory: android/native-core
