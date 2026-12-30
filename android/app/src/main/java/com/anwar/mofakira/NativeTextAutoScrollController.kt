@@ -161,10 +161,10 @@ internal class NativeTextAutoScrollControls(
         val close = actionButton("×", "إغلاق لوحة التمرير دون إيقاف الحركة") {
             hidePanel()
         }
-        header.addView(close, android.widget.LinearLayout.LayoutParams(dp(44), dp(40)))
+        header.addView(close, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
         panel.addView(header, android.widget.LinearLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(40)
+            dp(44)
         ))
 
         val directionRow = android.widget.LinearLayout(context).apply {
@@ -235,7 +235,13 @@ internal class NativeTextAutoScrollControls(
             isClickable = true
             isFocusable = true
             background = toggleBackground(isPanelVisible = false)
-            foreground = rippleMask()
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(
+                    android.graphics.Color.argb(34, 27, 57, 49)
+                ),
+                null,
+                rippleMask()
+            )
             addView(
                 NativeTextAutoScrollGlyphView(context, accentColor),
                 android.widget.FrameLayout.LayoutParams(dp(23), dp(23), android.view.Gravity.CENTER)
