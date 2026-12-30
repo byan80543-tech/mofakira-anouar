@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-NDK_VERSION="\${1:-27.2.12479018}"
-SDK_ROOT="\${ANDROID_HOME:?ANDROID_HOME must be set by the Android SDK setup step}"
+NDK_VERSION="${1:-27.2.12479018}"
+SDK_ROOT="${ANDROID_HOME:?ANDROID_HOME must be set by the Android SDK setup step}"
 NDK_DIR="$SDK_ROOT/ndk/$NDK_VERSION"
 NDK_CLANG="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
 SDK_MANAGER="$(command -v sdkmanager || true)"
-SDK_USER_HOME="\${ANDROID_USER_HOME:-$HOME/.android}"
+SDK_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
 
 if [[ -z "$SDK_MANAGER" ]]; then
   echo "::error::sdkmanager is not available on PATH."
@@ -15,7 +15,7 @@ fi
 
 is_valid_ndk() {
   [[ -s "$NDK_DIR/source.properties" ]] &&
-    grep -Eq "^Pkg\.Revision[[:space:]]*=[[:space:]]*\${NDK_VERSION}$" "$NDK_DIR/source.properties" &&
+    grep -Eq "^Pkg\.Revision[[:space:]]*=[[:space:]]*${NDK_VERSION}$" "$NDK_DIR/source.properties" &&
     [[ -x "$NDK_CLANG" ]] &&
     [[ -x "$NDK_DIR/ndk-build" ]]
 }
@@ -53,7 +53,7 @@ else
   echo "Android NDK $NDK_VERSION is already installed and passed integrity checks."
 fi
 
-if [[ -n "\${GITHUB_ENV:-}" ]]; then
+if [[ -n "${GITHUB_ENV:-}" ]]; then
   {
     echo "ANDROID_NDK_HOME=$NDK_DIR"
     echo "ANDROID_NDK_ROOT=$NDK_DIR"
