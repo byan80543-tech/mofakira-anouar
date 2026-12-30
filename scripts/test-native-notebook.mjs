@@ -38,7 +38,7 @@ assert.match(nativeHome, /HomeServiceItem\("إذاعة أنوار المحلية
 assert.match(nativeHome, /HomeServiceItem\("مركز أدوات أنوار"\)/);
 assert.match(nativeHome, /HomeServiceItem\("مكتبة أنوار الأصلية"\)/);
 assert.match(nativeHome, /HomeServiceItem\("ساعة العقارب العروضية"\)/);
-assert.match(nativeHome, /صفحة كتابة جديدة/);
+assert.match(nativeHome, /مفكرة جديدة/);
 assert.match(nativeHome, /HomeDrawerRow/);
 assert.ok(nativeHome.includes("HomeGlyph.MENU"));
 assert.match(nativeHome, /كتاباتي المحفوظة/);
