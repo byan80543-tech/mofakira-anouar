@@ -416,6 +416,7 @@ assert.match(poetryInsertion, /fun insertAtSelection\(/);
 assert.match(poetryInsertion, /fun showInlineComposer\(/);
 assert.match(poetryInsertion, /HorizontalScrollView\(activity\)/);
 assert.match(poetryInsertion, /setSingleLine\(true\)/);
+assert.match(poetryInsertion, /isHorizontallyScrolling = true/);
 assert.match(poetryInsertion, /maxLines = 1/);
 assert.match(poetryInsertion, /params.width = wanted/);
 assert.match(poetryInsertion, /parent.addView\(host, insertionIndex, originalParams\)/);
