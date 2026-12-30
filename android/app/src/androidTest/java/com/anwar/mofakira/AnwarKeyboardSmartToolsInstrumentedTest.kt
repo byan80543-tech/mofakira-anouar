@@ -348,12 +348,15 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                     onSpeedChanged = {}
                 )
 
+                val toggle = controls.createToggleButton()
                 controller.start(1)
                 assertTrue("The scroll controller should be running.", controller.isRunning)
-                controls.showPanel()
+                assertTrue("The tool-dock toggle should respond to a tap.", toggle.performClick())
                 assertTrue("The native control panel should be visible.", controls.isPanelVisible)
 
-                controls.hidePanel()
+                val header = controls.panel.getChildAt(0) as ViewGroup
+                val closeButton = header.getChildAt(1)
+                assertTrue("The dedicated close action should respond to a tap.", closeButton.performClick())
                 assertFalse("The inline panel should close.", controls.isPanelVisible)
                 assertTrue(
                     "Closing the controls must not stop automatic scrolling.",
