@@ -36,6 +36,49 @@ object AnwarEncryptedStore {
         return context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE).contains(namespace)
     }
 
+    /**
+     * Reads an existing encrypted envelope only when its original Keystore
+     * key is already present. Unlike read(), this method never generates a key
+     * and is safe for recovery probes.
+     */
+    @Synchronized
+    fun readWithExistingKeyOnly(context: Context, namespace: String): String? {
+        require(namespace.isNotBlank()) { "Private storage namespace is required." }
+        val envelope = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+            .getString(namespace, null) ?: return null
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val key = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+            ?: throw IllegalStateException(
+                "مفتاح إعدادات أنوار المشفر غير متاح؛ لم ننشئ مفتاحاً بديلاً."
+            )
+        val json = JSONObject(envelope)
+        require(json.optString("format") == FORMAT && json.optInt("version", -1) == VERSION) {
+            "صيغة التخزين المشفر غير مدعومة."
+        }
+        val iv = Base64.decode(json.getString("iv"), Base64.NO_WRAP)
+        val ciphertext = Base64.decode(json.getString("ciphertext"), Base64.NO_WRAP)
+        var aad: ByteArray? = null
+        try {
+            require(iv.size == 12 && ciphertext.size in 16..(MAX_PLAINTEXT_BYTES + 16)) {
+                "بيانات التخزين المشفر غير صالحة."
+            }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            aad = namespace.toByteArray(StandardCharsets.UTF_8)
+            cipher.updateAAD(aad)
+            val plaintext = cipher.doFinal(ciphertext)
+            try {
+                return String(plaintext, StandardCharsets.UTF_8)
+            } finally {
+                plaintext.fill(0)
+            }
+        } finally {
+            aad?.fill(0)
+            iv.fill(0)
+            ciphertext.fill(0)
+        }
+    }
+
     @Synchronized
     fun read(context: Context, namespace: String): String? {
         require(namespace.isNotBlank()) { "Private storage namespace is required." }
