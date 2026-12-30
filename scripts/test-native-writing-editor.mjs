@@ -311,6 +311,8 @@ assert.match(activity, /if \(lockWritingAfterSave\)[\s\S]*?launchWritingDeviceGa
   "the lock action must wait for successful encrypted save verification");
 assert.match(activity, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH, true/);
 assert.match(notebook, /EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(activity, /private fun loadDraft\(\)[\s\S]*?val handoffDraft = if \(isNotebookHandoff\(\)\)[\s\S]*?text = intent\.getStringExtra\(EXTRA_NOTEBOOK_TEXT\)\.orEmpty\(\)[\s\S]*?writingViewModel\.loadDraft\(handoffDraft\)/,
+  "even an empty new notebook card supplies a non-null handoff draft to the advanced editor");
 assert.match(writingDraftRepository, /val draft = handoffDraft \?: repository\.loadDraft\(\)/,
   "a notebook handoff must use its supplied blank/card draft instead of restoring the shared standalone draft");
 assert.match(notebook, /BiometricPrompt\(/);
