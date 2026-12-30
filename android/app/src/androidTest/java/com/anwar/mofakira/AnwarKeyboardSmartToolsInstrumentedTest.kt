@@ -237,6 +237,72 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
         }
     }
 
+    @Test
+    fun primaryNotebookLayoutDoesNotOpenImeWhenLongTextIsSwiped() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                val frame = FrameLayout(activity)
+                val field = AnwarSystemEditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    minLines = 4
+                    setText((1..120).joinToString("\n") { "محتوى طويل لاختبار سحب المفكرة العادية رقم $it" })
+                }
+                frame.addView(field, FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dpForTest(activity, 220)
+                ))
+                root.addView(frame, ViewGroup.LayoutParams(
+                    dpForTest(activity, 320),
+                    dpForTest(activity, 220)
+                ))
+                frame.measure(
+                    View.MeasureSpec.makeMeasureSpec(dpForTest(activity, 320), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(dpForTest(activity, 220), View.MeasureSpec.EXACTLY)
+                )
+                frame.layout(0, 0, dpForTest(activity, 320), dpForTest(activity, 220))
+
+                val keyboard = AnwarInAppKeyboard(activity)
+                keyboard.attachManually(field)
+                var tapRequests = 0
+                field.setOnClickListener {
+                    tapRequests++
+                    keyboard.showFor(field)
+                }
+                val requestsBeforeSwipe = keyboard.manualTapRequestsForInstrumentation + tapRequests
+                val downTime = SystemClock.uptimeMillis()
+                fun dispatch(action: Int, y: Float, offset: Long) {
+                    val event = MotionEvent.obtain(
+                        downTime,
+                        downTime + offset,
+                        action,
+                        100f,
+                        y,
+                        0
+                    )
+                    field.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+                dispatch(MotionEvent.ACTION_DOWN, 190f, 0)
+                dispatch(MotionEvent.ACTION_MOVE, 135f, 45)
+                dispatch(MotionEvent.ACTION_MOVE, 75f, 90)
+                dispatch(MotionEvent.ACTION_MOVE, 25f, 135)
+                dispatch(MotionEvent.ACTION_UP, 15f, 170)
+
+                assertEquals(
+                    "A drag in the primary editor's FrameLayout must not be classified as an IME tap.",
+                    requestsBeforeSwipe,
+                    keyboard.manualTapRequestsForInstrumentation + tapRequests
+                )
+                assertFalse("A swipe must not enable automatic keyboard-on-focus.", field.showSoftInputOnFocus)
+                keyboard.dispose()
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
     private fun dpForTest(activity: android.app.Activity, value: Int): Int =
         (value * activity.resources.displayMetrics.density).toInt()
 
