@@ -60,7 +60,8 @@ has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false, createN
 has(main, "onOpenNotebook = { openPrimaryWriting(openTools = false) }");
 has(main, "NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true");
 has(main, "Intent(this, NativeNotebookActivity::class.java)");
-has(main, "NativeNotebookActivity.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH, true");
+assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH,\s*true/,
+  "the advanced editor home shortcut passes the fresh-card handoff flag");
 const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
 lacks(writingEntry, /EXTRA_OPEN_WRITING_AFTER_AUTH|EXTRA_OPEN_TOOL_CENTER/,
   "the home shortcut starts a fresh card-backed advanced editor, not the standalone draft path");
