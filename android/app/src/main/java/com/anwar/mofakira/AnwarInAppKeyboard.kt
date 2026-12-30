@@ -77,8 +77,10 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         // Manually opened fields must never let Android display the IME
         // merely because a drag/scroll gave the EditText focus. The explicit
         // click handler calls showFor(), which requests the IME directly.
-        field.showSoftInputOnFocus = !(!showOnFocus)
+        field.showSoftInputOnFocus = true
         if (!showOnFocus) {
+            // Keep manually opened fields click-to-open; scrolling must not trigger the system IME.
+            field.showSoftInputOnFocus = false
             var downX = 0f
             var downY = 0f
             var dragging = false
