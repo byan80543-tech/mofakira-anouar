@@ -71,7 +71,7 @@ assert.doesNotMatch(religiousGate, /NativeLibraryActivity/,
 assert.match(religiousGate, /private fun tasbihShortcut\(\)/);
 assert.match(religiousGate, /NativeTasbihActivity::class\.java/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
-assert.match(nativeHome, /else Color\.WHITE/,
+assert.match(nativeHome, /else Color\.White/,
   "the first native home opens into a clean white daytime surface");
 assert.match(nativeHome, /HomeGlyph\.PLUS/,
   "the primary writing action uses a native plus glyph");
