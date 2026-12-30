@@ -324,14 +324,30 @@ internal class NativeTextAutoScrollControls(
 
     private fun buttonBackground(): android.graphics.drawable.GradientDrawable =
         android.graphics.drawable.GradientDrawable().apply {
-            setColor(android.graphics.Color.argb(22, accentColor))
+            setColor(android.graphics.Color.argb(
+                22,
+                android.graphics.Color.red(accentColor),
+                android.graphics.Color.green(accentColor),
+                android.graphics.Color.blue(accentColor)
+            ))
             cornerRadius = dp(10).toFloat()
             setStroke(dp(1), outlineColor)
         }
 
     private fun toggleBackground(isPanelVisible: Boolean): android.graphics.drawable.GradientDrawable =
         android.graphics.drawable.GradientDrawable().apply {
-            setColor(if (isPanelVisible) android.graphics.Color.argb(42, accentColor) else surfaceColor)
+            setColor(
+                if (isPanelVisible) {
+                    android.graphics.Color.argb(
+                        42,
+                        android.graphics.Color.red(accentColor),
+                        android.graphics.Color.green(accentColor),
+                        android.graphics.Color.blue(accentColor)
+                    )
+                } else {
+                    surfaceColor
+                }
+            )
             cornerRadius = dp(11).toFloat()
             setStroke(dp(1), if (isPanelVisible) accentColor else outlineColor)
         }
