@@ -2418,6 +2418,12 @@ class NativeNotebookActivity : FragmentActivity() {
                                 }
                             }
                         }
+                    } else {
+                        // The advanced writer returns content to the active
+                        // notebook card. Persist it immediately through the
+                        // encrypted notebook repository so it becomes a real
+                        // independently addressable card, not just a draft.
+                        saveEditor()
                     }
                 } else {
                     saveActiveEditorOnPause = { saveEditor() }
