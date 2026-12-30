@@ -30,6 +30,12 @@ internal data class NativeWritingDraft(
     val tables: List<NativeWritingTable> = emptyList()
 )
 
+internal data class NativeWritingRecoveryStartResult(
+    val draft: NativeWritingDraft,
+    val restoredLegacySnapshot: Boolean,
+    val legacySnapshotWasPresent: Boolean
+)
+
 internal object NativeWritingStore {
     private const val NAMESPACE = "native-writing-draft-v1"
     private const val FORMAT = "anwar-native-writing-draft"
@@ -44,6 +50,73 @@ internal object NativeWritingStore {
     private const val MAX_TABLES = 48
     private const val MAX_TABLE_CELLS = 2_048
     private const val MAX_TABLE_CELL_CHARS = 1_200
+    private const val RECOVERY_MODE_PREFERENCES = "native-writing-storage-mode-v1"
+    private const val RECOVERY_MODE_KEY = "isolated-recovery-mode"
+
+    /**
+     * Starts a separate editor store after the original Android Keystore key
+     * is unavailable. A still-readable legacy preference snapshot is copied
+     * and verified first. The original encrypted files and legacy envelope
+     * are deliberately left untouched.
+     */
+    fun beginSafeRecovery(context: Context): NativeWritingRecoveryStartResult {
+        val recoverySnapshot = NativeWritingRecoveryStore.readSnapshot(context)
+        val recoveryFilesExist = NativeWritingRecoveryStore.hasSnapshot(context)
+        if (recoveryFilesExist && recoverySnapshot == null) {
+            throw IllegalStateException(
+                "توجد ملفات لمساحة الكتابة المستقلة لكن تعذّرت قراءتها؛ لم نغيّرها."
+            )
+        }
+
+        val legacyWasPresent = AnwarEncryptedStore.hasStoredValue(context, NAMESPACE)
+        val legacySnapshot = if (recoverySnapshot == null && legacyWasPresent) {
+            runCatching { AnwarEncryptedStore.readWithExistingKeyOnly(context, NAMESPACE) }.getOrNull()
+        } else {
+            null
+        }
+        val legacyDraft = legacySnapshot?.let {
+            runCatching { parseSnapshot(it) }.getOrNull()
+        }
+
+        val snapshotToUse = recoverySnapshot ?: legacySnapshot?.takeIf { legacyDraft != null }
+        if (recoverySnapshot == null && snapshotToUse != null) {
+            NativeWritingRecoveryStore.writeSnapshot(context, snapshotToUse)
+            check(NativeWritingRecoveryStore.readSnapshot(context) == snapshotToUse) {
+                "لم تتطابق مراجعة استعادة نسخة الكتابة القديمة."
+            }
+        }
+
+        val editorDraft = when {
+            recoverySnapshot != null -> parseSnapshot(recoverySnapshot)
+            snapshotToUse != null -> legacyDraft!!
+            else -> NativeWritingDraft("عمل جديد", "", 0L)
+        }
+
+        val preferences = context.getSharedPreferences(
+            RECOVERY_MODE_PREFERENCES,
+            Context.MODE_PRIVATE
+        )
+        check(preferences.edit().putBoolean(RECOVERY_MODE_KEY, true).commit()) {
+            "تعذّر تثبيت وضع مساحة الكتابة المستقلة؛ لم نغيّر الملفات الأصلية."
+        }
+        return NativeWritingRecoveryStartResult(
+            draft = editorDraft,
+            restoredLegacySnapshot = snapshotToUse != null && recoverySnapshot == null,
+            legacySnapshotWasPresent = legacyWasPresent
+        )
+    }
+
+    private fun usesRecoveryStore(context: Context): Boolean =
+        context.getSharedPreferences(RECOVERY_MODE_PREFERENCES, Context.MODE_PRIVATE)
+            .getBoolean(RECOVERY_MODE_KEY, false)
+
+    private fun writeStoredSnapshot(context: Context, snapshot: String) {
+        if (usesRecoveryStore(context)) {
+            NativeWritingRecoveryStore.writeSnapshot(context, snapshot)
+        } else {
+            NativeEncryptedFileStore.writeText(context, NAMESPACE, snapshot)
+        }
+    }
 
     fun load(context: Context): NativeWritingDraft {
         val stored = try {
@@ -77,6 +150,10 @@ internal object NativeWritingStore {
      * once, verified in the file store, and left intact as a migration fallback.
      */
     private fun removeStoredSnapshot(context: Context) {
+        if (usesRecoveryStore(context)) {
+            NativeWritingRecoveryStore.removeSnapshot(context)
+            return
+        }
         if (NativeEncryptedFileStore.hasFiles(context, NAMESPACE)) {
             NativeEncryptedFileStore.remove(context, NAMESPACE)
         }
@@ -86,6 +163,9 @@ internal object NativeWritingStore {
     }
 
     private fun readStoredSnapshot(context: Context): String? {
+        if (usesRecoveryStore(context)) {
+            return NativeWritingRecoveryStore.readSnapshot(context)
+        }
         val fileSnapshot = NativeEncryptedFileStore.readText(context, NAMESPACE)
         if (fileSnapshot != null) return fileSnapshot
         val legacySnapshot = AnwarEncryptedStore.read(context, NAMESPACE) ?: return null
@@ -150,14 +230,14 @@ internal object NativeWritingStore {
             throw error
         }
         try {
-            NativeEncryptedFileStore.writeText(context, NAMESPACE, snapshot)
-            check(NativeEncryptedFileStore.readText(context, NAMESPACE) == snapshot) {
+            writeStoredSnapshot(context, snapshot)
+            check(readStoredSnapshot(context) == snapshot) {
                 "لم تتطابق مراجعة مسودة الكتابة المستعادة."
             }
         } catch (error: Exception) {
             runCatching {
-                if (previous == null) NativeEncryptedFileStore.remove(context, NAMESPACE)
-                else NativeEncryptedFileStore.writeText(context, NAMESPACE, previous)
+                if (previous == null) removeStoredSnapshot(context)
+                else writeStoredSnapshot(context, previous)
             }
             NativeShadowLedger.record(context, NativeShadowSignal.RESTORE_VERIFICATION_REJECTED)
             throw error
@@ -173,7 +253,7 @@ internal object NativeWritingStore {
             "تغيّرت مسودة الكتابة بعد إعداد الأرشيف؛ احتفظنا بها ولم نحذفها."
         }
         removeStoredSnapshot(context)
-        check(NativeEncryptedFileStore.readText(context, NAMESPACE) == null) {
+        check(readStoredSnapshot(context) == null) {
             "لم يكتمل تنظيف مسودة الكتابة المحلية."
         }
     }
@@ -260,7 +340,7 @@ internal object NativeWritingStore {
         // writeText authenticates and byte-compares the staged encrypted file before
         // atomically promoting it. The encoded bytes were built from this validated draft,
         // so loading and decrypting the same full document again would be redundant.
-        NativeEncryptedFileStore.writeText(context, NAMESPACE, encoded)
+        writeStoredSnapshot(context, encoded)
         return draft
     }
 
