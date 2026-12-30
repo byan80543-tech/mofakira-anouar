@@ -52,7 +52,6 @@ internal object NativeWritingStore {
     private const val MAX_TABLE_CELL_CHARS = 1_200
     private const val RECOVERY_MODE_PREFERENCES = "native-writing-storage-mode-v1"
     private const val RECOVERY_MODE_KEY = "isolated-recovery-mode"
-    private const val RECOVERY_NAMESPACE = "native-writing-draft-recovery-v1"
 
     /**
      * Starts a separate editor store after the original Android Keystore key
