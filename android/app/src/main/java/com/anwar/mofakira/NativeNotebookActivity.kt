@@ -2634,6 +2634,9 @@ class NativeNotebookActivity : FragmentActivity() {
         })
         addDockAction(formattingRow, editorDockGlyphButton("plus", "إدراج وأدوات الكتابة") {
             showInsertMenu(it)
+        }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
         })
         dock.addView(formattingRow, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
@@ -2648,9 +2651,13 @@ class NativeNotebookActivity : FragmentActivity() {
             showTypeMenu(it)
         })
         addDockAction(writingRow, editorDockGlyphButton("quote", "إدراج بيت شعري") {
-            insertPoetryCouplet(bodyInput)
+            val insertionSelection = currentPoetryInsertionSelection(bodyInput)
+            insertPoetryCouplet(bodyInput, insertionSelection)
             selectedPaper = "poetry"
             bodyInput.background = paperBackground(selectedPaper, 12)
+        }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
         })
         addDockAction(writingRow, editorDockGlyphButton("read", "قراءة النص") {
             readEditorAloud()
@@ -2722,14 +2729,21 @@ class NativeNotebookActivity : FragmentActivity() {
         })
         addCompactAction(editorDockGlyphButton("plus", "إدراج وأدوات الكتابة") {
             showInsertMenu(it)
+        }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
         })
         addCompactAction(editorDockGlyphButton("type", "نوع العمل") {
             showTypeMenu(it)
         })
         addCompactAction(editorDockGlyphButton("quote", "إدراج بيت شعري") {
-            insertPoetryCouplet(bodyInput)
+            val insertionSelection = currentPoetryInsertionSelection(bodyInput)
+            insertPoetryCouplet(bodyInput, insertionSelection)
             selectedPaper = "poetry"
             bodyInput.background = paperBackground(selectedPaper, 12)
+        }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
         })
         addCompactAction(editorDockGlyphButton("read", "قراءة النص") {
             readEditorAloud()
