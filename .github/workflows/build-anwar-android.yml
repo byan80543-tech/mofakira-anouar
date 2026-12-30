@@ -115,6 +115,8 @@ jobs:
           fi
           ANWAR_RELEASE_CERT_SHA256="$(printf 'a%.0s' {1..64})" \
             gradle -p android --no-daemon :app:verifyReleaseSigningPin
+      - name: Verify CycloneDX SBOM dependency repositories and strict resolution policy
+        run: node scripts/test-cyclonedx-sbom-config.mjs
       - name: Generate CycloneDX SBOM for Android Release dependencies
         run: gradle -p android :app:cyclonedxDirectBom --init-script "$GITHUB_WORKSPACE/SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle" --console=plain
       - name: Validate CycloneDX Release SBOM structure
