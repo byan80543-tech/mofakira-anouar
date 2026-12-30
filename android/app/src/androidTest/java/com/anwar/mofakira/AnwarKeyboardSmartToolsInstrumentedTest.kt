@@ -96,11 +96,10 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 )
                 scroll.layout(0, 0, 720, dpForTest(activity, 240))
 
-                val downTime = SystemClock.uptimeMillis()
-                fun dispatch(action: Int, y: Float, offset: Long) {
+                fun dispatch(gestureDownTime: Long, action: Int, y: Float, offset: Long) {
                     val event = MotionEvent.obtain(
-                        downTime,
-                        downTime + offset,
+                        gestureDownTime,
+                        gestureDownTime + offset,
                         action,
                         100f,
                         y,
@@ -110,24 +109,29 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                     event.recycle()
                 }
 
-                dispatch(MotionEvent.ACTION_DOWN, 205f, 0)
-                dispatch(MotionEvent.ACTION_MOVE, 135f, 45)
-                dispatch(MotionEvent.ACTION_MOVE, 70f, 90)
-                dispatch(MotionEvent.ACTION_MOVE, 25f, 135)
-                dispatch(MotionEvent.ACTION_UP, 15f, 170)
+                // Verify an intentional tap in its own gesture before scrolling;
+                // the subsequent swipe must not add a second click.
+                val tapDownTime = SystemClock.uptimeMillis()
+                dispatch(tapDownTime, MotionEvent.ACTION_DOWN, 100f, 0)
+                dispatch(tapDownTime, MotionEvent.ACTION_UP, 100f, 10)
+                assertEquals("A deliberate tap must remain a click.", 1, clicks)
+                SystemClock.sleep(25)
+
+                val swipeDownTime = SystemClock.uptimeMillis()
+                val clicksBeforeSwipe = clicks
+                dispatch(swipeDownTime, MotionEvent.ACTION_DOWN, 205f, 0)
+                dispatch(swipeDownTime, MotionEvent.ACTION_MOVE, 135f, 45)
+                dispatch(swipeDownTime, MotionEvent.ACTION_MOVE, 70f, 90)
+                dispatch(swipeDownTime, MotionEvent.ACTION_MOVE, 25f, 135)
+                dispatch(swipeDownTime, MotionEvent.ACTION_UP, 15f, 170)
 
                 assertTrue("A vertical swipe over a long editor must scroll its parent.", scroll.scrollY > 0)
                 assertEquals(
                     "A swipe must not fire the explicit tap listener that opens the IME.",
-                    0,
+                    clicksBeforeSwipe,
                     clicks
                 )
                 assertFalse("The manual field must not auto-open the IME on focus.", field.showSoftInputOnFocus)
-
-                // A real tap must still be delivered to EditText unchanged.
-                dispatch(MotionEvent.ACTION_DOWN, 100f, 220)
-                dispatch(MotionEvent.ACTION_UP, 100f, 250)
-                assertEquals("A deliberate tap must remain a click.", 1, clicks)
                 keyboard.dispose()
             }
         } finally {
