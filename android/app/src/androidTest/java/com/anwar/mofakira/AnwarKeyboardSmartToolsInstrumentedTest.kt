@@ -326,4 +326,47 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
             scenario.close()
         }
     }
+
+    @Test
+    fun closingInlineAutoScrollToolsDoesNotStopTheRunningController() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val controller = NativeTextAutoScrollController(
+                    target = View(activity),
+                    maxScrollY = { 2_000 },
+                    speedDpPerSecond = { 54f }
+                )
+                val controls = NativeTextAutoScrollControls(
+                    context = activity,
+                    controller = controller,
+                    accentColor = android.graphics.Color.rgb(174, 132, 42),
+                    contentColor = android.graphics.Color.DKGRAY,
+                    surfaceColor = android.graphics.Color.WHITE,
+                    outlineColor = android.graphics.Color.LTGRAY,
+                    initialSpeedDpPerSecond = 54f,
+                    onSpeedChanged = {}
+                )
+
+                controller.start(1)
+                assertTrue("The scroll controller should be running.", controller.isRunning)
+                controls.showPanel()
+                assertTrue("The native control panel should be visible.", controls.isPanelVisible)
+
+                controls.hidePanel()
+                assertFalse("The inline panel should close.", controls.isPanelVisible)
+                assertTrue(
+                    "Closing the controls must not stop automatic scrolling.",
+                    controller.isRunning
+                )
+
+                controller.stop()
+                assertFalse("The dedicated stop action must stop scrolling.", controller.isRunning)
+                controller.dispose()
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
 }
