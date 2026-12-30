@@ -1,6 +1,7 @@
 package com.anwar.mofakira
 
 import android.text.InputType
+import android.view.View
 import android.view.ViewGroup
 import android.view.MotionEvent
 import android.widget.FrameLayout
