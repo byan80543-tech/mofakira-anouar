@@ -149,6 +149,7 @@ class NativeNotebookActivity : FragmentActivity() {
     private var notebookWriteInProgress = false
     private var openWritingAfterAuth = false
     private var createNewNoteAfterAuth = false
+    private var openAdvancedCardWriterAfterAuth = false
     private var openToolCenterAfterAuth = false
     private var openQrGeneratorAfterAuth = false
     private var archiveOnly = false
@@ -171,6 +172,10 @@ class NativeNotebookActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         openWritingAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_WRITING_AFTER_AUTH, false)
         createNewNoteAfterAuth = intent.getBooleanExtra(EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, false)
+        openAdvancedCardWriterAfterAuth = intent.getBooleanExtra(
+            EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH,
+            false
+        )
         openToolCenterAfterAuth = intent.getBooleanExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
         openQrGeneratorAfterAuth = intent.getBooleanExtra(EXTRA_OPEN_QR_GENERATOR_AFTER_AUTH, false)
         archiveOnly = intent.getBooleanExtra(EXTRA_ARCHIVE_ONLY, false)
@@ -359,6 +364,10 @@ class NativeNotebookActivity : FragmentActivity() {
         if (openDeviceTransferAfterAuth) {
             openDeviceTransferAfterAuth = false
             rootContent.post { shareEncryptedBackupToDevice() }
+        }
+        if (openAdvancedCardWriterAfterAuth) {
+            openAdvancedCardWriterAfterAuth = false
+            rootContent.post { showEditor(null, openAdvancedWriter = true) }
         }
         if (createNewNoteAfterAuth) {
             createNewNoteAfterAuth = false
@@ -1943,7 +1952,10 @@ class NativeNotebookActivity : FragmentActivity() {
         return card
     }
 
-    private fun showEditor(existing: NativeNotebookNote?) {
+    private fun showEditor(
+        existing: NativeNotebookNote?,
+        openAdvancedWriter: Boolean = false
+    ) {
         if (notebookWriteInProgress) {
             Toast.makeText(this, "انتظر اكتمال الحفظ الحالي.", Toast.LENGTH_SHORT).show()
             return
@@ -2387,7 +2399,7 @@ class NativeNotebookActivity : FragmentActivity() {
             }
         }
 
-        fun openNotebookToolCenter() {
+        fun openNotebookToolCenter(showToolCenter: Boolean = true) {
             if (isFinishing || isDestroyed) return
             externalActivityPending = true
             saveActiveEditorOnPause = null
@@ -2422,6 +2434,10 @@ class NativeNotebookActivity : FragmentActivity() {
                                 }
                             }
                         }
+                    } else if (openAdvancedWriter && existing == null && bodyInput.text.isNullOrBlank()) {
+                        // A blank first visit is not a card. Close it without
+                        // creating an empty record or reviving a stale draft.
+                        closeEditor()
                     } else {
                         // The advanced writer returns content to the active
                         // notebook card. Persist it immediately through the
@@ -2429,12 +2445,16 @@ class NativeNotebookActivity : FragmentActivity() {
                         // independently addressable card, not just a draft.
                         saveEditor()
                     }
+                } else if (openAdvancedWriter && existing == null) {
+                    // Cancelling a brand-new advanced writing session returns
+                    // to the card list without creating or retaining a draft.
+                    closeEditor()
                 } else {
                     saveActiveEditorOnPause = { saveEditor() }
                 }
             }
             val launch = Intent(this, NativeWritingActivity::class.java)
-                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, showToolCenter)
                 .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_HANDOFF, true)
                 .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_TITLE, titleInput.text?.toString().orEmpty())
                 .putExtra(NativeWritingActivity.EXTRA_NOTEBOOK_TEXT, bodyInput.text?.toString().orEmpty())
@@ -3000,6 +3020,9 @@ class NativeNotebookActivity : FragmentActivity() {
             if (!isFinishing && !isDestroyed) {
                 bodyInput.requestFocus()
                 if (initialContent.isEmpty()) bodyInput.setSelection(0)
+                if (openAdvancedWriter) {
+                    openNotebookToolCenter(showToolCenter = false)
+                }
             }
         }
     }
@@ -3932,6 +3955,8 @@ class NativeNotebookActivity : FragmentActivity() {
         const val EXTRA_ARCHIVE_ONLY = "com.anwar.mofakira.extra.ARCHIVE_ONLY"
         const val EXTRA_OPEN_WRITING_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_WRITING_AFTER_AUTH"
         const val EXTRA_CREATE_NEW_NOTE_AFTER_AUTH = "com.anwar.mofakira.extra.CREATE_NEW_NOTE_AFTER_AUTH"
+        const val EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH =
+            "com.anwar.mofakira.extra.OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH"
         const val EXTRA_START_SAFE_EVACUATION = "com.anwar.mofakira.extra.START_SAFE_EVACUATION"
         const val EXTRA_OPEN_SEARCH_AFTER_AUTH = "com.anwar.mofakira.extra.OPEN_SEARCH_AFTER_AUTH"
         const val EXTRA_OPEN_ENCRYPTED_BACKUP_MENU = "com.anwar.mofakira.extra.OPEN_ENCRYPTED_BACKUP_MENU"
