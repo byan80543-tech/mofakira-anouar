@@ -141,12 +141,6 @@ fun NativeHomeScreen(
                             )
                         }
                     }
-                    Text(
-                        "مفكرة أنوار",
-                        color = if (darkMode) Color.White else HomeNavy,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
                     Spacer(Modifier.weight(1f))
                     HomeHeaderAction(
                         glyph = HomeGlyph.LOCK,
