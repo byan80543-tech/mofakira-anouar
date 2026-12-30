@@ -74,7 +74,40 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         showOnFocus: Boolean
     ) {
         if (!attached.add(field)) return
-        field.showSoftInputOnFocus = true
+        // Manually opened fields must never let Android display the IME
+        // merely because a drag/scroll gave the EditText focus. The explicit
+        // click handler calls showFor(), which requests the IME directly.
+        field.showSoftInputOnFocus = !(!showOnFocus)
+        if (!showOnFocus) {
+            var downX = 0f
+            var downY = 0f
+            var dragging = false
+            val touchSlop = android.view.ViewConfiguration.get(field.context).scaledTouchSlop
+            field.setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        downX = event.x
+                        downY = event.y
+                        dragging = false
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        if (!dragging &&
+                            (kotlin.math.abs(event.x - downX) > touchSlop ||
+                             kotlin.math.abs(event.y - downY) > touchSlop)
+                        ) {
+                            dragging = true
+                            view.parent?.requestDisallowInterceptTouchEvent(false)
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP,
+                    android.view.MotionEvent.ACTION_CANCEL -> {
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                    }
+                }
+                false
+            }
+        }
         field.onFocusChangeListener = View.OnFocusChangeListener { view, focused ->
             onFocusChanged?.invoke(focused)
             if (focused) {
@@ -122,7 +155,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     private fun showSystemKeyboard(field: EditText) {
         if (activity.isFinishing || activity.isDestroyed || !field.isEnabled) return
-        field.showSoftInputOnFocus = true
+        // Keep manual fields click-to-open even after the first keyboard
+        // invocation; otherwise a later scroll can reopen the system IME.
+        field.showSoftInputOnFocus = false
         field.post {
             if (field.isAttachedToWindow && field.hasFocus()) {
                 val manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
