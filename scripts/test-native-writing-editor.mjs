@@ -233,8 +233,8 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 assert.match(store, /native-writing-draft-v1/);
 assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/,
   "legacy drafts are read for one-time verified migration");
-assert.match(store, /NativeEncryptedFileStore\.writeText\(context, NAMESPACE, encoded\)/,
-  "new drafts are stored in the app-private encrypted document file");
+assert.match(store, /writeStoredSnapshot\(context, encoded\)/,
+  "new drafts are stored in the active verified encrypted file store");
 assert.match(store, /private fun readStoredSnapshot\(context: Context\)/);
 assert.match(store, /fun beginSafeRecovery\(context: Context\)/,
   "load failure must expose an explicit, user-approved isolated recovery action");
