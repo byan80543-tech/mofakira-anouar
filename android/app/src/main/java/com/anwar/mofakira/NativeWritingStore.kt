@@ -70,7 +70,7 @@ internal object NativeWritingStore {
 
         val legacyWasPresent = AnwarEncryptedStore.hasStoredValue(context, NAMESPACE)
         val legacySnapshot = if (recoverySnapshot == null && legacyWasPresent) {
-            runCatching { AnwarEncryptedStore.read(context, NAMESPACE) }.getOrNull()
+            runCatching { AnwarEncryptedStore.readWithExistingKeyOnly(context, NAMESPACE) }.getOrNull()
         } else {
             null
         }
