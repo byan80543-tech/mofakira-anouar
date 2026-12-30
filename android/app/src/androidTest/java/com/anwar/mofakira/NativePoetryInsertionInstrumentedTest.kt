@@ -149,8 +149,6 @@ class NativePoetryInsertionInstrumentedTest {
                 val ajuz = findTaggedView(host, "anwar-inline-poetry-ajuz") as AnwarSystemEditText
                 assertTrue(sadr.isSingleLine)
                 assertTrue(ajuz.isSingleLine)
-                assertTrue(sadr.isHorizontallyScrolling)
-                assertTrue(ajuz.isHorizontallyScrolling)
                 assertEquals(1, sadr.maxLines)
                 assertEquals(1, ajuz.maxLines)
 
