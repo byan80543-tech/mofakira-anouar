@@ -7,6 +7,12 @@ NDK_DIR="$SDK_ROOT/ndk/$NDK_VERSION"
 NDK_CLANG="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
 SDK_MANAGER="$(command -v sdkmanager || true)"
 SDK_USER_HOME="${ANDROID_USER_HOME:-$HOME/.android}"
+RETRY_DELAY_BASE="${NDK_INSTALL_RETRY_DELAY_SECONDS:-5}"
+
+if [[ ! "$RETRY_DELAY_BASE" =~ ^[0-9]+$ ]]; then
+  echo "::error::NDK_INSTALL_RETRY_DELAY_SECONDS must be a non-negative integer."
+  exit 1
+fi
 
 if [[ -z "$SDK_MANAGER" ]]; then
   echo "::error::sdkmanager is not available on PATH."
@@ -41,7 +47,9 @@ if ! is_valid_ndk; then
 
     rm -rf -- "$NDK_DIR" "$SDK_ROOT/.temp" "$SDK_USER_HOME/cache"
     if [[ "$attempt" -lt 3 ]]; then
-      sleep "$((attempt * 5))"
+      if [[ "$RETRY_DELAY_BASE" -gt 0 ]]; then
+        sleep "$((attempt * RETRY_DELAY_BASE))"
+      fi
     fi
   done
 
