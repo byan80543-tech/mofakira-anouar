@@ -40,6 +40,7 @@ import android.widget.HorizontalScrollView
 import android.widget.PopupMenu
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
@@ -2035,6 +2036,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         var editorTts: TextToSpeech? = null
         var editorSavePending = false
+        var autoScrollController: NativeTextAutoScrollController? = null
         var saveOrCloseEditor: (() -> Unit)? = null
 
         fun selectedLineRange(): Pair<Int, Int> {
@@ -2226,6 +2228,8 @@ class NativeNotebookActivity : FragmentActivity() {
         fun closeEditor() {
             if (isFinishing || isDestroyed) return
             saveActiveEditorOnPause = null
+            autoScrollController?.dispose()
+            autoScrollController = null
             editorProsodyRuntime?.destroy()
             editorProsodyRuntime = null
             editorBackCallback?.remove()
@@ -2585,6 +2589,166 @@ class NativeNotebookActivity : FragmentActivity() {
             setBackgroundColor(AnwarAndroidPalette.Outline)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
 
+        val bodyArea = FrameLayout(this).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            clipChildren = false
+            clipToPadding = false
+            setBackgroundColor(Color.WHITE)
+        }
+        bodyArea.addView(bodyInput, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+
+        var scrollSpeedDpPerSecond = 54f
+        val scrollSpeedLabel = TextView(this).apply {
+            text = "سرعة التمرير: 54 نقطة/ث"
+            textSize = 10.5f
+            setTextColor(AnwarAndroidPalette.PrimaryDark)
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val scrollSpeedControl = SeekBar(this).apply {
+            max = 170
+            progress = 44
+            contentDescription = "ضبط سرعة التمرير التلقائي من 10 إلى 180 نقطة في الثانية"
+            progressTintList = android.content.res.ColorStateList.valueOf(gold)
+            thumbTintList = android.content.res.ColorStateList.valueOf(gold)
+        }
+        scrollSpeedControl.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                scrollSpeedDpPerSecond = (progress + 10).toFloat()
+                scrollSpeedLabel.text = "سرعة التمرير: \${progress + 10} نقطة/ث"
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        autoScrollController = NativeTextAutoScrollController(
+            target = bodyInput,
+            maxScrollY = {
+                val contentHeight = bodyInput.layout?.height ?: 0
+                val viewportHeight = (
+                    bodyInput.height - bodyInput.compoundPaddingTop - bodyInput.compoundPaddingBottom
+                ).coerceAtLeast(0)
+                (contentHeight - viewportHeight).coerceAtLeast(0)
+            },
+            speedDpPerSecond = { scrollSpeedDpPerSecond }
+        )
+        bodyInput.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = Unit
+            override fun onViewDetachedFromWindow(view: View) {
+                autoScrollController?.stop()
+            }
+        })
+
+        fun scrollControlAction(symbol: String, label: String, action: () -> Unit): TextView =
+            TextView(this).apply {
+                text = symbol
+                textSize = if (symbol == "■") 13f else 21f
+                setTextColor(AnwarAndroidPalette.PrimaryDark)
+                gravity = Gravity.CENTER
+                contentDescription = label
+                isFocusable = false
+                isFocusableInTouchMode = false
+                background = rounded(
+                    intArrayOf(AnwarAndroidPalette.PrimaryContainer, AnwarAndroidPalette.PrimaryContainer),
+                    10,
+                    AnwarAndroidPalette.Outline
+                )
+                setOnClickListener { action() }
+            }
+
+        val scrollControlPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            background = rounded(
+                intArrayOf(Color.argb(242, 255, 255, 255), Color.argb(232, 255, 255, 255)),
+                13,
+                Color.argb(110, Color.red(gold), Color.green(gold), Color.blue(gold))
+            )
+            elevation = dp(5).toFloat()
+            visibility = View.GONE
+            contentDescription = "لوحة التحكم في التمرير التلقائي للنص"
+        }
+        scrollControlPanel.addView(TextView(this).apply {
+            text = "التمرير التلقائي"
+            textSize = 11f
+            setTextColor(navy)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(23)))
+
+        val scrollDirectionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            gravity = Gravity.CENTER
+        }
+        scrollDirectionRow.addView(
+            scrollControlAction("↑", "تحريك النص إلى الأعلى") {
+                autoScrollController?.start(1)
+            },
+            LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(3) }
+        )
+        scrollDirectionRow.addView(
+            scrollControlAction("↓", "إرجاع النص إلى الأسفل") {
+                autoScrollController?.start(-1)
+            },
+            LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                marginStart = dp(3)
+                marginEnd = dp(3)
+            }
+        )
+        scrollDirectionRow.addView(
+            scrollControlAction("■", "إيقاف التمرير التلقائي") {
+                autoScrollController?.stop()
+            },
+            LinearLayout.LayoutParams(dp(38), dp(36)).apply { marginStart = dp(3) }
+        )
+        scrollControlPanel.addView(scrollDirectionRow, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(36)
+        ).apply { topMargin = dp(5) })
+        scrollControlPanel.addView(scrollSpeedLabel, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(20)
+        ).apply { topMargin = dp(3) })
+        scrollControlPanel.addView(scrollSpeedControl, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(30)
+        ))
+
+        val scrollControlBubble = TextView(this).apply {
+            text = "↕"
+            textSize = 22f
+            setTextColor(gold)
+            gravity = Gravity.CENTER
+            alpha = 0.76f
+            elevation = dp(4).toFloat()
+            contentDescription = "إظهار أدوات التمرير التلقائي"
+            isFocusable = false
+            isFocusableInTouchMode = false
+            background = rounded(
+                intArrayOf(Color.argb(190, 255, 255, 255), Color.argb(176, 255, 255, 255)),
+                24,
+                Color.argb(105, Color.red(gold), Color.green(gold), Color.blue(gold))
+            )
+            setOnClickListener {
+                scrollControlPanel.visibility =
+                    if (scrollControlPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
+        }
+        bodyArea.addView(scrollControlPanel, FrameLayout.LayoutParams(
+            dp(174), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END
+        ).apply {
+            marginEnd = dp(8)
+            bottomMargin = dp(57)
+        })
+        bodyArea.addView(scrollControlBubble, FrameLayout.LayoutParams(
+            dp(44), dp(44), Gravity.BOTTOM or Gravity.END
+        ).apply {
+            marginEnd = dp(8)
+            bottomMargin = dp(8)
+        })
+
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -2596,7 +2760,7 @@ class NativeNotebookActivity : FragmentActivity() {
             addView(tagsInput, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)
             ).apply { topMargin = dp(4) })
-            addView(bodyInput, LinearLayout.LayoutParams(
+            addView(bodyArea, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             ).apply { topMargin = dp(5) })
         }
@@ -2794,6 +2958,13 @@ class NativeNotebookActivity : FragmentActivity() {
         fun updateEditorDock(imeVisible: Boolean) {
             dock.visibility = if (imeVisible) View.GONE else View.VISIBLE
             compactDock.visibility = if (imeVisible) View.VISIBLE else View.GONE
+            if (imeVisible) {
+                scrollControlPanel.visibility = View.GONE
+                scrollControlBubble.visibility = View.GONE
+                autoScrollController?.stop()
+            } else {
+                scrollControlBubble.visibility = View.VISIBLE
+            }
         }
         ViewCompat.setOnApplyWindowInsetsListener(editorRoot) { _, insets ->
             // Some Android/OEM builds report IME visibility late while already
