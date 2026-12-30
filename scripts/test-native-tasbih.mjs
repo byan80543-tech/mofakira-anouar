@@ -193,7 +193,14 @@ assert.ok(oldBehaviorTests.includes('royal tasbih ring renders exactly 33 beads'
 assert.ok(oldBehaviorTests.includes('recognition prefers the visitor’s Moroccan Arabic locale'));
 assert.ok(oldOpenTests.includes('encrypted counter preferences and saved state remain active'));
 
-assert.match(religiousGate, /PortalItem\(R\.drawable\.ic_service_tasbih, "السبحة"/);
+assert.match(religiousGate, /private fun tasbihShortcut\(\)/,
+  'the Tasbih has its own shortcut in the religious gate.');
+assert.match(religiousGate, /R\.drawable\.ic_service_tasbih/,
+  'the Tasbih shortcut uses the native Android vector icon.');
+assert.match(religiousGate, /NativeTasbihActivity::class\.java/,
+  'the shortcut opens the native Tasbih screen directly.');
+assert.doesNotMatch(religiousGate, /مكتبة أنوار الأصلية|NativeLibraryActivity::class\.java/,
+  'the phone-file library is not exposed from the religious gate.');
 assert.doesNotMatch(religiousGate, /\p{Extended_Pictographic}/u,
   'native religious service tiles must use Android vector resources, not emoji');
 for (const icon of ['adhan', 'quran', 'radio', 'lessons', 'adhkar', 'tasbih']) {
