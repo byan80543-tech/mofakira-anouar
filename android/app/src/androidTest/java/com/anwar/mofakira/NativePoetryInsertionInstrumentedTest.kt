@@ -55,7 +55,7 @@ class NativePoetryInsertionInstrumentedTest {
                 )
 
                 assertEquals(
-                    "قبل\nشطر أول  شطر ثانٍ\nبعد",
+                    "قبل\nشطر أول … شطر ثانٍ\nبعد",
                     editor.text.toString()
                 )
                 assertEquals(editor.text.indexOf("\nبعد"), editor.selectionStart)
@@ -162,7 +162,7 @@ class NativePoetryInsertionInstrumentedTest {
                 insert.performClick()
                 assertTrue(page.getChildAt(1) === editor)
                 assertTrue(editor.text.toString().contains("هذا شطر طويل"))
-                assertTrue(editor.text.toString().contains("  "))
+                assertTrue(editor.text.toString().contains(" … "))
                 keyboard.dispose()
             }
         } finally {
