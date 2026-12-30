@@ -1,7 +1,6 @@
 package com.anwar.mofakira
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -9,29 +8,36 @@ import android.graphics.drawable.GradientDrawable
 import android.text.Editable
 import android.text.Layout
 import android.text.Selection
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextWatcher
 import android.text.style.AlignmentSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import kotlin.math.ceil
 
-/**
- * Native equivalent of the web editor's two-cell verse row.
- *
- * The web editor keeps two independent editable cells in one structural row
- * and restores a continuously saved DOM Range before inserting it. The native
- * document is a single EditText, so the same interaction is provided by two
- * real system-IME fields in a compact composer and a stable caret bookmark.
- * The stored document remains ordinary text plus standard Android spans.
- */
+/** Shared in-place poetry insertion for the primary notebook and advanced editor. */
 internal object NativePoetryInsertion {
+    private const val PREVIEW_CHARS = 180
+    private const val MIN_FIELD_DP = 156
+    private const val FIELD_HEIGHT_DP = 48
+    private const val HOST_TAG = "anwar-inline-poetry-host"
+    private const val SADR_TAG = "anwar-inline-poetry-sadr"
+    private const val AJUZ_TAG = "anwar-inline-poetry-ajuz"
+    private const val INSERT_TAG = "anwar-inline-poetry-insert"
+    private const val CANCEL_TAG = "anwar-inline-poetry-cancel"
+
     fun captureSelection(editor: EditText): Pair<Int, Int> {
         if (editor is AnwarSystemEditText) return editor.captureSavedSelection()
         val editable = editor.text
@@ -43,139 +49,291 @@ internal object NativePoetryInsertion {
         return minOf(start, end) to maxOf(start, end)
     }
 
-    fun showComposer(
+    /**
+     * Temporarily replaces the editor at the saved caret with a context / row /
+     * context block. The original EditText and its spans stay intact off-layout
+     * until confirmation, preserving the document's current text and styling.
+     */
+    fun showInlineComposer(
         activity: Activity,
         editor: EditText,
         keyboard: AnwarInAppKeyboard,
         selection: Pair<Int, Int> = captureSelection(editor),
         labelColor: Int = AnwarAndroidPalette.PrimaryDark,
         onInserted: () -> Unit = {}
-    ) {
-        val context = activity
-        val root = LinearLayout(context).apply {
+    ): Boolean {
+        val parent = editor.parent as? ViewGroup ?: return false
+        val insertionIndex = parent.indexOfChild(editor)
+        if (insertionIndex < 0) return false
+        val editable = editor.text ?: return false
+        val start = minOf(selection.first, selection.second).coerceIn(0, editable.length)
+        val end = maxOf(selection.first, selection.second).coerceIn(start, editable.length)
+        val originalParams = editor.layoutParams ?: ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+
+        val host = LinearLayout(activity).apply {
+            tag = HOST_TAG
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(context, 20), dp(context, 8), dp(context, 20), dp(context, 4))
+            setPadding(dp(activity, 14), dp(activity, 10), dp(activity, 14), dp(activity, 10))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(activity, 14).toFloat()
+                setColor(AnwarAndroidPalette.SurfaceVariant)
+                setStroke(dp(activity, 1), AnwarAndroidPalette.Outline)
+            }
         }
-        val note = TextView(context).apply {
-            text = "اكتب الشطرين كلٌّ في خانته، وسيُدرجان في موضع المؤشر المحفوظ."
-            textSize = 12f
-            setTextColor(AnwarAndroidPalette.Muted)
-            gravity = Gravity.RIGHT
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
-        root.addView(note, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(context, 12) })
 
-        fun createCell(title: String, hint: String, imeAction: Int): Pair<LinearLayout, EditText> {
-            val column = LinearLayout(context).apply {
+        fun addPreview(label: String, value: CharSequence, prefixEllipsis: Boolean, suffixEllipsis: Boolean) {
+            if (value.isEmpty()) return
+            val section = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
             }
-            val heading = TextView(context).apply {
-                text = title
-                textSize = 13f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(labelColor)
-                gravity = Gravity.CENTER
+            section.addView(TextView(activity).apply {
+                text = label
+                setTextColor(AnwarAndroidPalette.Muted)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                gravity = Gravity.END
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
+            })
+            val previewValue = SpannableStringBuilder(value).apply {
+                if (prefixEllipsis) insert(0, "…")
+                if (suffixEllipsis) append("…")
             }
-            val input = AnwarSystemEditText(context).apply {
-                this.hint = hint
-                textSize = 15f
-                setTextColor(AnwarAndroidPalette.OnSurface)
-                setHintTextColor(AnwarAndroidPalette.Muted)
-                gravity = Gravity.TOP or Gravity.RIGHT
+            section.addView(TextView(activity).apply {
+                text = previewValue
+                setTextColor(editor.currentTextColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, editor.textSize)
+                typeface = editor.typeface
+                gravity = Gravity.TOP or Gravity.END
                 textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 textDirection = View.TEXT_DIRECTION_RTL
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                    android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                    android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                imeOptions = imeAction
-                minLines = 2
                 maxLines = 3
-                setPadding(dp(context, 10), dp(context, 9), dp(context, 10), dp(context, 9))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(context, 9).toFloat()
-                    setColor(Color.WHITE)
-                    setStroke(dp(context, 1), AnwarAndroidPalette.Outline)
-                }
+                setPadding(dp(activity, 4), dp(activity, 2), dp(activity, 4), dp(activity, 3))
+            })
+            host.addView(section, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(activity, 7) })
+        }
+
+        val beforeStart = (start - PREVIEW_CHARS).coerceAtLeast(0)
+        val afterEnd = (end + PREVIEW_CHARS).coerceAtMost(editable.length)
+        val before = SpannableStringBuilder(editable.subSequence(beforeStart, start))
+        val after = SpannableStringBuilder(editable.subSequence(end, afterEnd))
+        addPreview("قبل موضع الإدراج", before, beforeStart > 0, false)
+        if (before.isEmpty() && after.isEmpty()) {
+            host.addView(TextView(activity).apply {
+                text = "موضع إدراج البيت الشعري"
+                setTextColor(AnwarAndroidPalette.Muted)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(activity, 5), 0, dp(activity, 7))
+            })
+        }
+        host.addView(TextView(activity).apply {
+            text = "بيت شعري · الصدر والعجز"
+            setTextColor(labelColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(activity, 8))
+        })
+
+        val cells = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val scroller = HorizontalScrollView(activity).apply {
+            isFillViewport = false
+            isHorizontalScrollBarEnabled = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            clipToPadding = false
+        }
+
+        fun createCell(title: String, hint: String, tagValue: String, imeAction: Int): Pair<LinearLayout, AnwarSystemEditText> {
+            val column = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
             }
-            column.addView(heading, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(context, 6) })
+            column.addView(TextView(activity).apply {
+                text = title
+                textSize = 12f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                setTextColor(labelColor)
+                gravity = Gravity.CENTER
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(0, 0, 0, dp(activity, 5))
+            })
+            val input = AnwarSystemEditText(activity).apply {
+                tag = tagValue
+                this.hint = hint
+                setSingleLine(true)
+                maxLines = 1
+                isHorizontallyScrolling = true
+                imeOptions = imeAction
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                textSize = 15f
+                setTextColor(AnwarAndroidPalette.OnSurface)
+                setHintTextColor(AnwarAndroidPalette.Muted)
+                gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                textDirection = View.TEXT_DIRECTION_RTL
+                minWidth = dp(activity, MIN_FIELD_DP)
+                setPadding(dp(activity, 12), dp(activity, 7), dp(activity, 12), dp(activity, 7))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(activity, 9).toFloat()
+                    setColor(Color.WHITE)
+                    setStroke(dp(activity, 1), AnwarAndroidPalette.Outline)
+                }
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                    override fun afterTextChanged(s: Editable?) {
+                        val textWidth = ceil(paint.measureText(s?.toString().orEmpty())).toInt()
+                        val wanted = maxOf(dp(activity, MIN_FIELD_DP),
+                            textWidth + paddingLeft + paddingRight + dp(activity, 8))
+                        val params = layoutParams as? LinearLayout.LayoutParams
+                            ?: LinearLayout.LayoutParams(wanted, dp(activity, FIELD_HEIGHT_DP))
+                        if (params.width != wanted || params.height != dp(activity, FIELD_HEIGHT_DP)) {
+                            params.width = wanted
+                            params.height = dp(activity, FIELD_HEIGHT_DP)
+                            layoutParams = params
+                        }
+                        scroller.post {
+                            val endOffset = cells.width - scroller.width
+                            if (endOffset > 0) scroller.scrollTo(endOffset, 0)
+                        }
+                    }
+                })
+            }
             column.addView(input, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                dp(activity, MIN_FIELD_DP), dp(activity, FIELD_HEIGHT_DP)
             ))
             return column to input
         }
 
-        val cells = LinearLayout(context).apply {
+        val (sadrColumn, sadrInput) = createCell(
+            "الصدر", "اكتب الشطر الأول كاملاً", SADR_TAG, EditorInfo.IME_ACTION_NEXT
+        )
+        val (ajuzColumn, ajuzInput) = createCell(
+            "العجز", "اكتب الشطر الثاني كاملاً", AJUZ_TAG, EditorInfo.IME_ACTION_DONE
+        )
+        cells.addView(sadrColumn, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(activity, 10) })
+        cells.addView(ajuzColumn, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        scroller.addView(cells, HorizontalScrollView.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        host.addView(scroller, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        addPreview("بعد موضع الإدراج", after, false, afterEnd < editable.length)
+
+        val actions = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
+            setPadding(0, dp(activity, 9), 0, 0)
         }
-        val (sadrColumn, sadrInput) = createCell("الصدر", "الشطر الأول", android.view.inputmethod.EditorInfo.IME_ACTION_NEXT)
-        val (ajuzColumn, ajuzInput) = createCell("العجز", "الشطر الثاني", android.view.inputmethod.EditorInfo.IME_ACTION_DONE)
-        cells.addView(sadrColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        cells.addView(ajuzColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(context, 9)
-        })
-        root.addView(cells, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
+        fun action(label: String, tagValue: String, primary: Boolean, onClick: () -> Unit) =
+            TextView(activity).apply {
+                tag = tagValue
+                text = label
+                textSize = 12f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                setTextColor(if (primary) Color.WHITE else AnwarAndroidPalette.PrimaryDark)
+                gravity = Gravity.CENTER
+                setPadding(dp(activity, 16), dp(activity, 10), dp(activity, 16), dp(activity, 10))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(activity, 10).toFloat()
+                    setColor(if (primary) AnwarAndroidPalette.PrimaryDark else Color.WHITE)
+                    if (!primary) setStroke(dp(activity, 1), AnwarAndroidPalette.Outline)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+            }
 
-        val dialog = AlertDialog.Builder(activity)
-            .setTitle("إدراج بيت شعري")
-            .setView(root)
-            .setNegativeButton("إلغاء", null)
-            .setPositiveButton("إدراج البيت", null)
-            .create()
+        var restored = false
+        fun restoreEditor(caret: Pair<Int, Int>, showKeyboard: Boolean) {
+            if (restored) return
+            restored = true
+            val currentIndex = parent.indexOfChild(host).takeIf { it >= 0 } ?: insertionIndex
+            if (host.parent === parent) parent.removeView(host)
+            (editor.parent as? ViewGroup)?.removeView(editor)
+            parent.addView(editor, currentIndex.coerceIn(0, parent.childCount), originalParams)
+            editor.post {
+                val length = editor.text?.length ?: 0
+                if (editor is AnwarSystemEditText) {
+                    editor.restoreSavedSelection(caret.first, caret.second)
+                } else {
+                    editor.requestFocus()
+                    editor.setSelection(caret.first.coerceIn(0, length), caret.second.coerceIn(0, length))
+                }
+                if (showKeyboard) keyboard.showFor(editor)
+            }
+        }
 
-        dialog.setOnShowListener {
-            dialog.window?.setSoftInputMode(
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                    WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+        val insertButton = action("إدراج في الكتابة", INSERT_TAG, true) {
+            val inserted = insertAtSelection(
+                editor = editor,
+                selection = start to end,
+                sadr = sadrInput.text?.toString().orEmpty(),
+                ajuz = ajuzInput.text?.toString().orEmpty(),
+                labelColor = labelColor
             )
-            sadrInput.setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT) {
-                    ajuzInput.requestFocus()
-                    val manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                    manager?.showSoftInput(ajuzInput, InputMethodManager.SHOW_IMPLICIT)
-                    true
-                } else false
-            }
-            ajuzInput.setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-                    true
-                } else false
-            }
-            sadrInput.requestFocus()
-            sadrInput.post {
-                if (dialog.isShowing && sadrInput.hasFocus()) {
-                    val manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                    manager?.showSoftInput(sadrInput, InputMethodManager.SHOW_IMPLICIT)
-                }
-            }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val inserted = insertAtSelection(
-                    editor = editor,
-                    selection = selection,
-                    sadr = sadrInput.text?.toString().orEmpty(),
-                    ajuz = ajuzInput.text?.toString().orEmpty(),
-                    labelColor = labelColor
-                )
-                if (inserted) {
-                    dialog.dismiss()
-                    onInserted()
-                    keyboard.showFor(editor)
-                }
+            if (inserted) {
+                val caret = editor.selectionStart.coerceIn(0, editor.text.length)
+                restoreEditor(caret to caret, true)
+                onInserted()
+            } else {
+                Toast.makeText(activity, "اكتب الصدر أو العجز أولاً.", Toast.LENGTH_SHORT).show()
             }
         }
-        dialog.show()
+        val cancelButton = action("إلغاء", CANCEL_TAG, false) {
+            restoreEditor(start to end, true)
+        }
+        actions.addView(insertButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = dp(activity, 8) })
+        actions.addView(cancelButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        host.addView(actions)
+
+        parent.removeView(editor)
+        parent.addView(host, insertionIndex, originalParams)
+        sadrInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_NEXT) {
+                ajuzInput.requestFocus()
+                val manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                manager?.showSoftInput(ajuzInput, InputMethodManager.SHOW_IMPLICIT)
+                true
+            } else false
+        }
+        ajuzInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                insertButton.performClick()
+                true
+            } else false
+        }
+        host.post {
+            sadrInput.requestFocus()
+            val manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            manager?.showSoftInput(sadrInput, InputMethodManager.SHOW_IMPLICIT)
+        }
+        return true
     }
 
     internal fun insertAtSelection(
@@ -190,47 +348,36 @@ internal object NativePoetryInsertion {
         val end = maxOf(selection.first, selection.second).coerceIn(start, editable.length)
         val firstValue = singleLine(sadr)
         val secondValue = singleLine(ajuz)
-        val firstLabel = "الصدر: "
-        val secondLabel = "العجز: "
-        val firstLine = firstLabel + firstValue
-        val secondLine = secondLabel + secondValue
+        if (firstValue.isEmpty() && secondValue.isEmpty()) return false
+
+        // NBSP keeps each hemistich intact; only the gap between halves can break.
+        val firstRun = firstValue.replace(' ', '\u00A0')
+        val secondRun = secondValue.replace(' ', '\u00A0')
+        val separator = if (firstRun.isNotEmpty() && secondRun.isNotEmpty()) "\u2003\u2003" else ""
+        val block = firstRun + separator + secondRun
         val prefix = if (start > 0 && editable[start - 1] != '\n') "\n" else ""
-        val suffix = if (end < editable.length && editable[end] == '\n') "" else "\n"
-        val block = firstLine + "\n" + secondLine
+        val suffix = if (end < editable.length && editable[end] != '\n') "\n" else ""
         editable.replace(start, end, prefix + block + suffix)
 
         val blockStart = start + prefix.length
-        val firstLabelEnd = blockStart + firstLabel.length
-        val firstLineEnd = blockStart + firstLine.length
-        val secondLineStart = firstLineEnd + 1
-        val secondLabelEnd = secondLineStart + secondLabel.length
-        val secondLineEnd = secondLineStart + secondLine.length
-        val paragraphEnd = (secondLineEnd + 1).coerceAtMost(editable.length)
-
+        val blockEnd = blockStart + block.length
+        val paragraphEnd = (blockEnd + 1).coerceAtMost(editable.length)
         editable.setSpan(
             AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
             blockStart, paragraphEnd, Spanned.SPAN_PARAGRAPH
         )
-        editable.setSpan(StyleSpan(Typeface.BOLD), blockStart, firstLabelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        editable.setSpan(ForegroundColorSpan(labelColor), blockStart, firstLabelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        editable.setSpan(StyleSpan(Typeface.BOLD), secondLineStart, secondLabelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        editable.setSpan(ForegroundColorSpan(labelColor), secondLineStart, secondLabelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-
-        val caret = when {
-            firstValue.isEmpty() -> firstLabelEnd
-            secondValue.isEmpty() -> secondLabelEnd
-            else -> secondLineEnd
-        }.coerceIn(0, editable.length)
-        if (editor is AnwarSystemEditText) editor.restoreSavedSelection(caret, caret)
+        editable.setSpan(StyleSpan(Typeface.BOLD), blockStart, blockEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        editable.setSpan(ForegroundColorSpan(labelColor), blockStart, blockEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (editor is AnwarSystemEditText) editor.restoreSavedSelection(blockEnd, blockEnd)
         else {
             editor.requestFocus()
-            editor.setSelection(caret)
+            editor.setSelection(blockEnd)
         }
         return true
     }
 
     private fun singleLine(value: String): String =
-        value.replace('\u0000', ' ').replace(Regex("[\\r\\n]+"), " ").trim()
+        value.replace('\u0000', ' ').replace(Regex("[\\r\\n\\t]+"), " ").trim()
 
     private fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density + 0.5f).toInt()

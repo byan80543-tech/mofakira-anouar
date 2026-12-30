@@ -2882,7 +2882,7 @@ class NativeNotebookActivity : FragmentActivity() {
         selection: Pair<Int, Int>? = null,
         onInserted: () -> Unit = {}
     ) {
-        NativePoetryInsertion.showComposer(
+        NativePoetryInsertion.showInlineComposer(
             activity = this,
             editor = editor,
             keyboard = inAppKeyboard,

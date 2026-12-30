@@ -406,15 +406,23 @@ assert.match(activity, /private fun insertDividerBlock/);
 assert.match(activity, /NativeDividerSpan/);
 assert.match(activity, /private fun currentPoetryInsertionSelection/);
 assert.match(activity, /private fun insertPoetryVerse\(selection: Pair<Int, Int>\? = null\)/);
-assert.match(activity, /NativePoetryInsertion\.showComposer/,
+assert.match(activity, /NativePoetryInsertion\.showInlineComposer/,
   "the advanced editor uses the same two-cell composer as the primary notebook");
 assert.match(activity, /insertPoetryVerse\(insertionSelection\)/,
   "the advanced editor passes its saved caret through the insert flow");
 assert.match(poetryInsertion, /val \(sadrColumn, sadrInput\)/);
 assert.match(poetryInsertion, /val \(ajuzColumn, ajuzInput\)/);
 assert.match(poetryInsertion, /fun insertAtSelection\(/);
-assert.match(poetryInsertion, /val firstLabel = "الصدر: "/);
-assert.match(poetryInsertion, /val secondLabel = "العجز: "/);
+assert.match(poetryInsertion, /fun showInlineComposer\(/);
+assert.match(poetryInsertion, /HorizontalScrollView\(activity\)/);
+assert.match(poetryInsertion, /setSingleLine\(true\)/);
+assert.match(poetryInsertion, /maxLines = 1/);
+assert.match(poetryInsertion, /params.width = wanted/);
+assert.match(poetryInsertion, /parent.addView\(host, insertionIndex, originalParams\)/);
+assert.doesNotMatch(poetryInsertion, /AlertDialog|setPositiveButton/);
+assert.match(poetryInsertion, /val separator = if/);
+assert.match(poetryInsertion, /val firstRun = firstValue\.replace/);
+assert.match(poetryInsertion, /val secondRun = secondValue\.replace/);
 assert.match(poetryInsertion, /editable\.replace\(start, end, prefix \+ block \+ suffix\)/);
 assert.match(systemEditText, /override fun onSelectionChanged\(selStart: Int, selEnd: Int\)/);
 assert.match(systemEditText, /fun captureSavedSelection\(\)/);
