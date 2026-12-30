@@ -40,6 +40,8 @@ internal object AnwarKeyboardLayout {
 internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var activeField: EditText? = null
     private val attached = Collections.newSetFromMap(WeakHashMap<EditText, Boolean>())
+    internal var manualTapRequestsForInstrumentation = 0
+        private set
 
     /** Kept for source compatibility with old instrumentation helpers. */
     internal val panelForInstrumentation: View? get() = null
@@ -77,37 +79,16 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
         // Manually opened fields must never let Android display the IME
         // merely because a drag/scroll gave the EditText focus. The explicit
         // click handler calls showFor(), which requests the IME directly.
+        // Preserve Android's standard default, then explicitly disable automatic IME for manual fields.
         field.showSoftInputOnFocus = true
         if (!showOnFocus) {
-            // Keep manually opened fields click-to-open; scrolling must not trigger the system IME.
             field.showSoftInputOnFocus = false
-            var downX = 0f
-            var downY = 0f
-            var dragging = false
-            val touchSlop = android.view.ViewConfiguration.get(field.context).scaledTouchSlop
-            field.setOnTouchListener { view, event ->
-                when (event.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> {
-                        downX = event.x
-                        downY = event.y
-                        dragging = false
-                        view.parent?.requestDisallowInterceptTouchEvent(true)
-                    }
-                    android.view.MotionEvent.ACTION_MOVE -> {
-                        if (!dragging &&
-                            (kotlin.math.abs(event.x - downX) > touchSlop ||
-                             kotlin.math.abs(event.y - downY) > touchSlop)
-                        ) {
-                            dragging = true
-                            view.parent?.requestDisallowInterceptTouchEvent(false)
-                        }
-                    }
-                    android.view.MotionEvent.ACTION_UP,
-                    android.view.MotionEvent.ACTION_CANCEL -> {
-                        view.parent?.requestDisallowInterceptTouchEvent(false)
-                    }
-                }
-                false
+            // Manual fields open Android IME only from their explicit click
+            // action. AnwarSystemEditText also rejects click completion after
+            // a drag, so long documents scroll without opening the keyboard.
+            (field as? AnwarSystemEditText)?.enableManualImeScrollGestureGate {
+                manualTapRequestsForInstrumentation++
+                showFor(field)
             }
         }
         field.onFocusChangeListener = View.OnFocusChangeListener { view, focused ->

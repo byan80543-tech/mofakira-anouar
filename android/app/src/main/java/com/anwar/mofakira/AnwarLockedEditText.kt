@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
@@ -63,6 +65,105 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
 internal class AnwarSystemEditText(context: Context) : EditText(context) {
     private var rememberedSelectionStart = 0
     private var rememberedSelectionEnd = 0
+    private var manualImeScrollGestureGateEnabled = false
+    private var manualGestureDownX = 0f
+    private var manualGestureDownY = 0f
+    private var manualGestureDownTime = 0L
+    private var manualGestureDragged = false
+    private var manualGestureClickDispatched = false
+    private var manualImeTapAction: (() -> Unit)? = null
+    private val manualGestureTouchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+    /**
+     * Keep normal EditText caret/selection handling for taps, but prevent a
+     * vertical document-scroll gesture from being reported as a click.
+     *
+     * The writing fields live inside ScrollViews and can be much taller than
+     * the viewport. The inherited EditText hit rectangle therefore still
+     * contains the finger after a long swipe; without this gate ACTION_UP may
+     * call performClick() and the manual-IME click listener opens the keyboard.
+     */
+    internal fun enableManualImeScrollGestureGate(onTap: () -> Unit) {
+        manualImeScrollGestureGateEnabled = true
+        manualImeTapAction = onTap
+        showSoftInputOnFocus = false
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!manualImeScrollGestureGateEnabled) return super.onTouchEvent(event)
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                manualGestureDownX = event.x
+                manualGestureDownY = event.y
+                manualGestureDownTime = event.eventTime
+                manualGestureDragged = false
+                manualGestureClickDispatched = false
+                val handled = super.onTouchEvent(event)
+                // TextView may ask its parent not to intercept while it tracks
+                // selection. Let the containing ScrollView evaluate movement.
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return handled
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!manualGestureDragged &&
+                    (kotlin.math.abs(event.x - manualGestureDownX) > manualGestureTouchSlop ||
+                     kotlin.math.abs(event.y - manualGestureDownY) > manualGestureTouchSlop)
+                ) {
+                    manualGestureDragged = true
+                }
+                val handled = super.onTouchEvent(event)
+                if (manualGestureDragged) {
+                    // Release the parent after TextView has processed this move;
+                    // the next MOVE can then be intercepted by ScrollView.
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                return handled
+            }
+            MotionEvent.ACTION_UP -> {
+                // Let EditText finish caret/selection handling first. Some Android
+                // builds consume the first tap to focus the editor without calling
+                // performClick(), so a stationary short tap needs an explicit IME
+                // fallback after the native touch handling has completed.
+                val wasDragged = manualGestureDragged
+                val durationMs = event.eventTime - manualGestureDownTime
+                val insideField = event.x >= 0f && event.x <= width.toFloat() &&
+                    event.y >= 0f && event.y <= height.toFloat()
+                val handled = super.onTouchEvent(event)
+
+                val shouldOpenIme = !wasDragged &&
+                    !manualGestureClickDispatched &&
+                    insideField &&
+                    durationMs in 0..ViewConfiguration.getLongPressTimeout().toLong()
+                if (shouldOpenIme) manualImeTapAction?.invoke()
+
+                manualGestureDragged = false
+                manualGestureClickDispatched = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return handled
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                val handled = super.onTouchEvent(event)
+                manualGestureDragged = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return handled
+            }
+            else -> return super.onTouchEvent(event)
+        }
+    }
+
+    override fun performClick(): Boolean {
+        if (manualImeScrollGestureGateEnabled && manualGestureDragged) {
+            // A swipe is navigation, not a tap; do not dispatch the app's click
+            // listener (which explicitly requests the system keyboard).
+            return true
+        }
+        val handled = super.performClick()
+        if (manualImeScrollGestureGateEnabled && handled) {
+            manualGestureClickDispatched = true
+        }
+        return handled
+    }
 
     init {
         showSoftInputOnFocus = true
