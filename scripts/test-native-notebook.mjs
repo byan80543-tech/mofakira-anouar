@@ -188,7 +188,7 @@ assert.match(activity, /UnderlineSpan\(\)/, "underline formatting is available")
 assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\(255, 242, 168\)\)/, "text highlighting is available");
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
-assert.match(activity, /insertPoetryCouplet\(bodyInput\)/, "the editor can insert a two-part poetry line");
+assert.match(activity, /insertPoetryCouplet\(bodyInput(?:, insertionSelection)?\)/, "the editor can insert a two-part poetry line using the saved caret when a menu or toolbar action takes focus");
 assert.match(activity, /private fun currentPoetryInsertionSelection\(editor: EditText\)/);
 assert.match(activity, /private fun insertPoetryCouplet\(editor: EditText, selection: Pair<Int, Int>\? = null\)/);
 assert.match(activity, /insertPoetryCouplet\(bodyInput, insertionSelection\)/,
