@@ -32,7 +32,13 @@ assert.ok(main.includes("onOpenNotebook = { openPrimaryWriting(openTools = false
 assert.ok(main.includes("NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true"));
 assert.ok(notebook.includes("rootContent.post { showEditor(null) }"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
-assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
+assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH,\s*true/,
+  "the advanced editor is launched through the authenticated fresh-card route");
+const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
+assert.doesNotMatch(writingEntry, /EXTRA_OPEN_WRITING_AFTER_AUTH|NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER/,
+  "the home shortcut cannot restore a standalone sticky draft");
+assert.match(notebook, /if \(openAdvancedCardWriterAfterAuth\)[\s\S]*?showEditor\(null, openAdvancedWriter = true\)/,
+  "the new card editor is opened from inside the authenticated notebook after unlock");
 assert.ok(!main.includes("AnouarXExternalBridge") && !main.includes("NativeAnouarXActivity"));
 assert.ok(!main.includes("NativeAnouarXActivity"));
 assert.ok(!main.includes("com.anwar.anwarx.AnouarXActivity"));

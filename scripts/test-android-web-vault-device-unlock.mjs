@@ -34,8 +34,10 @@ assert.ok(main.includes("onOpenNotebook = { openPrimaryWriting(openTools = false
 const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
 assert.match(writingEntry, /Intent\(this, NativeNotebookActivity::class\.java\)/,
   "the writing destination must be the encrypted notebook behind the device gate");
-assert.match(writingEntry, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH/,
-  "the advanced editor must be opened only after device authentication");
+assert.match(writingEntry, /NativeNotebookActivity\.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH/,
+  "the advanced editor opens only through the authenticated fresh-card route");
+assert.doesNotMatch(writingEntry, /EXTRA_OPEN_WRITING_AFTER_AUTH|NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER/,
+  "the home shortcut cannot restore the standalone sticky draft");
 assert.match(main, /onLockApp = \{ lockApp\(\) \}/);
 assert.match(main, /private fun lockApp\(\)/);
 assert.match(main, /Intent\(this, NativeNotebookActivity::class\.java\)/);
@@ -62,6 +64,8 @@ assert.ok(notebook.includes("private fun authenticateBeforeOpening()"));
 assert.match(notebook, /unlockToHome/);
 assert.ok(notebook.includes("Intent(this, MainActivity::class.java)"));
 assert.ok(notebook.includes("if (openWritingAfterAuth)"));
+assert.match(notebook, /if \(openAdvancedCardWriterAfterAuth\)[\s\S]*?showEditor\(null, openAdvancedWriter = true\)/,
+  "the protected notebook starts the advanced editor only after successful authentication");
 assert.match(notebook, /EXTRA_ARCHIVE_ONLY/);
 assert.ok(notebook.includes("if (archiveOnly) addButton.visibility = View.GONE"));
 assert.ok(notebook.includes("if (!archiveOnly) setOnClickListener { showEditor(note) }"));

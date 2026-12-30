@@ -109,9 +109,10 @@ class MainActivity : ComponentActivity() {
             destination.putExtra(NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true)
         }
         if (openTools) {
-            destination
-                .putExtra(NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true)
-                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
+            destination.putExtra(
+                NativeNotebookActivity.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH,
+                true
+            )
         }
         startActivity(destination)
     }

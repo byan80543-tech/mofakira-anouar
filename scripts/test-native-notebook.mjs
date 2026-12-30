@@ -51,6 +51,11 @@ assert.match(home, /NativeHomeScreen/);
 assert.doesNotMatch(home + nativeHome, /LegacyWebActivity|onOpenFullExperience|النسخة الكاملة/);
 assert.match(home, /onOpenNativeWriting = \{ openPrimaryWriting\(openTools = false, createNewNote = true\) \}/);
 assert.match(home, /onOpenNotebook = \{ openPrimaryWriting\(openTools = false\) \}/);
+assert.match(home, /EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH,\s*true/,
+  "the home advanced-writer shortcut opens a fresh card-backed session");
+assert.doesNotMatch(home.slice(home.indexOf("private fun openPrimaryWriting"), home.length),
+  /EXTRA_OPEN_WRITING_AFTER_AUTH/,
+  "the home shortcut must not enter the legacy sticky-draft restore path");
 assert.ok(!home.includes("AnouarXExternalBridge") && !home.includes("NativeAnouarXActivity"));
 assert.ok(!home.includes("NativeAnouarXActivity"));
 assert.match(home, /onOpenNotebook/);
@@ -96,7 +101,7 @@ assert.ok(activity.includes("مختارات-من-مفكرة-أنوار.pdf"));
 assert.match(activity, /if \(!archiveOnly\) setOnClickListener \{ showEditor\(note\) \}/);
 const privateCard = activity.slice(
   activity.indexOf('private fun noteCard(note: NativeNotebookNote): View'),
-  activity.indexOf('private fun showEditor(existing: NativeNotebookNote?)')
+  activity.indexOf('private fun showEditor(')
 );
 assert.doesNotMatch(privateCard, /note\.title|note\.text|note\.richHtml/,
   'saved cards must never render a work title, plaintext excerpt or rich-text source');
@@ -142,7 +147,13 @@ assert.doesNotMatch(activity, /editorHeaderAction\("tools", "مركز الأدو
   "the primary notebook editor does not duplicate the tools entry above the page");
 assert.match(activity, /fun analyzeCurrentWork\(\)/);
 assert.match(activity, /editorProsodyRuntime = NativeProsodyRuntime\(this\)/);
-assert.match(activity, /fun openNotebookToolCenter\(\)/);
+assert.match(activity, /fun openNotebookToolCenter\(showToolCenter: Boolean = true\)/);
+assert.match(activity, /EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH/);
+assert.match(activity, /if \(openAdvancedCardWriterAfterAuth\)[\s\S]*?showEditor\(null, openAdvancedWriter = true\)/);
+assert.match(activity, /private fun showEditor\([\s\S]*?openAdvancedWriter: Boolean = false/);
+assert.match(activity, /openNotebookToolCenter\(showToolCenter = false\)/);
+assert.match(activity, /else if \(openAdvancedWriter && existing == null\)[\s\S]*?closeEditor\(\)/,
+  "a blank or cancelled new advanced session returns to cards without creating a draft");
 assert.match(activity, /EXTRA_NOTEBOOK_HANDOFF/);
 assert.match(activity, /EXTRA_NOTEBOOK_REQUIRE_REAUTH/);
 assert.match(activity, /reauthenticateAfterReturn/);
