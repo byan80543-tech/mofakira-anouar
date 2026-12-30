@@ -469,8 +469,11 @@ assert.ok(!main.includes("AnouarXExternalBridge") && !main.includes("NativeAnoua
 assert.ok(!main.includes("NativeAnouarXActivity"));
 assert.ok(main.includes("private fun openPrimaryWriting(openTools: Boolean, createNewNote: Boolean = false)"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"));
-assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"));
-assert.ok(main.includes("NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false"));
+assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH,\s*true/);
+const advancedEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
+assert.doesNotMatch(advancedEntry, /EXTRA_OPEN_WRITING_AFTER_AUTH|NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER/,
+  "the home advanced editor starts in a fresh notebook card, not the shared draft");
+assert.match(notebook, /if \(openAdvancedCardWriterAfterAuth\)[\s\S]*?showEditor\(null, openAdvancedWriter = true\)/);
 assert.doesNotMatch(activity, /openLegacyArchive|الأعمال السابقة/);
 assert.ok(manifest.includes('android:name=".NativeAppGateActivity"'));
 assert.ok(manifest.includes('android:name=".NativeWritingActivity"'));
