@@ -7,27 +7,27 @@ const initScript = readFileSync(
 );
 
 const initScriptRepositories = initScript.match(
-  /initscript\\s*\\{\\s*repositories\\s*\\{([\\s\\S]*?)\\n\\s*\\}/,
+  /initscript\s*\{\s*repositories\s*\{([\s\S]*?)\n\s*\}/,
 );
 assert.ok(initScriptRepositories, "CycloneDX init script must declare initscript repositories");
 assert.match(
   initScriptRepositories[1],
-  /mavenCentral\\s*\\(\\s*\\)/,
+  /mavenCentral\s*\(\s*\)/,
   "CycloneDX runtime dependencies must resolve from Maven Central",
 );
 assert.match(
   initScriptRepositories[1],
-  /gradlePluginPortal\\s*\\(\\s*\\)/,
+  /gradlePluginPortal\s*\(\s*\)/,
   "CycloneDX plugin marker must remain resolvable from the Gradle Plugin Portal",
 );
 assert.match(
   initScript,
-  /org\\.cyclonedx\\.bom:org\\.cyclonedx\\.bom\\.gradle\\.plugin:3\\.6\\.1/,
+  /org\.cyclonedx\.bom:org\.cyclonedx\.bom\.gradle\.plugin:3\.6\.1/,
   "CycloneDX Gradle plugin version must remain explicitly pinned",
 );
 assert.match(
   initScript,
-  /failOnUnresolvedDependencies\\s*=\\s*true/,
+  /failOnUnresolvedDependencies\s*=\s*true/,
   "SBOM generation must continue to fail on unresolved dependencies",
 );
 
