@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -35,9 +36,9 @@ class NativeWritingRecoveryStoreInstrumentedTest {
                 before,
                 originalFile.readBytes()
             )
-            assertFalse(
+            assertTrue(
                 "The original encrypted document must not be renamed or removed.",
-                !originalFile.exists()
+                originalFile.exists()
             )
             if (originalBackup.exists()) {
                 assertEquals(originalText, NativeEncryptedFileStore.readBackupText(context, originalName))
