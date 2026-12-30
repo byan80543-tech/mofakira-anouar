@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
         if (openTools) {
             destination
                 .putExtra(NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true)
-                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, true)
+                .putExtra(NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false)
         }
         startActivity(destination)
     }
