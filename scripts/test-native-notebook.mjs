@@ -194,6 +194,7 @@ assert.match(activity, /val leftLabel = "\\t\\tالعجز: "/);
 assert.match(activity, /ForegroundColorSpan\(AnwarAndroidPalette\.PrimaryDark\)/);
 assert.match(activity, /BackgroundColorSpan\(AnwarAndroidPalette\.SurfaceVariant\)/);
 assert.match(activity, /editor\.setSelection\(rightPromptStart/);
+assert.match(activity, /editor\.requestFocus\(\)\\s*\\n\\s*inAppKeyboard\.showFor\(editor\)/, "the two-part verse prompts immediately open the Android keyboard");
 assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
   "the writing editor has no microphone, permission request or speech-recognition entry point");
 assert.match(activity, /TextToSpeech\.QUEUE_FLUSH/, "the editor can read text aloud");
