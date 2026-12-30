@@ -430,7 +430,11 @@ class NativeWritingActivity : ComponentActivity() {
         add(dockTextButton("B", "تغليظ النص", 22f, Typeface.BOLD) {
             applyInlineFormat("bold")
         })
-        add(dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
+        add(dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() }.apply {
+            // Keep the EditText caret alive when the insertion button is tapped.
+            isFocusable = false
+            isFocusableInTouchMode = false
+        })
         add(dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
         add(dockGlyphButton("file", "تصدير العمل إلى AnouarX") { exportCurrentWorkToAnouarX() })
         add(dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
@@ -522,7 +526,10 @@ class NativeWritingActivity : ComponentActivity() {
         addAction(formatting, dockTextButton("B", "تغليظ النص", 22f, Typeface.BOLD) {
             applyInlineFormat("bold")
         })
-        addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
+        addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
+        })
         dock.addView(formatting, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
