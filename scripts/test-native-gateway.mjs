@@ -37,8 +37,11 @@ assert.ok(!main.includes("NativeAnouarXActivity") && !main.includes("AnouarXExte
 assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"));
 assert.ok(main.includes("Intent(this, NativeNotebookActivity::class.java)"),
   'the main writing destination is the encrypted multi-card notebook behind device authentication');
-assert.ok(main.includes("NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true"),
-  'the advanced native editor is only launched after the device gate succeeds');
+assert.match(main, /NativeNotebookActivity\.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH,\s*true/,
+  'the advanced native editor is opened from a fresh card after the device gate succeeds');
+const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
+assert.doesNotMatch(writingEntry, /EXTRA_OPEN_WRITING_AFTER_AUTH|NativeWritingActivity\.EXTRA_OPEN_TOOL_CENTER/);
+assert.match(notebook, /if \(openAdvancedCardWriterAfterAuth\)[\s\S]*?showEditor\(null, openAdvancedWriter = true\)/);
 assert.match(home, /HomeHeaderAction/);
 assert.ok(home.includes("HomeGlyph.TOOLS"));
 assert.match(home, /HomeSearchField/);
