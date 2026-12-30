@@ -112,13 +112,26 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                     event.recycle()
                 }
 
-                // Verify an intentional tap in its own gesture before scrolling;
-                // the subsequent swipe must not add a second click.
+                // Exercise the editor's own touch handler for a stationary tap.
+                // ScrollView dispatch is reserved for the drag path below, where
+                // parent interception is the behavior under test.
                 val tapDownTime = SystemClock.uptimeMillis()
-                dispatch(tapDownTime, MotionEvent.ACTION_DOWN, 100f, 0)
-                dispatch(tapDownTime, MotionEvent.ACTION_UP, 100f, 10)
+                fun dispatchTap(action: Int, offset: Long) {
+                    val event = MotionEvent.obtain(
+                        tapDownTime,
+                        tapDownTime + offset,
+                        action,
+                        100f,
+                        100f,
+                        0
+                    )
+                    field.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+                dispatchTap(MotionEvent.ACTION_DOWN, 0)
+                dispatchTap(MotionEvent.ACTION_UP, 10)
                 assertEquals(
-                    "A deliberate tap must request the system keyboard exactly once, either through Android's click or the manual first-focus fallback.",
+                    "A deliberate tap must request the system keyboard exactly once.",
                     1,
                     clicks + keyboard.manualTapRequestsForInstrumentation
                 )
