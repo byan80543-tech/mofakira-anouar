@@ -2611,14 +2611,14 @@ class NativeNotebookActivity : FragmentActivity() {
         val scrollSpeedControl = SeekBar(this).apply {
             max = 170
             progress = 44
-            contentDescription = "ضبط سرعة التمرير التلقائي من 10 إلى 180 نقطة في الثانية"
+            contentDescription = "ضبط سرعة التمرير التلقائي من 10 إلى 180 وحدة في الثانية"
             progressTintList = android.content.res.ColorStateList.valueOf(gold)
             thumbTintList = android.content.res.ColorStateList.valueOf(gold)
         }
         scrollSpeedControl.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 scrollSpeedDpPerSecond = (progress + 10).toFloat()
-                scrollSpeedLabel.text = "سرعة التمرير: \${progress + 10} وحدة/ث"
+                scrollSpeedLabel.text = "سرعة التمرير: ${progress + 10} وحدة/ث"
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
