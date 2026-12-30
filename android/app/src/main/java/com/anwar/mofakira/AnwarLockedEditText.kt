@@ -68,7 +68,10 @@ internal class AnwarSystemEditText(context: Context) : EditText(context) {
     private var manualImeScrollGestureGateEnabled = false
     private var manualGestureDownX = 0f
     private var manualGestureDownY = 0f
+    private var manualGestureDownTime = 0L
     private var manualGestureDragged = false
+    private var manualGestureClickDispatched = false
+    private var manualImeTapAction: (() -> Unit)? = null
     private val manualGestureTouchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
 
     /**
@@ -80,8 +83,9 @@ internal class AnwarSystemEditText(context: Context) : EditText(context) {
      * contains the finger after a long swipe; without this gate ACTION_UP may
      * call performClick() and the manual-IME click listener opens the keyboard.
      */
-    internal fun enableManualImeScrollGestureGate() {
+    internal fun enableManualImeScrollGestureGate(onTap: () -> Unit) {
         manualImeScrollGestureGateEnabled = true
+        manualImeTapAction = onTap
         showSoftInputOnFocus = false
     }
 
@@ -92,7 +96,9 @@ internal class AnwarSystemEditText(context: Context) : EditText(context) {
             MotionEvent.ACTION_DOWN -> {
                 manualGestureDownX = event.x
                 manualGestureDownY = event.y
+                manualGestureDownTime = event.eventTime
                 manualGestureDragged = false
+                manualGestureClickDispatched = false
                 val handled = super.onTouchEvent(event)
                 // TextView may ask its parent not to intercept while it tracks
                 // selection. Let the containing ScrollView evaluate movement.
@@ -115,10 +121,24 @@ internal class AnwarSystemEditText(context: Context) : EditText(context) {
                 return handled
             }
             MotionEvent.ACTION_UP -> {
-                // Keep the dragged flag set while super handles ACTION_UP,
-                // because that is where View may invoke performClick().
+                // Let EditText finish caret/selection handling first. Some Android
+                // builds consume the first tap to focus the editor without calling
+                // performClick(), so a stationary short tap needs an explicit IME
+                // fallback after the native touch handling has completed.
+                val wasDragged = manualGestureDragged
+                val durationMs = event.eventTime - manualGestureDownTime
+                val insideField = event.x >= 0f && event.x <= width.toFloat() &&
+                    event.y >= 0f && event.y <= height.toFloat()
                 val handled = super.onTouchEvent(event)
+
+                val shouldOpenIme = !wasDragged &&
+                    !manualGestureClickDispatched &&
+                    insideField &&
+                    durationMs in 0..ViewConfiguration.getLongPressTimeout().toLong()
+                if (shouldOpenIme) manualImeTapAction?.invoke()
+
                 manualGestureDragged = false
+                manualGestureClickDispatched = false
                 parent?.requestDisallowInterceptTouchEvent(false)
                 return handled
             }
@@ -138,7 +158,11 @@ internal class AnwarSystemEditText(context: Context) : EditText(context) {
             // listener (which explicitly requests the system keyboard).
             return true
         }
-        return super.performClick()
+        val handled = super.performClick()
+        if (manualImeScrollGestureGateEnabled && handled) {
+            manualGestureClickDispatched = true
+        }
+        return handled
     }
 
     init {
