@@ -100,7 +100,7 @@ class NativeWritingActivity : ComponentActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private lateinit var titleInput: EditText
-    private lateinit var bodyInput: EditText
+    private lateinit var bodyInput: AnwarSystemEditText
     private lateinit var editorScroll: ScrollView
     private lateinit var bottomDock: View
     private lateinit var compactBottomDock: View
@@ -1321,15 +1321,8 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
-    private fun currentPoetryInsertionSelection(): Pair<Int, Int> {
-        val editable = bodyInput.text ?: return 0 to 0
-        val selectionStart = bodyInput.selectionStart
-        val selectionEnd = bodyInput.selectionEnd
-        if (selectionStart !in 0..editable.length || selectionEnd !in 0..editable.length) {
-            return editable.length to editable.length
-        }
-        return minOf(selectionStart, selectionEnd) to maxOf(selectionStart, selectionEnd)
-    }
+    private fun currentPoetryInsertionSelection(): Pair<Int, Int> =
+        NativePoetryInsertion.captureSelection(bodyInput)
 
     private fun showInsertMenu() {
         // AlertDialog steals focus from EditText. Preserve the writer's exact
@@ -1355,55 +1348,15 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun insertPoetryVerse(selection: Pair<Int, Int>? = null) {
-        val editable = bodyInput.text ?: return
-        val requested = selection ?: currentPoetryInsertionSelection()
-        val start = minOf(requested.first, requested.second).coerceIn(0, editable.length)
-        val end = maxOf(requested.first, requested.second).coerceIn(start, editable.length)
-        val prefix = if (start > 0 && editable[start - 1] != '\n') "\n" else ""
-        val rightLabel = "الصدر: "
-        val rightPrompt = "اكتب الشطر الأول"
-        val leftLabel = "العجز: "
-        val leftPrompt = "اكتب الشطر الثاني"
-        // Two real paragraphs are reliable in Android EditText on narrow RTL
-        // screens; no tab stops or horizontal one-line squeezing are required.
-        val verseTemplate = rightLabel + rightPrompt + "\n" + leftLabel + leftPrompt + "\n"
-        editable.replace(start, end, prefix + verseTemplate)
-
-        val firstLineStart = start + prefix.length
-        val firstPromptStart = firstLineStart + rightLabel.length
-        val firstPromptEnd = firstPromptStart + rightPrompt.length
-        val secondLineStart = firstPromptEnd + 1
-        val secondPromptStart = secondLineStart + leftLabel.length
-        val secondPromptEnd = secondPromptStart + leftPrompt.length
-        val paragraphEnd = (secondPromptEnd + 1).coerceAtMost(editable.length)
-        editable.setSpan(
-            AlignmentSpan.Standard(Layout.Alignment.ALIGN_NORMAL),
-            firstLineStart, paragraphEnd, Spanned.SPAN_PARAGRAPH
+        NativePoetryInsertion.showComposer(
+            activity = this,
+            editor = bodyInput,
+            keyboard = inAppKeyboard,
+            selection = selection ?: currentPoetryInsertionSelection(),
+            labelColor = navy,
+            onInserted = { markChanged() }
         )
-        listOf(
-            firstLineStart to (firstLineStart + rightLabel.length),
-            secondLineStart to (secondLineStart + leftLabel.length)
-        ).forEach { (labelStart, labelEnd) ->
-            editable.setSpan(StyleSpan(Typeface.BOLD), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            editable.setSpan(ForegroundColorSpan(navy), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        listOf(
-            firstPromptStart to firstPromptEnd,
-            secondPromptStart to secondPromptEnd
-        ).forEach { (promptStart, promptEnd) ->
-            editable.setSpan(ForegroundColorSpan(muted), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            editable.setSpan(StyleSpan(Typeface.ITALIC), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            editable.setSpan(
-                BackgroundColorSpan(AnwarAndroidPalette.SurfaceVariant),
-                promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        bodyInput.setSelection(firstPromptStart, firstPromptEnd)
-        bodyInput.requestFocus()
-        inAppKeyboard.showFor(bodyInput)
-        markChanged()
     }
-
     private fun insertDividerBlock() {
         val editable = bodyInput.text ?: return
         val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(0, editable.length)
