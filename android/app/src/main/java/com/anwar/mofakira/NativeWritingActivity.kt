@@ -330,11 +330,12 @@ class NativeWritingActivity : ComponentActivity() {
             setTextColor(muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
             gravity = Gravity.CENTER
+            maxLines = 2
             visibility = View.GONE
-            setPadding(dp(8), 0, dp(8), dp(2))
+            setPadding(dp(8), dp(2), dp(8), dp(2))
         }
         editorShell.addView(statusText, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(19)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
         ))
         bottomDock = buildBottomDock()
         editorShell.addView(bottomDock, LinearLayout.LayoutParams(
@@ -676,8 +677,17 @@ class NativeWritingActivity : ComponentActivity() {
         if (!loading) return
         storageAvailable = false
         lastSaveError = message
-        setStatus("توقف الحفظ حمايةً للمسودة السابقة؛ لم نغيّر بياناتها.")
+        setStatus("تعذّر فتح الكتابة: " + message)
+        statusText.setTextColor(Color.rgb(150, 64, 20))
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        AlertDialog.Builder(this)
+            .setTitle("تعذّر فتح مساحة الكتابة")
+            .setMessage(
+                message + "\n\nأبقينا التحرير مقفلاً لأننا لم نتحقق من المسودة المشفرة. " +
+                    "لم ننشئ مسودة بديلة ولم نكتب فوق النسخة السابقة."
+            )
+            .setPositiveButton("فهمت", null)
+            .show()
         loading = false
         saving = false
         updateSensitiveLock()
