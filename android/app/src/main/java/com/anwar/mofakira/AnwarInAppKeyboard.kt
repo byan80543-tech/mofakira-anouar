@@ -157,9 +157,9 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
 
     private fun showSystemKeyboard(field: EditText) {
         if (activity.isFinishing || activity.isDestroyed || !field.isEnabled) return
-        // Keep manual fields click-to-open even after the first keyboard
-        // invocation; otherwise a later scroll can reopen the system IME.
-        field.showSoftInputOnFocus = false
+        // The attachment mode owns showSoftInputOnFocus:
+        // manual fields stay false, while standard fields retain Android's
+        // normal focus-to-IME behavior.
         field.post {
             if (field.isAttachedToWindow && field.hasFocus()) {
                 val manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
