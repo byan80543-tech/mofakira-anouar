@@ -29,7 +29,6 @@ import kotlin.math.ceil
 
 /** Shared in-place poetry insertion for the primary notebook and advanced editor. */
 internal object NativePoetryInsertion {
-    private const val PREVIEW_CHARS = 180
     private const val MIN_FIELD_DP = 156
     private const val FIELD_HEIGHT_DP = 48
     private const val HOST_TAG = "anwar-inline-poetry-host"
@@ -84,7 +83,7 @@ internal object NativePoetryInsertion {
             }
         }
 
-        fun addPreview(label: String, value: CharSequence, prefixEllipsis: Boolean, suffixEllipsis: Boolean) {
+        fun addPreview(label: String, value: CharSequence) {
             if (value.isEmpty()) return
             val section = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -99,10 +98,7 @@ internal object NativePoetryInsertion {
                 textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
             })
-            val previewValue = SpannableStringBuilder(value).apply {
-                if (prefixEllipsis) insert(0, "…")
-                if (suffixEllipsis) append("…")
-            }
+            val previewValue = SpannableStringBuilder(value)
             section.addView(TextView(activity).apply {
                 text = previewValue
                 setTextColor(editor.currentTextColor)
@@ -112,7 +108,6 @@ internal object NativePoetryInsertion {
                 textAlignment = View.TEXT_ALIGNMENT_VIEW_END
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 textDirection = View.TEXT_DIRECTION_RTL
-                maxLines = 3
                 setPadding(dp(activity, 4), dp(activity, 2), dp(activity, 4), dp(activity, 3))
             })
             host.addView(section, LinearLayout.LayoutParams(
@@ -120,11 +115,9 @@ internal object NativePoetryInsertion {
             ).apply { bottomMargin = dp(activity, 7) })
         }
 
-        val beforeStart = (start - PREVIEW_CHARS).coerceAtLeast(0)
-        val afterEnd = (end + PREVIEW_CHARS).coerceAtMost(editable.length)
-        val before = SpannableStringBuilder(editable.subSequence(beforeStart, start))
-        val after = SpannableStringBuilder(editable.subSequence(end, afterEnd))
-        addPreview("قبل موضع الإدراج", before, beforeStart > 0, false)
+        val before = SpannableStringBuilder(editable.subSequence(0, start))
+        val after = SpannableStringBuilder(editable.subSequence(end, editable.length))
+        addPreview("قبل موضع الإدراج", before)
         if (before.isEmpty() && after.isEmpty()) {
             host.addView(TextView(activity).apply {
                 text = "موضع إدراج البيت الشعري"
@@ -238,7 +231,7 @@ internal object NativePoetryInsertion {
         host.addView(scroller, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-        addPreview("بعد موضع الإدراج", after, false, afterEnd < editable.length)
+        addPreview("بعد موضع الإدراج", after)
 
         val actions = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -350,10 +343,11 @@ internal object NativePoetryInsertion {
         val secondValue = singleLine(ajuz)
         if (firstValue.isEmpty() && secondValue.isEmpty()) return false
 
-        // NBSP keeps each hemistich intact; only the gap between halves can break.
+        // NBSP keeps each hemistich intact. The ellipsis is the prosody engine's
+        // canonical separator, so the inserted row can be analyzed as one verse.
         val firstRun = firstValue.replace(' ', '\u00A0')
         val secondRun = secondValue.replace(' ', '\u00A0')
-        val separator = if (firstRun.isNotEmpty() && secondRun.isNotEmpty()) "\u2003\u2003" else ""
+        val separator = if (firstRun.isNotEmpty() && secondRun.isNotEmpty()) " … " else ""
         val block = firstRun + separator + secondRun
         val prefix = if (start > 0 && editable[start - 1] != '\n') "\n" else ""
         val suffix = if (end < editable.length && editable[end] != '\n') "\n" else ""
