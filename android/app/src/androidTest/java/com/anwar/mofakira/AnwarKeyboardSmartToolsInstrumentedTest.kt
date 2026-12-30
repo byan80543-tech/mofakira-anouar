@@ -72,7 +72,7 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 keyboard.attachManually(field)
                 var clicks = 0
                 field.setOnClickListener { clicks++ }
-                scroll.addView(field, ScrollView.LayoutParams(
+                scroll.addView(field, FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ))
