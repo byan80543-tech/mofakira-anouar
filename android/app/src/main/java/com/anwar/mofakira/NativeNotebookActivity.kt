@@ -137,7 +137,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
     private lateinit var rootContent: LinearLayout
     private lateinit var noteContainer: LinearLayout
-    private lateinit var addButton: TextView
+    private lateinit var addButton: View
     private lateinit var moreButton: TextView
     private lateinit var storageNotice: TextView
     private lateinit var importButton: TextView
@@ -423,21 +423,31 @@ class NativeNotebookActivity : FragmentActivity() {
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(AnwarAndroidPalette.Background)
+            setBackgroundColor(Color.WHITE)
         }
 
-        // The saved-work screen is intentionally card-first.
+        // The saved-work screen is intentionally card-first and paper-white.
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(AnwarAndroidPalette.Background)
+            setBackgroundColor(Color.WHITE)
             isFillViewport = true
             clipToPadding = false
         }
         rootContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(14), dp(12), dp(14), dp(18))
+            setPadding(dp(16), dp(14), dp(16), dp(18))
+            setBackgroundColor(Color.WHITE)
         }
         scroll.addView(rootContent)
+
+        val pageHeading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        pageHeading.addView(text("مفكرة أنوار", 21f, navy, true))
+        pageHeading.addView(text("مساحة منظمة لكتاباتك وأفكارك", 11f, muted, top = 3))
+        rootContent.addView(pageHeading, marginBottom(13))
 
         storageNotice = text("", 11f, AnwarAndroidPalette.Error, true)
         storageNotice.setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -496,13 +506,22 @@ class NativeNotebookActivity : FragmentActivity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
-        addButton = actionButton("+ عمل جديد", AnwarAndroidPalette.Primary, Color.WHITE) {
-            showEditor(null)
-        }.apply {
-            textSize = 18f
-            setPadding(dp(12), dp(14), dp(12), dp(14))
-            background = rounded(intArrayOf(AnwarAndroidPalette.Primary, AnwarAndroidPalette.Primary), 9)
+        addButton = FrameLayout(this).apply {
+            background = rounded(intArrayOf(gold, gold), 50)
+            foreground = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(58, 255, 255, 255)),
+                null,
+                rounded(intArrayOf(Color.WHITE, Color.WHITE), 50)
+            )
+            elevation = dp(3).toFloat()
+            isClickable = true
+            isFocusable = true
             contentDescription = "إنشاء عمل جديد؛ اضغط مطولاً لإدارة الأرشيف والنسخ"
+            addView(
+                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, "plus", Color.WHITE),
+                FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER)
+            )
+            setOnClickListener { showEditor(null) }
             setOnLongClickListener {
                 showArchiveMenu()
                 true
@@ -510,12 +529,13 @@ class NativeNotebookActivity : FragmentActivity() {
         }
         if (archiveOnly) addButton.visibility = View.GONE
         shell.addView(addButton, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
+            dp(58), dp(58)
         ).apply {
-            marginStart = dp(13)
-            marginEnd = dp(13)
+            gravity = Gravity.START
+            marginStart = dp(14)
+            marginEnd = dp(14)
             topMargin = dp(7)
-            bottomMargin = dp(8)
+            bottomMargin = dp(12)
         })
         return shell
     }
@@ -1853,7 +1873,7 @@ class NativeNotebookActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = paperBackground(note.paper, 15)
+            background = rounded(intArrayOf(Color.WHITE, Color.WHITE), 15, border)
             elevation = dp(1).toFloat()
             contentDescription = "بطاقة عمل محفوظ؛ المحتوى مخفي"
             isClickable = !archiveOnly
@@ -1866,9 +1886,13 @@ class NativeNotebookActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        val typeLabel = text(typeIcon(note.type) + "  " + typeName(note.type), 10f, muted)
+        top.addView(
+            NativeNotebookToolbarGlyphView(this, typeGlyph(note.type), gold),
+            LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(6) }
+        )
+        val typeLabel = text(typeName(note.type), 10f, muted)
         top.addView(typeLabel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        top.addView(text(if (note.pinned) "⭐ مثبتة" else "", 10f, gold, true))
+        if (note.pinned) top.addView(text("مثبتة", 10f, gold, true))
         card.addView(top)
 
         card.addView(text(
@@ -1942,21 +1966,21 @@ class NativeNotebookActivity : FragmentActivity() {
         // The title is part of the page itself, not a separate boxed form field.
         val titleInput = AnwarSystemEditText(this).apply {
             setText(existing?.title.orEmpty())
-            hint = "عنوان العمل (اختياري)"
-            textSize = 27f
+            hint = "عنوان اختياري"
+            textSize = 14f
             setTextColor(ink)
-            setHintTextColor(muted)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setHintTextColor(Color.argb(135, Color.red(muted), Color.green(muted), Color.blue(muted)))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.TOP or Gravity.START
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(MAX_TITLE_LENGTH))
-            maxLines = 2
-            setPadding(0, dp(4), 0, dp(8))
+            maxLines = 1
+            setPadding(0, dp(1), 0, dp(3))
             background = null
-            contentDescription = "عنوان العمل داخل صفحة الكتابة"
+            contentDescription = "عنوان اختياري داخل صفحة الكتابة"
         }
 
         val tagsInput = AnwarSystemEditText(this).apply {
@@ -2541,27 +2565,8 @@ class NativeNotebookActivity : FragmentActivity() {
             marginStart = dp(2)
             marginEnd = dp(2)
         })
-        header.addView(editorHeaderAction("tools", "مركز الأدوات") {
-            openNotebookToolCenter()
-        }, LinearLayout.LayoutParams(dp(84), dp(44)).apply {
-            marginStart = dp(2)
-            marginEnd = dp(2)
-        })
-        val backAction = FrameLayout(this).apply {
-            contentDescription = "حفظ العمل والعودة إلى البطاقات"
-            isClickable = true
-            isFocusable = true
-            background = rounded(
-                intArrayOf(AnwarAndroidPalette.SurfaceVariant, AnwarAndroidPalette.SurfaceVariant),
-                10
-            )
-            addView(
-                NativeNotebookToolbarGlyphView(this@NativeNotebookActivity, "back", navy),
-                FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
-            )
-            setOnClickListener { saveOrCloseEditor?.invoke() ?: closeEditor() }
-        }
-        header.addView(backAction, LinearLayout.LayoutParams(dp(40), dp(40)))
+        // The writing surface stays clear: tools remain on the home wall,
+        // and Android Back is handled by the system back dispatcher below.
         editorRoot.addView(header, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
         ))
@@ -2650,9 +2655,6 @@ class NativeNotebookActivity : FragmentActivity() {
             AnwarClipboardGuard.copy(this, bodyInput.text)
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
         })
-        addDockAction(writingRow, editorDockGlyphButton("keyboard", "فتح أو إخفاء لوحة المفاتيح") {
-            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
-        })
         dock.addView(writingRow, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
@@ -2731,9 +2733,6 @@ class NativeNotebookActivity : FragmentActivity() {
         addCompactAction(editorDockGlyphButton("copy", "نسخ النص") {
             AnwarClipboardGuard.copy(this, bodyInput.text)
             Toast.makeText(this, "تم نسخ النص.", Toast.LENGTH_SHORT).show()
-        })
-        addCompactAction(editorDockGlyphButton("keyboard", "فتح أو إخفاء لوحة المفاتيح") {
-            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
         })
         compactScroll.addView(compactActions, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -3692,10 +3691,10 @@ class NativeNotebookActivity : FragmentActivity() {
         else -> "نص"
     }
 
-    private fun typeIcon(type: String): String = when (type) {
-        "poem" -> "🪶"
-        "idea" -> "💡"
-        else -> "📜"
+    private fun typeGlyph(type: String): String = when (type) {
+        "poem" -> "pen"
+        "idea" -> "lightbulb"
+        else -> "type"
     }
 
     private fun formatDate(timestamp: Long): String =
@@ -3981,6 +3980,19 @@ private class NativeNotebookToolbarGlyphView(
                     lineTo(7.3f, 20.8f); lineTo(3f, 22f); close()
                 }
                 line(14.8f, 6.7f, 18.2f, 10.1f)
+            }
+            "lightbulb" -> {
+                outline {
+                    moveTo(8.5f, 17f)
+                    cubicTo(8.5f, 15f, 6f, 13.8f, 6f, 10.5f)
+                    cubicTo(6f, 6.8f, 8.7f, 4f, 12f, 4f)
+                    cubicTo(15.3f, 4f, 18f, 6.8f, 18f, 10.5f)
+                    cubicTo(18f, 13.8f, 15.5f, 15f, 15.5f, 17f)
+                    close()
+                }
+                line(9f, 19f, 15f, 19f)
+                line(9.5f, 21f, 14.5f, 21f)
+                line(12f, 1.8f, 12f, 3f)
             }
         }
         canvas.restore()

@@ -82,8 +82,13 @@ assert.match(portal, /NativePrayerActivity::class\.java/);
 assert.match(portal, /NativeAdhkarActivity::class\.java/);
 assert.match(portal, /NativeTasbihActivity::class\.java/);
 assert.doesNotMatch(portal, /LegacyWebActivity/);
-assert.match(portal, /مكتبة أنوار الأصلية/);
-assert.match(portal, /NativeLibraryActivity::class\.java/);
+assert.doesNotMatch(portal, /مكتبة أنوار الأصلية|NativeLibraryActivity/,
+  "the religious-services gateway no longer exposes a phone-file library route");
+assert.match(portal, /private fun tasbihShortcut\(\)/,
+  "the removed library shortcut is replaced by the dedicated Tasbih card");
+assert.match(portal, /NativeTasbihActivity::class\.java/);
+assert.match(main, /onOpenPdfLibrary = \{ open\(NativeLibraryActivity::class\.java\) \}/,
+  "the normal PDF library remains available from the native home");
 assert.match(portal, /setOnClickListener \{ finish\(\) \}/, 'Close returns to the notebook.');
 
 assert.match(manifest, /android:name="\.ReligiousGateActivity"/);

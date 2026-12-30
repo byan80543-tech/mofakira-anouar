@@ -74,6 +74,9 @@ has(home, "صفحة كتابة جديدة");
 has(home, "HomeDrawerRow");
 has(home, "onOpenNotebook");
 has(home, "HomeGlyph.MENU");
+has(home, "HomeGlyph.PLUS");
+has(home, "HomeGold");
+has(home, "Color.White");
 has(home, "HomeGlyphIcon");
 has(home, "private enum class HomeGlyph");
 has(home, "HomeGlyph.TOOLS");
@@ -139,8 +142,11 @@ has(writing, 'text = "حلل قصيدتك"');
 has(writing, 'iconButton("lock", "قفل مساحة الكتابة", 42)');
 lacks(writing, /iconButton\("back", "العودة"/, "the redundant editor exit arrow stays removed");
 lacks(writing, /فتح مركز أدوات أنوار/, "the writing surface does not duplicate the home tools entry");
-has(writing, '"custom-keyboard" -> showNativeArabicKeyboard()');
-has(writing, "private fun showNativeArabicKeyboard()");
+lacks(writing, /"custom-keyboard"|showNativeArabicKeyboard/,
+  "the advanced writing page uses Android's configured system keyboard without a separate custom keypad");
+has(writing, 'hint = "عنوان اختياري"');
+has(writing, "COMPLEX_UNIT_SP, 14f");
+
 has(writing, "setOnClickListener { analyzeText() }");
 has(writing, "NativeWritingClassifier.resolve");
 has(writing, "analysisPanel");
@@ -163,12 +169,16 @@ has(audio, 'it.reciter.id == "abdelrahman-benmoussa" && it.track.surahNumber == 
 has(audio, "player.repeatMode = Player.REPEAT_MODE_ONE");
 has(radioLauncher, "player.setMediaItem(target)");
 has(radioLauncher, "player.play()");
+has(radioLauncher, "onIsPlayingChanged(isPlaying: Boolean)");
+has(radioLauncher, "onPlayerError(error: PlaybackException)");
+has(radioLauncher, "PLAYBACK_START_TIMEOUT_MS");
 lacks(radioLauncher, /NativeAudioActivity::class\.java/, "radio starts without opening the audio library");
 has(qrGenerator, "QRCodeWriter");
 has(qrGenerator, "Intent.ACTION_CREATE_DOCUMENT");
 has(qrGenerator, "image/png");
 lacks(qrGenerator, /HttpURLConnection|OkHttpClient/, "QR generation remains on-device without network calls");
-has(toolCatalog, '"custom-keyboard"');
+lacks(toolCatalog, /NativeWritingTool\("custom-keyboard"/,
+  "the tools catalogue does not expose a redundant in-app keyboard");
 has(toolCatalog, '"keyboard" to listOf(');
 const parsedQuran = JSON.parse(quranCatalog);
 assert.equal(parsedQuran.reciters.length, 1, "the radio catalog contains only the requested reciter");

@@ -92,13 +92,64 @@ class ReligiousGateActivity : Activity() {
         content.addView(text("اضغط على القسم لفتحه", 12f, muted, bottom = 12))
         content.addView(serviceGrid())
 
-        content.addView(
-            actionButton("مكتبة أنوار الأصلية", Color.WHITE, navy) {
-                startActivity(Intent(this, NativeLibraryActivity::class.java))
-            },
-            marginTop(8)
-        )
+        content.addView(tasbihShortcut(), marginTop(8))
         return scroll
+    }
+
+    private fun tasbihShortcut(): View {
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = ripple(
+                intArrayOf(Color.WHITE, Color.rgb(255, 250, 238)),
+                18,
+                gold
+            )
+            elevation = dp(2).toFloat()
+            minimumHeight = dp(78)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "فتح واجهة السبحة"
+            setOnClickListener {
+                startActivity(Intent(this@ReligiousGateActivity, NativeTasbihActivity::class.java))
+            }
+        }
+
+        val iconSurface = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = rounded(
+                intArrayOf(Color.rgb(255, 248, 225), Color.rgb(255, 248, 225)),
+                16,
+                gold
+            )
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_service_tasbih)
+            imageTintList = ColorStateList.valueOf(gold)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        iconSurface.addView(icon, LinearLayout.LayoutParams(dp(30), dp(30)))
+        tile.addView(iconSurface, LinearLayout.LayoutParams(dp(54), dp(54)))
+
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        labels.addView(text("فتح السبحة", 15f, gold, true))
+        labels.addView(text("التسبيح والعدّ", 11f, muted, top = 4))
+        tile.addView(labels, LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        ).apply {
+            marginStart = dp(12)
+        })
+        return tile
     }
 
     private fun serviceGrid(): View {
@@ -115,9 +166,6 @@ class ReligiousGateActivity : Activity() {
             },
             PortalItem(R.drawable.ic_service_adhkar, "أذكار التحصين", "الأذكار اليومية والرقية") {
                 startActivity(Intent(this, NativeAdhkarActivity::class.java))
-            },
-            PortalItem(R.drawable.ic_service_tasbih, "السبحة", "التسبيح والعدّ") {
-                startActivity(Intent(this, NativeTasbihActivity::class.java))
             }
         )
 

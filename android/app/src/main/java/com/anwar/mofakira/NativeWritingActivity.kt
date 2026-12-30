@@ -207,21 +207,26 @@ class NativeWritingActivity : ComponentActivity() {
         }
 
         titleInput = AnwarSystemEditText(this).apply {
-            hint = "عنوان العمل"
+            hint = "عنوان اختياري"
             setTextColor(ink)
-            setHintTextColor(AnwarAndroidPalette.Muted)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 27f)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setHintTextColor(Color.argb(
+                135,
+                Color.red(AnwarAndroidPalette.Muted),
+                Color.green(AnwarAndroidPalette.Muted),
+                Color.blue(AnwarAndroidPalette.Muted)
+            ))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.TOP or Gravity.START
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(InputFilter.LengthFilter(NativeWritingStore.MAX_TITLE_CHARS))
-            setPadding(0, dp(4), 0, dp(8))
+            setPadding(0, dp(1), 0, dp(3))
             background = null
-            maxLines = 2
-            contentDescription = "عنوان العمل داخل صفحة الكتابة"
+            maxLines = 1
+            contentDescription = "عنوان اختياري داخل صفحة الكتابة"
         }
         page.addView(titleInput, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -424,9 +429,6 @@ class NativeWritingActivity : ComponentActivity() {
         add(dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
         add(dockGlyphButton("file", "تصدير العمل إلى AnouarX") { exportCurrentWorkToAnouarX() })
         add(dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
-        add(dockGlyphButton("keyboard", "إظهار لوحة مفاتيح Android") {
-            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
-        })
         scroll.addView(actions, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
@@ -523,9 +525,6 @@ class NativeWritingActivity : ComponentActivity() {
             exportCurrentWorkToAnouarX()
         })
         addAction(documentTools, dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
-        addAction(documentTools, dockGlyphButton("keyboard", "فتح أو إخفاء لوحة المفاتيح") {
-            if (!inAppKeyboard.toggleForActiveField()) inAppKeyboard.toggleFor(bodyInput)
-        })
         dock.addView(documentTools, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
@@ -2211,7 +2210,6 @@ class NativeWritingActivity : ComponentActivity() {
     private fun runNativeCustomTool(tool: NativeWritingTool) {
         when (tool.id) {
             "format-panel" -> showTextSettingsMenu()
-            "custom-keyboard" -> showNativeArabicKeyboard()
             "document-statistics" -> {
                 val text = bodyInput.text?.toString().orEmpty()
                 val words = Regex("\\S+").findAll(text).count()
@@ -2258,144 +2256,6 @@ class NativeWritingActivity : ComponentActivity() {
             "export-anwarx" -> exportCurrentWorkToAnouarX()
             else -> showNativeToolInfo(tool)
         }
-    }
-
-    /**
-     * A self-contained Arabic/Latin character panel for the writing document.
-     * It is separate from Android's IME and inserts directly at the editor
-     * selection; other app fields continue to use the system keyboard.
-     */
-    private fun showNativeArabicKeyboard() {
-        val systemIme = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
-            as? android.view.inputmethod.InputMethodManager
-        systemIme?.hideSoftInputFromWindow(bodyInput.windowToken, 0)
-        val restoreSystemImeOnFocus = bodyInput.showSoftInputOnFocus
-        bodyInput.showSoftInputOnFocus = false
-
-        val shell = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-        }
-        var latin = false
-        val languageToggle = TextView(this).apply {
-            text = "الانتقال إلى الإنجليزية"
-            gravity = Gravity.CENTER
-            setTextColor(AnwarAndroidPalette.PrimaryDark)
-            textSize = 13f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            background = ripple(AnwarAndroidPalette.PrimaryContainer, 9)
-            setPadding(dp(10), dp(9), dp(10), dp(9))
-        }
-        shell.addView(languageToggle, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(42)
-        ))
-        val keyRows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(0, dp(8), 0, 0)
-        }
-        val keyScroll = ScrollView(this).apply {
-            isFillViewport = false
-            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-        }
-        keyScroll.addView(keyRows, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        val screenHeightDp = (resources.displayMetrics.heightPixels /
-            resources.displayMetrics.density).toInt()
-        val keyboardViewportHeight = (screenHeightDp * 0.54f).toInt().coerceIn(110, 280)
-        shell.addView(keyScroll, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(keyboardViewportHeight)
-        ))
-
-        fun insertKey(value: String) {
-            when (value) {
-                "مسافة" -> insertTextAtCursor(" ")
-                "↵" -> insertTextAtCursor("\n")
-                "⌫" -> {
-                    val editable = bodyInput.text ?: return
-                    var start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceAtLeast(0)
-                    val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(start, editable.length)
-                    if (start == end && start > 0) start--
-                    if (start < end) {
-                        editable.delete(start, end)
-                        bodyInput.setSelection(start)
-                        markChanged()
-                    }
-                }
-                else -> insertTextAtCursor(value)
-            }
-        }
-
-        fun addKeyRow(keys: List<String>, special: Boolean = false) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutDirection = if (latin) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
-                gravity = Gravity.CENTER
-            }
-            keys.forEach { key ->
-                val cell = TextView(this).apply {
-                    text = key
-                    gravity = Gravity.CENTER
-                    textAlignment = View.TEXT_ALIGNMENT_CENTER
-                    setTextColor(if (special) AnwarAndroidPalette.PrimaryDark else ink)
-                    textSize = if (key.length > 2) 13f else 17f
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    background = ripple(
-                        if (special) AnwarAndroidPalette.PrimaryContainer else AnwarAndroidPalette.SurfaceVariant,
-                        7
-                    )
-                    isFocusable = true
-                    isClickable = true
-                    setOnClickListener { insertKey(key) }
-                }
-                row.addView(cell, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-                    leftMargin = dp(2)
-                    rightMargin = dp(2)
-                    bottomMargin = dp(4)
-                })
-            }
-            keyRows.addView(row, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
-            ))
-        }
-
-        fun renderKeys() {
-            keyRows.removeAllViews()
-            val rows = if (latin) AnwarKeyboardLayout.englishRows else AnwarKeyboardLayout.arabicRows
-            rows.forEach { addKeyRow(it) }
-            if (latin) {
-                addKeyRow(AnwarKeyboardLayout.latinNumberRow)
-            } else {
-                addKeyRow(AnwarKeyboardLayout.arabicHamzaLetters)
-                addKeyRow(AnwarKeyboardLayout.arabicNumberRow)
-                addKeyRow(AnwarKeyboardLayout.arabicDiacritics)
-            }
-            addKeyRow(AnwarKeyboardLayout.punctuationRow)
-            addKeyRow(listOf("مسافة", "↵", "⌫"), special = true)
-            languageToggle.text = if (latin) "العودة إلى العربية" else "الانتقال إلى الإنجليزية"
-        }
-
-        languageToggle.setOnClickListener {
-            latin = !latin
-            renderKeys()
-        }
-        renderKeys()
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("لوحة مفاتيح أنوار")
-            .setView(shell)
-            .setNegativeButton("إغلاق", null)
-            .create()
-        dialog.setOnDismissListener {
-            bodyInput.showSoftInputOnFocus = restoreSystemImeOnFocus
-        }
-        dialog.show()
-        dialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.97f).toInt(),
-            WindowManager.LayoutParams.WRAP_CONTENT
-        )
     }
 
     private fun updateSelectedTable(action: String, tool: NativeWritingTool) {

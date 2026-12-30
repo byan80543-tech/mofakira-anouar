@@ -40,7 +40,6 @@ internal object NativeWritingToolCatalog {
 
     val tools = listOf(
         NativeWritingTool("date", "إدراج التاريخ", "writing", "calendar", "أدخل تاريخ اليوم بصيغة عربية.", "insert", null, null, null),
-        NativeWritingTool("custom-keyboard", "لوحة مفاتيح أنوار", "writing", "keyboard", "لوحة مستقلة لإدراج العربية والإنجليزية والحركات والأرقام وعلامات الترقيم داخل النص دون استبدال لوحة Android.", "custom", null, null, null),
         NativeWritingTool("time", "إدراج الوقت", "writing", "clock", "أدخل الوقت المحلي الحالي.", "insert", null, null, null),
         NativeWritingTool("divider", "فاصل نصي", "writing", "separator", "أضف فاصلًا مرتبًا بين المقاطع.", "insert", null, null, null),
         NativeWritingTool("quote", "كتلة اقتباس", "writing", "quote", "أنشئ مساحة مستقلة للاقتباس.", "insert", null, null, null),

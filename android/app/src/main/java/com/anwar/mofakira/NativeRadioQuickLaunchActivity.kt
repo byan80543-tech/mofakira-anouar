@@ -3,9 +3,12 @@ package com.anwar.mofakira
 import android.app.Activity
 import android.content.ComponentName
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -22,8 +25,16 @@ import java.util.concurrent.Executor
  */
 class NativeRadioQuickLaunchActivity : Activity() {
     private val directExecutor = Executor { command -> command.run() }
+    private val playbackHandler = Handler(Looper.getMainLooper())
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
+    private var playbackListener: Player.Listener? = null
+    private var playbackConfirmed = false
+    private val playbackStartTimeout = Runnable {
+        if (!playbackConfirmed && !isFinishing && !isDestroyed) {
+            showUnavailable("لم يبدأ تشغيل سورة البقرة من التسجيل المحلي. أعد المحاولة.")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,12 +95,40 @@ class NativeRadioQuickLaunchActivity : Activity() {
                         showUnavailable("تعذّر الاتصال بمشغل إذاعة أنوار.")
                         return@runOnUiThread
                     }
-                    player.repeatMode = Player.REPEAT_MODE_ONE
-                    player.setMediaItem(target)
-                    player.prepare()
-                    player.play()
-                    Toast.makeText(this, "بدأت إذاعة أنوار · سورة البقرة", Toast.LENGTH_SHORT).show()
-                    finish()
+                    playbackConfirmed = false
+                    val listener = object : Player.Listener {
+                        override fun onIsPlayingChanged(isPlaying: Boolean) {
+                            if (!isPlaying || playbackConfirmed || isFinishing || isDestroyed) return
+                            playbackConfirmed = true
+                            playbackHandler.removeCallbacks(playbackStartTimeout)
+                            Toast.makeText(
+                                this@NativeRadioQuickLaunchActivity,
+                                "بدأت إذاعة أنوار · سورة البقرة",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            finish()
+                        }
+
+                        override fun onPlayerError(error: PlaybackException) {
+                            playbackHandler.removeCallbacks(playbackStartTimeout)
+                            showUnavailable("تعذّر تشغيل سورة البقرة من التسجيل المحلي. أعد المحاولة.")
+                        }
+                    }
+                    playbackListener = listener
+                    player.addListener(listener)
+                    runCatching {
+                        player.repeatMode = Player.REPEAT_MODE_ONE
+                        player.setMediaItem(target)
+                        player.prepare()
+                        player.play()
+                        playbackHandler.postDelayed(playbackStartTimeout, PLAYBACK_START_TIMEOUT_MS)
+                        if (player.isPlaying) listener.onIsPlayingChanged(true)
+                    }.onFailure {
+                        playbackHandler.removeCallbacks(playbackStartTimeout)
+                        player.removeListener(listener)
+                        playbackListener = null
+                        showUnavailable("تعذّر بدء التشغيل المحلي لسورة البقرة.")
+                    }
                 }
             }, "Anwar-Baqara-QuickRadio").start()
         }, directExecutor)
@@ -103,6 +142,9 @@ class NativeRadioQuickLaunchActivity : Activity() {
     }
 
     override fun onDestroy() {
+        playbackHandler.removeCallbacks(playbackStartTimeout)
+        playbackListener?.let { listener -> controller?.removeListener(listener) }
+        playbackListener = null
         controller?.release()
         controller = null
         controllerFuture?.cancel(false)
@@ -113,5 +155,6 @@ class NativeRadioQuickLaunchActivity : Activity() {
     private companion object {
         const val RECITER_ID = "abdelrahman-benmoussa"
         const val BAQARAH_SURAH = 2
+        const val PLAYBACK_START_TIMEOUT_MS = 15_000L
     }
 }

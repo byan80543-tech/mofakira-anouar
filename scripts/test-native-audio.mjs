@@ -102,6 +102,14 @@ assert.match(launcher, /RECITER_ID = "abdelrahman-benmoussa"/);
 assert.match(launcher, /BAQARAH_SURAH = 2/);
 assert.match(launcher, /player\.setMediaItem\(target\)/);
 assert.match(launcher, /player\.play\(\)/);
+assert.match(launcher, /Player\.Listener/);
+assert.match(launcher, /onIsPlayingChanged\(isPlaying: Boolean\)/);
+assert.match(launcher, /onPlayerError\(error: PlaybackException\)/);
+assert.match(launcher, /PLAYBACK_START_TIMEOUT_MS/);
+assert.ok(
+  launcher.indexOf("بدأت إذاعة أنوار") > launcher.indexOf("override fun onIsPlayingChanged"),
+  "the one-tap radio announces success only after the player enters the playing state"
+);
 assert.doesNotMatch(launcher, /NativeAudioActivity::class\.java|https?:\/\//);
 
 for (const path of [
