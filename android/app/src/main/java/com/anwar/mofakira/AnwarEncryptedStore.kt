@@ -30,6 +30,12 @@ object AnwarEncryptedStore {
     private const val VERSION = 1
     private const val MAX_PLAINTEXT_BYTES = 2 * 1024 * 1024
 
+    /** Checks for an encrypted legacy envelope without attempting decryption. */
+    fun hasStoredValue(context: Context, namespace: String): Boolean {
+        require(namespace.isNotBlank()) { "Private storage namespace is required." }
+        return context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE).contains(namespace)
+    }
+
     @Synchronized
     fun read(context: Context, namespace: String): String? {
         require(namespace.isNotBlank()) { "Private storage namespace is required." }
