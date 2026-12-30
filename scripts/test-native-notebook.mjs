@@ -147,6 +147,26 @@ assert.match(activity, /EXTRA_NOTEBOOK_HANDOFF/);
 assert.match(activity, /EXTRA_NOTEBOOK_REQUIRE_REAUTH/);
 assert.match(activity, /reauthenticateAfterReturn/);
 assert.match(activity, /REQUEST_WRITING_TOOL_CENTER/);
+const advancedReturnStart = activity.indexOf('pendingNotebookToolReturn = {');
+const advancedReturnEnd = activity.indexOf(
+  'val launch = Intent(this, NativeWritingActivity::class.java)',
+  advancedReturnStart
+);
+assert.ok(advancedReturnStart >= 0 && advancedReturnEnd > advancedReturnStart,
+  'the advanced editor returns through the notebook handoff callback');
+const advancedReturn = activity.slice(advancedReturnStart, advancedReturnEnd);
+assert.match(advancedReturn, /EXTRA_NOTEBOOK_RESULT_TEXT/);
+assert.match(advancedReturn, /bodyInput\\.setText/);
+assert.match(advancedReturn, /The advanced writer returns content/);
+assert.match(advancedReturn, /saveEditor\\(\\)/,
+  'returning from the advanced editor saves the result into the active encrypted notebook card');
+assert.match(activity, /id = existing\\?\\.id \\: NoteId\\.generate\\(\\)/,
+  'the notebook save preserves the existing card identity or creates a new stable card ID');
+assert.match(activity, /notes\\[index\\] = updated/,
+  'editing a saved card updates the card record rather than leaving the content only in the editor');
+assert.match(activity, /saveEncryptedStateAsync \\{ saved ->/,
+  'the card save is committed through encrypted notebook persistence');
+
 const manualLock = activity.slice(
   activity.indexOf('private fun lockNotebookAndAuthenticate()'),
   activity.indexOf('private fun buildScreen()', activity.indexOf('private fun lockNotebookAndAuthenticate()'))
