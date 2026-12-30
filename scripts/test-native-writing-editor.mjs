@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
   bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, fileStore, notebookRepository, notebook,
-  radioLaunch, baqaraFetch, releaseWorkflow
+  radioLaunch, baqaraFetch, releaseWorkflow, recoveryStore, recoveryTest
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -30,7 +30,9 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeRadioQuickLaunchActivity.kt"),
   read("scripts/fetch-native-baqara-audio.sh"),
-  read(".github/workflows/android-release.yml")
+  read(".github/workflows/android-release.yml"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeWritingRecoveryStore.kt"),
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeWritingRecoveryStoreInstrumentedTest.kt")
 ]);
 
 // One native full-page editor; no Compose form, no in-app PWA home and no
@@ -234,6 +236,27 @@ assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/,
 assert.match(store, /NativeEncryptedFileStore\.writeText\(context, NAMESPACE, encoded\)/,
   "new drafts are stored in the app-private encrypted document file");
 assert.match(store, /private fun readStoredSnapshot\(context: Context\)/);
+assert.match(store, /fun beginSafeRecovery\(context: Context\)/,
+  "load failure must expose an explicit, user-approved isolated recovery action");
+assert.match(store, /NativeWritingRecoveryStore\.readSnapshot/);
+assert.match(store, /NativeWritingRecoveryStore\.writeSnapshot/);
+assert.match(store, /if \(usesRecoveryStore\(context\)\)/,
+  "recovery mode must route reads and writes away from the inaccessible original key");
+assert.match(store, /legacySnapshotWasPresent/);
+assert.match(activity, /setPositiveButton\("فتح مساحة مستقلة"\)/,
+  "the user must explicitly choose to start the separate recovery workspace");
+assert.match(activity, /startSafeWritingRecovery\(\)/);
+assert.match(activity, /withContext\(Dispatchers\.IO\)/,
+  "snapshot recovery runs away from the UI thread");
+assert.match(recoveryStore, /anwar_native_writing_recovery_aes_gcm_v1/);
+assert.match(recoveryStore, /anwar-native-writing-recovery/);
+assert.match(recoveryStore, /fun readSnapshot\(context: Context\): String\?/);
+assert.match(recoveryStore, /fun writeSnapshot\(context: Context, snapshot: String\)/);
+assert.match(recoveryTest, /isolatedRecoverySnapshotLeavesExistingEncryptedDocumentBytesUntouched/);
+assert.match(recoveryTest, /assertArrayEquals/);
+assert.match(encryptedStore, /fun hasStoredValue\(context: Context, namespace: String\): Boolean/);
+assert.match(activity, /أبقينا ملفات التشفير الأصلية كما هي/);
+
 assert.match(fileStore, /CipherOutputStream/);
 assert.match(fileStore, /CipherInputStream/);
 assert.match(fileStore, /Os\.rename/);
