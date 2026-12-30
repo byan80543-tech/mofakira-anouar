@@ -24,7 +24,8 @@ const hidePanel = controls.slice(
 );
 assert.doesNotMatch(hidePanel, /controller\.stop\(\)/,
   "closing the inline panel must not stop the independent scrolling controller");
-assert.match(controls, /fun actionButton\([\s\S]*?إيقاف التمرير التلقائي[\s\S]*?controller\.stop\(\)/);
+assert.match(controls, /إيقاف التمرير التلقائي/);
+assert.match(controls, /actionButton\("■", "إيقاف التمرير التلقائي"\) \{ controller\.stop\(\) \}/);
 assert.match(controls, /ضبط سرعة التمرير من 10 إلى 180/);
 assert.match(controls, /NativeTextAutoScrollGlyphView/);
 
