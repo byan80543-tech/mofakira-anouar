@@ -2,6 +2,10 @@ package com.anwar.mofakira
 
 import android.text.InputType
 import android.view.ViewGroup
+import android.view.MotionEvent
+import android.widget.FrameLayout
+import android.widget.ScrollView
+import android.os.SystemClock
 import android.view.inputmethod.EditorInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -47,6 +51,89 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
             scenario.close()
         }
     }
+
+    @Test
+    fun manualWritingFieldScrollsWithoutTreatingSwipeAsImeTap() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                val frame = FrameLayout(activity)
+                val scroll = ScrollView(activity)
+                val field = AnwarSystemEditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    minLines = 80
+                    setText((1..120).joinToString("\n") { "سطر كتابة طويل رقم $it" })
+                }
+                val keyboard = AnwarInAppKeyboard(activity)
+                keyboard.attachManually(field)
+                var clicks = 0
+                field.setOnClickListener { clicks++ }
+                scroll.addView(field, ScrollView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+                frame.addView(scroll, FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dpForTest(activity, 240)
+                ))
+                root.addView(frame, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dpForTest(activity, 240)
+                ))
+
+                frame.measure(
+                    View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(dpForTest(activity, 240), View.MeasureSpec.EXACTLY)
+                )
+                frame.layout(0, 0, 720, dpForTest(activity, 240))
+                scroll.measure(
+                    View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(dpForTest(activity, 240), View.MeasureSpec.EXACTLY)
+                )
+                scroll.layout(0, 0, 720, dpForTest(activity, 240))
+
+                val downTime = SystemClock.uptimeMillis()
+                fun dispatch(action: Int, y: Float, offset: Long) {
+                    val event = MotionEvent.obtain(
+                        downTime,
+                        downTime + offset,
+                        action,
+                        100f,
+                        y,
+                        0
+                    )
+                    scroll.dispatchTouchEvent(event)
+                    event.recycle()
+                }
+
+                dispatch(MotionEvent.ACTION_DOWN, 205f, 0)
+                dispatch(MotionEvent.ACTION_MOVE, 135f, 45)
+                dispatch(MotionEvent.ACTION_MOVE, 70f, 90)
+                dispatch(MotionEvent.ACTION_MOVE, 25f, 135)
+                dispatch(MotionEvent.ACTION_UP, 15f, 170)
+
+                assertTrue("A vertical swipe over a long editor must scroll its parent.", scroll.scrollY > 0)
+                assertEquals(
+                    "A swipe must not fire the explicit tap listener that opens the IME.",
+                    0,
+                    clicks
+                )
+                assertFalse("The manual field must not auto-open the IME on focus.", field.showSoftInputOnFocus)
+
+                // A real tap must still be delivered to EditText unchanged.
+                dispatch(MotionEvent.ACTION_DOWN, 100f, 220)
+                dispatch(MotionEvent.ACTION_UP, 100f, 250)
+                assertEquals("A deliberate tap must remain a click.", 1, clicks)
+                keyboard.dispose()
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    private fun dpForTest(activity: android.app.Activity, value: Int): Int =
+        (value * activity.resources.displayMetrics.density).toInt()
 
     @Test
     fun passwordFieldUsesSystemEditorWithoutExposingPlainTextTools() {
