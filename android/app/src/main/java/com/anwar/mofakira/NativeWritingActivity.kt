@@ -59,8 +59,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.core.graphics.PathParser
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import java.util.Locale
 import java.util.Date
@@ -132,6 +134,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var paperStyle = "plain"
     private var workType = "auto"
     private var lastSaveError: String? = null
+    private var pendingRecoveryNotice: String? = null
     private var toolSelectionStart = 0
     private var toolSelectionEnd = 0
     private val writingTables = mutableListOf<NativeWritingTable>()
@@ -651,8 +654,10 @@ class NativeWritingActivity : ComponentActivity() {
         lastSaveError = null
         loading = false
         saving = false
+        val recoveryNotice = pendingRecoveryNotice
+        pendingRecoveryNotice = null
         setStatus(
-            if (isNotebookHandoff())
+            recoveryNotice ?: if (isNotebookHandoff())
                 "مركز الأدوات مرتبط بالعمل المفتوح؛ لن تُستبدل مسودة الكتابة العامة."
             else if (draft.updatedAt > 0L && draft.text.isNotBlank())
                 "استُعيدت آخر كتابة محفوظة."
@@ -683,10 +688,11 @@ class NativeWritingActivity : ComponentActivity() {
         AlertDialog.Builder(this)
             .setTitle("تعذّر فتح مساحة الكتابة")
             .setMessage(
-                message + "\n\nأبقينا التحرير مقفلاً لأننا لم نتحقق من المسودة المشفرة. " +
-                    "لم ننشئ مسودة بديلة ولم نكتب فوق النسخة السابقة."
+                message + "\n\nأبقينا ملفات التشفير الأصلية كما هي. يمكنك فتح مساحة مستقلة؛ " +
+                    "سنحاول أولاً استعادة نسخة قديمة إضافية إن كانت قابلة للقراءة، ولن نكتب فوق الملفات السابقة."
             )
-            .setPositiveButton("فهمت", null)
+            .setPositiveButton("فتح مساحة مستقلة") { _, _ -> startSafeWritingRecovery() }
+            .setNegativeButton("إغلاق", null)
             .show()
         loading = false
         saving = false
@@ -694,6 +700,39 @@ class NativeWritingActivity : ComponentActivity() {
         bodyInput.isEnabled = false
         titleInput.isEnabled = false
         updateProsodyAvailability()
+    }
+
+    private fun startSafeWritingRecovery() {
+        if (isFinishing || isDestroyed) return
+        loading = true
+        saving = false
+        storageAvailable = false
+        bodyInput.isEnabled = false
+        titleInput.isEnabled = false
+        setStatus("يجري تجهيز مساحة كتابة مستقلة مع إبقاء الملفات السابقة كما هي…")
+
+        lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    NativeWritingStore.beginSafeRecovery(applicationContext)
+                }
+                pendingRecoveryNotice = when {
+                    result.restoredLegacySnapshot ->
+                        "استُعيدت نسخة قديمة قابلة للقراءة في مساحة مستقلة؛ بقي الملف المشفر الأصلي محفوظاً."
+                    result.legacySnapshotWasPresent ->
+                        "فُتحت مساحة كتابة مستقلة. تعذّرت قراءة النسخة القديمة الإضافية؛ أبقيناها وملفات التشفير الأصلية دون تغيير."
+                    else ->
+                        "فُتحت مساحة كتابة مستقلة جديدة؛ بقيت ملفات المسودة المشفرة السابقة محفوظة دون تغيير."
+                }
+                writingViewModel.loadDraft()
+            } catch (error: Exception) {
+                loading = false
+                storageAvailable = false
+                val message = error.message ?: "تعذّر تجهيز مساحة الكتابة المستقلة."
+                setStatus(message)
+                Toast.makeText(this@NativeWritingActivity, message, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun handleDraftSaveCompleted(savedRevision: Long) {
