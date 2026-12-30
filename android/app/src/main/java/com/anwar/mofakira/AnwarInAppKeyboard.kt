@@ -40,6 +40,8 @@ internal object AnwarKeyboardLayout {
 internal class AnwarInAppKeyboard(private val activity: Activity) {
     private var activeField: EditText? = null
     private val attached = Collections.newSetFromMap(WeakHashMap<EditText, Boolean>())
+    internal var manualTapRequestsForInstrumentation = 0
+        private set
 
     /** Kept for source compatibility with old instrumentation helpers. */
     internal val panelForInstrumentation: View? get() = null
@@ -84,7 +86,10 @@ internal class AnwarInAppKeyboard(private val activity: Activity) {
             // Manual fields open Android IME only from their explicit click
             // action. AnwarSystemEditText also rejects click completion after
             // a drag, so long documents scroll without opening the keyboard.
-            (field as? AnwarSystemEditText)?.enableManualImeScrollGestureGate()
+            (field as? AnwarSystemEditText)?.enableManualImeScrollGestureGate {
+                manualTapRequestsForInstrumentation++
+                showFor(field)
+            }
         }
         field.onFocusChangeListener = View.OnFocusChangeListener { view, focused ->
             onFocusChanged?.invoke(focused)
