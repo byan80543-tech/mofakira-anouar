@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.EditorInfo
@@ -63,6 +65,81 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
 internal class AnwarSystemEditText(context: Context) : EditText(context) {
     private var rememberedSelectionStart = 0
     private var rememberedSelectionEnd = 0
+    private var manualImeScrollGestureGateEnabled = false
+    private var manualGestureDownX = 0f
+    private var manualGestureDownY = 0f
+    private var manualGestureDragged = false
+    private val manualGestureTouchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+    /**
+     * Keep normal EditText caret/selection handling for taps, but prevent a
+     * vertical document-scroll gesture from being reported as a click.
+     *
+     * The writing fields live inside ScrollViews and can be much taller than
+     * the viewport. The inherited EditText hit rectangle therefore still
+     * contains the finger after a long swipe; without this gate ACTION_UP may
+     * call performClick() and the manual-IME click listener opens the keyboard.
+     */
+    internal fun enableManualImeScrollGestureGate() {
+        manualImeScrollGestureGateEnabled = true
+        showSoftInputOnFocus = false
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!manualImeScrollGestureGateEnabled) return super.onTouchEvent(event)
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                manualGestureDownX = event.x
+                manualGestureDownY = event.y
+                manualGestureDragged = false
+                val handled = super.onTouchEvent(event)
+                // TextView may ask its parent not to intercept while it tracks
+                // selection. Let the containing ScrollView evaluate movement.
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return handled
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!manualGestureDragged &&
+                    (kotlin.math.abs(event.x - manualGestureDownX) > manualGestureTouchSlop ||
+                     kotlin.math.abs(event.y - manualGestureDownY) > manualGestureTouchSlop)
+                ) {
+                    manualGestureDragged = true
+                }
+                val handled = super.onTouchEvent(event)
+                if (manualGestureDragged) {
+                    // Release the parent after TextView has processed this move;
+                    // the next MOVE can then be intercepted by ScrollView.
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                return handled
+            }
+            MotionEvent.ACTION_UP -> {
+                // Keep the dragged flag set while super handles ACTION_UP,
+                // because that is where View may invoke performClick().
+                val handled = super.onTouchEvent(event)
+                manualGestureDragged = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return handled
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                val handled = super.onTouchEvent(event)
+                manualGestureDragged = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return handled
+            }
+            else -> return super.onTouchEvent(event)
+        }
+    }
+
+    override fun performClick(): Boolean {
+        if (manualImeScrollGestureGateEnabled && manualGestureDragged) {
+            // A swipe is navigation, not a tap; do not dispatch the app's click
+            // listener (which explicitly requests the system keyboard).
+            return true
+        }
+        return super.performClick()
+    }
 
     init {
         showSoftInputOnFocus = true
