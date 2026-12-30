@@ -9,6 +9,18 @@ const gate = readFileSync(
   new URL("../android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt", import.meta.url),
   "utf8"
 );
+const main = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/MainActivity.kt", import.meta.url),
+  "utf8"
+);
+const home = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt", import.meta.url),
+  "utf8"
+);
+const notebook = readFileSync(
+  new URL("../android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt", import.meta.url),
+  "utf8"
+);
 const manifest = readFileSync(
   new URL("../android/app/src/main/AndroidManifest.xml", import.meta.url),
   "utf8"
@@ -77,11 +89,19 @@ assert.match(activity, /private const val MAX_BITMAP_PIXELS = 8_000_000L/);
 assert.doesNotMatch(activity, /WebView|JavascriptInterface|http:\/\/|https:\/\//,
   "The local PDF reader has no WebView bridge or remote book fetch.");
 
-assert.ok(gate.includes("NativeLibraryActivity::class.java"),
-  "The visible library gateway opens the native library manager.");
-assert.ok(gate.includes("مكتبة أنوار الأصلية"));
+assert.doesNotMatch(gate, /NativeLibraryActivity::class\.java|مكتبة أنوار الأصلية/,
+  "The religious-services gateway no longer exposes the phone-file library shortcut.");
+assert.match(gate, /private fun tasbihShortcut\(\)/);
+assert.match(gate, /NativeTasbihActivity::class\.java/,
+  "the removed religious-gate library action is replaced by the native Tasbih screen.");
+assert.ok(main.includes("onOpenPdfLibrary = { open(NativeLibraryActivity::class.java) }"),
+  "the native home still routes to the separate PDF library.");
+assert.ok(home.includes('HomeServiceItem("مكتبة أنوار الأصلية")'),
+  "the normal home retains its PDF library entry.");
+assert.ok(notebook.includes('"فتح مكتبة أنوار الأصلية"'),
+  "the saved-work archive retains access to the separate PDF library.");
 assert.doesNotMatch(gate, /LegacyWebActivity|openLibraryOptions/,
-  "The library gateway does not expose a legacy web route.");
+  "the religious gateway does not expose a legacy web route.");
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.match(manifest, /android:name="\.NativePdfLibraryActivity"[\s\S]*?android:exported="false"/,
   "The native PDF reader is registered as a private Android activity.");
