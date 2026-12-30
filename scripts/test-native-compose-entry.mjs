@@ -62,7 +62,7 @@ has(main, "NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true");
 has(main, "Intent(this, NativeNotebookActivity::class.java)");
 has(main, "NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true");
 has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false");
-has(read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"), 'iconButton("tools", "مركز أدوات أنوار", 42)');
+has(writing, 'iconButton("tools", "مركز أدوات أنوار", 42)');
 const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
 has(writingEntry, "Intent(this, NativeNotebookActivity::class.java)", "writing opens through the encrypted notebook gate");
 has(writingEntry, "if (openTools)", "the advanced tool center is an authenticated route");
