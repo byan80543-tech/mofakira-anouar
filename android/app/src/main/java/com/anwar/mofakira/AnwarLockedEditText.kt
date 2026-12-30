@@ -61,11 +61,50 @@ internal class AnwarLockedEditText(context: Context) : EditText(context) {
  * from these fields; compliance is controlled by the selected IME.
  */
 internal class AnwarSystemEditText(context: Context) : EditText(context) {
+    private var rememberedSelectionStart = 0
+    private var rememberedSelectionEnd = 0
+
     init {
         showSoftInputOnFocus = true
         isFocusable = true
         isFocusableInTouchMode = true
         isCursorVisible = true
+    }
+
+    /**
+     * Mirrors the web editor's document-level selectionchange bookmark.
+     * Keep the last valid caret/range even when a toolbar or dialog takes focus.
+     */
+    override fun onSelectionChanged(selStart: Int, selEnd: Int) {
+        super.onSelectionChanged(selStart, selEnd)
+        val length = text?.length ?: 0
+        if (selStart in 0..length && selEnd in 0..length) {
+            rememberedSelectionStart = selStart
+            rememberedSelectionEnd = selEnd
+        }
+    }
+
+    fun captureSavedSelection(): Pair<Int, Int> {
+        val length = text?.length ?: 0
+        val currentStart = selectionStart
+        val currentEnd = selectionEnd
+        if (currentStart in 0..length && currentEnd in 0..length) {
+            rememberedSelectionStart = currentStart
+            rememberedSelectionEnd = currentEnd
+        }
+        val start = rememberedSelectionStart.coerceIn(0, length)
+        val end = rememberedSelectionEnd.coerceIn(0, length)
+        return minOf(start, end) to maxOf(start, end)
+    }
+
+    fun restoreSavedSelection(start: Int, end: Int) {
+        val length = text?.length ?: 0
+        val safeStart = start.coerceIn(0, length)
+        val safeEnd = end.coerceIn(0, length)
+        requestFocus()
+        setSelection(safeStart, safeEnd)
+        rememberedSelectionStart = safeStart
+        rememberedSelectionEnd = safeEnd
     }
 
     override fun onCheckIsTextEditor(): Boolean = true
