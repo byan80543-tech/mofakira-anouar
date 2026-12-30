@@ -204,6 +204,12 @@ assert.match(activity, /BackgroundColorSpan\(AnwarAndroidPalette\.SurfaceVariant
 assert.match(activity, /editor\.setSelection\(firstPromptStart, firstPromptEnd\)/);
 assert.match(activity, /marginStart = dp\(16\)[\s\S]*?marginEnd = dp\(4\)/,
   "the poem analysis action has clear spacing from the shield in the first editor");
+assert.equal((activity.match(/val insertionSelection = currentPoetryInsertionSelection\(bodyInput\)/g) || []).length, 3,
+  "the primary insert menu and both direct verse buttons capture the caret before insertion");
+assert.equal((activity.match(/insertPoetryCouplet\(bodyInput, insertionSelection\)/g) || []).length, 3,
+  "all three primary-editor verse insertion paths use the captured selection");
+assert.equal((activity.match(/isFocusable = false/g) || []).length, 4,
+  "the primary editor's insert/verse actions preserve focus in the text field");
 assert.match(activity, /editor\.requestFocus\(\)\s*\n\s*inAppKeyboard\.showFor\(editor\)/, "the two-part verse prompts immediately open the Android keyboard");
 assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
   "the writing editor has no microphone, permission request or speech-recognition entry point");
