@@ -104,7 +104,7 @@ class NativePoetryInsertionInstrumentedTest {
                 )
 
                 assertEquals("أول\nبيت\nآخر", editor.text.toString())
-                assertEquals(editor.text.indexOf("العجز: ") + "العجز: ".length, editor.selectionStart)
+                assertEquals(editor.text.indexOf("بيت") + "بيت".length, editor.selectionStart)
                 assertTrue(editor.hasFocus())
             }
         } finally {
