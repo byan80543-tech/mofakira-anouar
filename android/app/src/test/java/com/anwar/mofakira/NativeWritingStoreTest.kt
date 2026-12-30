@@ -16,7 +16,7 @@ class NativeWritingStoreTest {
             .put("format", "anwar-native-writing-draft")
             .put("version", 1)
             .put("title", "فاصل")
-            .put("text", "⁣\\n")
+            .put("text", "\u2063\n")
             .put("updatedAt", 1_800_000_000_000L)
             .put("formats", JSONArray().put(format))
             .put("tables", JSONArray())
