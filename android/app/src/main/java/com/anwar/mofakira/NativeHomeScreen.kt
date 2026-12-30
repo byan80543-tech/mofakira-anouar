@@ -197,7 +197,7 @@ fun NativeHomeScreen(
                             }
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                "صفحة كتابة جديدة",
+                                "مفكرة جديدة",
                                 color = mainText,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -228,7 +228,7 @@ fun NativeHomeScreen(
                         ) {
                             HomeGlyphIcon(HomeGlyph.TOOLS, accent, Modifier.size(25.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("أدوات الكتابة", color = mainText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                                Text("محرر متقدم", color = mainText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                             }
                             Text("‹", color = mutedText, fontSize = 27.sp)
                         }
