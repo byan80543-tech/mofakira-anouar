@@ -9,7 +9,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 const [
   activity, classifier, classifierTests, runtime, store, catalog,
   bridge, home, main, manifest, gradle, workflow, parity, encryptedStore, fileStore, notebookRepository, notebook,
-  radioLaunch, baqaraFetch, releaseWorkflow, recoveryStore, recoveryTest
+  radioLaunch, baqaraFetch, releaseWorkflow, recoveryStore, recoveryTest, writingDraftRepository
 ] = await Promise.all([
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingActivity.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingClassifier.kt"),
@@ -32,7 +32,8 @@ const [
   read("scripts/fetch-native-baqara-audio.sh"),
   read(".github/workflows/android-release.yml"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingRecoveryStore.kt"),
-  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeWritingRecoveryStoreInstrumentedTest.kt")
+  read("android/app/src/androidTest/java/com/anwar/mofakira/NativeWritingRecoveryStoreInstrumentedTest.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeWritingRepository.kt")
 ]);
 
 const poetryInsertion = await read("android/app/src/main/java/com/anwar/mofakira/NativePoetryInsertion.kt");
@@ -310,6 +311,8 @@ assert.match(activity, /if \(lockWritingAfterSave\)[\s\S]*?launchWritingDeviceGa
   "the lock action must wait for successful encrypted save verification");
 assert.match(activity, /NativeNotebookActivity\.EXTRA_OPEN_WRITING_AFTER_AUTH, true/);
 assert.match(notebook, /EXTRA_OPEN_WRITING_AFTER_AUTH/);
+assert.match(writingDraftRepository, /val draft = handoffDraft \?: repository\.loadDraft\(\)/,
+  "a notebook handoff must use its supplied blank/card draft instead of restoring the shared standalone draft");
 assert.match(notebook, /BiometricPrompt\(/);
 assert.match(notebook, /openAfterDeviceAuthentication\(\)/);
 assert.match(notebook, /if \(openWritingAfterAuth\)[\s\S]*?NativeWritingActivity::class\.java/,
