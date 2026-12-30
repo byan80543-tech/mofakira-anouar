@@ -35,6 +35,9 @@ const [
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeWritingRecoveryStoreInstrumentedTest.kt")
 ]);
 
+const poetryInsertion = await read("android/app/src/main/java/com/anwar/mofakira/NativePoetryInsertion.kt");
+const systemEditText = await read("android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt");
+
 // One native full-page editor; no Compose form, no in-app PWA home and no
 // separate prosody activity reachable from the writing flow.
 assert.match(activity, /class NativeWritingActivity : ComponentActivity\(\)/);
@@ -403,12 +406,20 @@ assert.match(activity, /private fun insertDividerBlock/);
 assert.match(activity, /NativeDividerSpan/);
 assert.match(activity, /private fun currentPoetryInsertionSelection/);
 assert.match(activity, /private fun insertPoetryVerse\(selection: Pair<Int, Int>\? = null\)/);
+assert.match(activity, /NativePoetryInsertion\.showComposer/,
+  "the advanced editor uses the same two-cell composer as the primary notebook");
 assert.match(activity, /insertPoetryVerse\(insertionSelection\)/,
-  "the advanced editor captures the caret before its insert dialog takes focus");
-assert.match(activity, /val verseTemplate = rightLabel \+ rightPrompt \+ "\\n" \+ leftLabel \+ leftPrompt \+ "\\n"/,
-  "the advanced editor inserts صدر and عجز as two actual Android paragraphs");
-assert.doesNotMatch(activity, /TabStopSpan\.Standard|\\t\\tالعجز/,
-  "the poem template no longer relies on tabs that can collapse or wrap unpredictably");
+  "the advanced editor passes its saved caret through the insert flow");
+assert.match(poetryInsertion, /val \(sadrColumn, sadrInput\)/);
+assert.match(poetryInsertion, /val \(ajuzColumn, ajuzInput\)/);
+assert.match(poetryInsertion, /fun insertAtSelection\(/);
+assert.match(poetryInsertion, /val firstLabel = "الصدر: "/);
+assert.match(poetryInsertion, /val secondLabel = "العجز: "/);
+assert.match(poetryInsertion, /editable\.replace\(start, end, prefix \+ block \+ suffix\)/);
+assert.match(systemEditText, /override fun onSelectionChanged\(selStart: Int, selEnd: Int\)/);
+assert.match(systemEditText, /fun captureSavedSelection\(\)/);
+assert.doesNotMatch(activity + poetryInsertion, /TabStopSpan\.Standard|\\t\\tالعجز|اكتب الشطر الأول|اكتب الشطر الثاني/,
+  "native insertion no longer injects static prompt text or fragile tab stops");
 assert.equal((activity.match(/dockGlyphButton\("plus"[\s\S]*?isFocusable = false/g) || []).length, 2,
   "both advanced-editor insert entry points preserve the EditText caret rather than taking focus");
 assert.match(activity, /3 -> applyTextBlock\("H2"\)/);
