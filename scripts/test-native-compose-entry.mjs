@@ -60,12 +60,15 @@ has(main, "onOpenNativeWriting = { openPrimaryWriting(openTools = false, createN
 has(main, "onOpenNotebook = { openPrimaryWriting(openTools = false) }");
 has(main, "NativeNotebookActivity.EXTRA_CREATE_NEW_NOTE_AFTER_AUTH, true");
 has(main, "Intent(this, NativeNotebookActivity::class.java)");
-has(main, "NativeNotebookActivity.EXTRA_OPEN_WRITING_AFTER_AUTH, true");
-has(main, "NativeWritingActivity.EXTRA_OPEN_TOOL_CENTER, false");
-has(writing, 'iconButton("tools", "مركز أدوات أنوار", 42)');
+has(main, "NativeNotebookActivity.EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH, true");
 const writingEntry = main.slice(main.indexOf("private fun openPrimaryWriting"), main.length);
+lacks(writingEntry, /EXTRA_OPEN_WRITING_AFTER_AUTH|EXTRA_OPEN_TOOL_CENTER/,
+  "the home shortcut starts a fresh card-backed advanced editor, not the standalone draft path");
+has(writing, 'iconButton("tools", "مركز أدوات أنوار", 42)');
 has(writingEntry, "Intent(this, NativeNotebookActivity::class.java)", "writing opens through the encrypted notebook gate");
 has(writingEntry, "if (openTools)", "the advanced tool center is an authenticated route");
+has(writingEntry, "EXTRA_OPEN_ADVANCED_CARD_WRITER_AFTER_AUTH",
+  "the advanced editor starts from a new encrypted notebook card");
 has(main, "setContent {");
 
 has(theme, "lightColorScheme");
