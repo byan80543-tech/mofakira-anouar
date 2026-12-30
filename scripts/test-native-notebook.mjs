@@ -6,6 +6,8 @@ const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
+const poetryInsertion = read('android/app/src/main/java/com/anwar/mofakira/NativePoetryInsertion.kt');
+const systemEditText = read('android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt');
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const sharedNotebookModels = read('android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt');
 const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
@@ -188,20 +190,23 @@ assert.match(activity, /UnderlineSpan\(\)/, "underline formatting is available")
 assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\(255, 242, 168\)\)/, "text highlighting is available");
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
-assert.match(activity, /insertPoetryCouplet\(bodyInput(?:, insertionSelection)?\)/, "the editor can insert a two-part poetry line using the saved caret when a menu or toolbar action takes focus");
+assert.match(activity, /NativePoetryInsertion\.showComposer/, "the primary editor uses the native two-field verse composer");
 assert.match(activity, /private fun currentPoetryInsertionSelection\(editor: EditText\)/);
-assert.match(activity, /private fun insertPoetryCouplet\(editor: EditText, selection: Pair<Int, Int>\? = null\)/);
+assert.match(activity, /private fun insertPoetryCouplet\([\s\S]*?onInserted: \(\) -> Unit/);
 assert.match(activity, /insertPoetryCouplet\(bodyInput, insertionSelection\)/,
-  "the primary notebook captures the caret before its insert menu takes focus");
-assert.match(activity, /val rightLabel = "الصدر: "/);
-assert.match(activity, /val leftLabel = "العجز: "/);
-assert.match(activity, /val verseTemplate = rightLabel \+ rightPrompt \+ "\\n" \+ leftLabel \+ leftPrompt \+ "\\n"/,
-  "the primary notebook inserts صدر and عجز as two actual Android paragraphs");
-assert.doesNotMatch(activity, /TabStopSpan\.Standard|\\t\\tالعجز/,
-  "the first editor no longer depends on fragile tab stops");
-assert.match(activity, /ForegroundColorSpan\(AnwarAndroidPalette\.PrimaryDark\)/);
-assert.match(activity, /BackgroundColorSpan\(AnwarAndroidPalette\.SurfaceVariant\)/);
-assert.match(activity, /editor\.setSelection\(firstPromptStart, firstPromptEnd\)/);
+  "the primary notebook carries the saved caret through to the composer");
+assert.match(poetryInsertion, /val \(sadrColumn, sadrInput\)/);
+assert.match(poetryInsertion, /val \(ajuzColumn, ajuzInput\)/);
+assert.match(poetryInsertion, /fun insertAtSelection\(/);
+assert.match(poetryInsertion, /val firstLabel = "الصدر: "/);
+assert.match(poetryInsertion, /val secondLabel = "العجز: "/);
+assert.match(poetryInsertion, /AlignmentSpan\.Standard\(Layout\.Alignment\.ALIGN_CENTER\)/);
+assert.match(poetryInsertion, /editable\.replace\(start, end, prefix \+ block \+ suffix\)/);
+assert.doesNotMatch(activity + poetryInsertion, /TabStopSpan\.Standard|\\t\\tالعجز|اكتب الشطر الأول|اكتب الشطر الثاني/,
+  "poetry insertion no longer uses a fragile tab row or literal prompt text");
+assert.match(systemEditText, /override fun onSelectionChanged\(selStart: Int, selEnd: Int\)/);
+assert.match(systemEditText, /rememberedSelectionStart/);
+assert.match(systemEditText, /fun restoreSavedSelection\(start: Int, end: Int\)/);
 assert.match(activity, /marginStart = dp\(16\)[\s\S]*?marginEnd = dp\(4\)/,
   "the poem analysis action has clear spacing from the shield in the first editor");
 assert.equal((activity.match(/val insertionSelection = currentPoetryInsertionSelection\(bodyInput\)/g) || []).length, 3,
@@ -210,7 +215,7 @@ assert.equal((activity.match(/insertPoetryCouplet\(bodyInput, insertionSelection
   "all three primary-editor verse insertion paths use the captured selection");
 assert.equal((activity.match(/isFocusable = false/g) || []).length, 4,
   "the primary editor's insert/verse actions preserve focus in the text field");
-assert.match(activity, /editor\.requestFocus\(\)\s*\n\s*inAppKeyboard\.showFor\(editor\)/, "the two-part verse prompts immediately open the Android keyboard");
+assert.match(poetryInsertion, /keyboard\.showFor\(editor\)/, "the composer returns focus to the document and restores the system keyboard after insertion");
 assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
   "the writing editor has no microphone, permission request or speech-recognition entry point");
 assert.match(activity, /TextToSpeech\.QUEUE_FLUSH/, "the editor can read text aloud");
