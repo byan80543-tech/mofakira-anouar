@@ -2602,7 +2602,7 @@ class NativeNotebookActivity : FragmentActivity() {
 
         var scrollSpeedDpPerSecond = 54f
         val scrollSpeedLabel = TextView(this).apply {
-            text = "سرعة التمرير: 54 نقطة/ث"
+            text = "سرعة التمرير: 54 وحدة/ث"
             textSize = 10.5f
             setTextColor(AnwarAndroidPalette.PrimaryDark)
             gravity = Gravity.CENTER
@@ -2618,7 +2618,7 @@ class NativeNotebookActivity : FragmentActivity() {
         scrollSpeedControl.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 scrollSpeedDpPerSecond = (progress + 10).toFloat()
-                scrollSpeedLabel.text = "سرعة التمرير: \${progress + 10} نقطة/ث"
+                scrollSpeedLabel.text = "سرعة التمرير: \${progress + 10} وحدة/ث"
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
@@ -2737,15 +2737,15 @@ class NativeNotebookActivity : FragmentActivity() {
             }
         }
         bodyArea.addView(scrollControlPanel, FrameLayout.LayoutParams(
-            dp(174), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END
+            dp(174), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START
         ).apply {
-            marginEnd = dp(8)
+            marginStart = dp(8)
             bottomMargin = dp(57)
         })
         bodyArea.addView(scrollControlBubble, FrameLayout.LayoutParams(
-            dp(44), dp(44), Gravity.BOTTOM or Gravity.END
+            dp(44), dp(44), Gravity.BOTTOM or Gravity.START
         ).apply {
-            marginEnd = dp(8)
+            marginStart = dp(8)
             bottomMargin = dp(8)
         })
 
