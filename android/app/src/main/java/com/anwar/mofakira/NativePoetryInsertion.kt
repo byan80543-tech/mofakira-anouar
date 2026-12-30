@@ -221,10 +221,10 @@ internal object NativePoetryInsertion {
         }
 
         val (sadrColumn, sadrInput) = createCell(
-            "الصدر", "اكتب الشطر الأول كاملاً", SADR_TAG, EditorInfo.IME_ACTION_NEXT
+            "الصدر", "أدخل الصدر كاملاً", SADR_TAG, EditorInfo.IME_ACTION_NEXT
         )
         val (ajuzColumn, ajuzInput) = createCell(
-            "العجز", "اكتب الشطر الثاني كاملاً", AJUZ_TAG, EditorInfo.IME_ACTION_DONE
+            "العجز", "أدخل العجز كاملاً", AJUZ_TAG, EditorInfo.IME_ACTION_DONE
         )
         cells.addView(sadrColumn, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
