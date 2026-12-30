@@ -2207,9 +2207,10 @@ class NativeNotebookActivity : FragmentActivity() {
             val insertionSelection = currentPoetryInsertionSelection(bodyInput)
             showMenu(anchor, listOf(
                 "إدراج بيت شعري" to {
-                    insertPoetryCouplet(bodyInput, insertionSelection)
-                    selectedPaper = "poetry"
-                    bodyInput.background = paperBackground(selectedPaper, 12)
+                    insertPoetryCouplet(bodyInput, insertionSelection) {
+                        selectedPaper = "poetry"
+                        bodyInput.background = paperBackground(selectedPaper, 12)
+                    }
                 },
                 "قراءة النص" to { readEditorAloud() },
                 "نسخ النص" to {
@@ -2652,9 +2653,10 @@ class NativeNotebookActivity : FragmentActivity() {
         })
         addDockAction(writingRow, editorDockGlyphButton("quote", "إدراج بيت شعري") {
             val insertionSelection = currentPoetryInsertionSelection(bodyInput)
-            insertPoetryCouplet(bodyInput, insertionSelection)
-            selectedPaper = "poetry"
-            bodyInput.background = paperBackground(selectedPaper, 12)
+            insertPoetryCouplet(bodyInput, insertionSelection) {
+                selectedPaper = "poetry"
+                bodyInput.background = paperBackground(selectedPaper, 12)
+            }
         }.apply {
             isFocusable = false
             isFocusableInTouchMode = false
@@ -2738,9 +2740,10 @@ class NativeNotebookActivity : FragmentActivity() {
         })
         addCompactAction(editorDockGlyphButton("quote", "إدراج بيت شعري") {
             val insertionSelection = currentPoetryInsertionSelection(bodyInput)
-            insertPoetryCouplet(bodyInput, insertionSelection)
-            selectedPaper = "poetry"
-            bodyInput.background = paperBackground(selectedPaper, 12)
+            insertPoetryCouplet(bodyInput, insertionSelection) {
+                selectedPaper = "poetry"
+                bodyInput.background = paperBackground(selectedPaper, 12)
+            }
         }.apply {
             isFocusable = false
             isFocusableInTouchMode = false
@@ -2871,63 +2874,23 @@ class NativeNotebookActivity : FragmentActivity() {
         editor.setSelection((high + starts.size).coerceAtMost(editable.length))
     }
 
-    private fun currentPoetryInsertionSelection(editor: EditText): Pair<Int, Int> {
-        val editable = editor.text
-        val selectionStart = Selection.getSelectionStart(editable)
-        val selectionEnd = Selection.getSelectionEnd(editable)
-        if (selectionStart !in 0..editable.length || selectionEnd !in 0..editable.length) {
-            return editable.length to editable.length
-        }
-        return minOf(selectionStart, selectionEnd) to maxOf(selectionStart, selectionEnd)
-    }
+    private fun currentPoetryInsertionSelection(editor: EditText): Pair<Int, Int> =
+        NativePoetryInsertion.captureSelection(editor)
 
-    private fun insertPoetryCouplet(editor: EditText, selection: Pair<Int, Int>? = null) {
-        val editable = editor.text
-        val requested = selection ?: currentPoetryInsertionSelection(editor)
-        val start = minOf(requested.first, requested.second).coerceIn(0, editable.length)
-        val end = maxOf(requested.first, requested.second).coerceIn(start, editable.length)
-        val prefix = if (start > 0 && editable[start - 1] != '\n') "\n" else ""
-        val rightLabel = "الصدر: "
-        val rightPrompt = "اكتب الشطر الأول"
-        val leftLabel = "العجز: "
-        val leftPrompt = "اكتب الشطر الثاني"
-        val verseTemplate = rightLabel + rightPrompt + "\n" + leftLabel + leftPrompt + "\n"
-        editable.replace(start, end, prefix + verseTemplate)
-
-        val firstLineStart = start + prefix.length
-        val firstPromptStart = firstLineStart + rightLabel.length
-        val firstPromptEnd = firstPromptStart + rightPrompt.length
-        val secondLineStart = firstPromptEnd + 1
-        val secondPromptStart = secondLineStart + leftLabel.length
-        val secondPromptEnd = secondPromptStart + leftPrompt.length
-        val paragraphEnd = (secondPromptEnd + 1).coerceAtMost(editable.length)
-        editable.setSpan(
-            AlignmentSpan.Standard(Layout.Alignment.ALIGN_NORMAL),
-            firstLineStart,
-            paragraphEnd,
-            Spanned.SPAN_PARAGRAPH
+    private fun insertPoetryCouplet(
+        editor: EditText,
+        selection: Pair<Int, Int>? = null,
+        onInserted: () -> Unit = {}
+    ) {
+        NativePoetryInsertion.showComposer(
+            activity = this,
+            editor = editor,
+            keyboard = inAppKeyboard,
+            selection = selection ?: currentPoetryInsertionSelection(editor),
+            labelColor = AnwarAndroidPalette.PrimaryDark,
+            onInserted = onInserted
         )
-        val labels = listOf(
-            firstLineStart to (firstLineStart + rightLabel.length),
-            secondLineStart to (secondLineStart + leftLabel.length)
-        )
-        labels.forEach { (labelStart, labelEnd) ->
-            editable.setSpan(StyleSpan(Typeface.BOLD), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            editable.setSpan(ForegroundColorSpan(AnwarAndroidPalette.PrimaryDark), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        listOf(
-            firstPromptStart to firstPromptEnd,
-            secondPromptStart to secondPromptEnd
-        ).forEach { (promptStart, promptEnd) ->
-            editable.setSpan(ForegroundColorSpan(AnwarAndroidPalette.Muted), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            editable.setSpan(StyleSpan(Typeface.ITALIC), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            editable.setSpan(BackgroundColorSpan(AnwarAndroidPalette.SurfaceVariant), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        editor.setSelection(firstPromptStart, firstPromptEnd)
-        editor.requestFocus()
-        inAppKeyboard.showFor(editor)
     }
-
     private fun NativeNotebookNote.toHistoryVersion(): NativeNotebookHistoryVersion = NativeNotebookHistoryVersion(
         title = title,
         type = type,
