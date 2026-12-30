@@ -71,7 +71,10 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 val keyboard = AnwarInAppKeyboard(activity)
                 keyboard.attachManually(field)
                 var clicks = 0
-                field.setOnClickListener { clicks++ }
+                field.setOnClickListener {
+                    clicks++
+                    keyboard.showFor(field)
+                }
                 scroll.addView(field, FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -114,11 +117,15 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 val tapDownTime = SystemClock.uptimeMillis()
                 dispatch(tapDownTime, MotionEvent.ACTION_DOWN, 100f, 0)
                 dispatch(tapDownTime, MotionEvent.ACTION_UP, 100f, 10)
-                assertEquals("A deliberate tap must remain a click.", 1, clicks)
+                assertEquals(
+                    "A deliberate tap must request the system keyboard exactly once, either through Android's click or the manual first-focus fallback.",
+                    1,
+                    clicks + keyboard.manualTapRequestsForInstrumentation
+                )
                 SystemClock.sleep(25)
 
                 val swipeDownTime = SystemClock.uptimeMillis()
-                val clicksBeforeSwipe = clicks
+                val tapRequestsBeforeSwipe = clicks + keyboard.manualTapRequestsForInstrumentation
                 dispatch(swipeDownTime, MotionEvent.ACTION_DOWN, 205f, 0)
                 dispatch(swipeDownTime, MotionEvent.ACTION_MOVE, 135f, 45)
                 dispatch(swipeDownTime, MotionEvent.ACTION_MOVE, 70f, 90)
@@ -128,8 +135,8 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 assertTrue("A vertical swipe over a long editor must scroll its parent.", scroll.scrollY > 0)
                 assertEquals(
                     "A swipe must not fire the explicit tap listener that opens the IME.",
-                    clicksBeforeSwipe,
-                    clicks
+                    tapRequestsBeforeSwipe,
+                    clicks + keyboard.manualTapRequestsForInstrumentation
                 )
                 assertFalse("The manual field must not auto-open the IME on focus.", field.showSoftInputOnFocus)
                 keyboard.dispose()
