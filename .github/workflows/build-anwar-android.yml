@@ -79,13 +79,14 @@ jobs:
             --target i686-linux-android
           rustup default 1.89.0
           rustc --version
-      - name: Install pinned Android NDK
+      - name: Install pinned Android NDK with clean retries and compiler verification
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          bash -n scripts/install-pinned-android-ndk.sh
+          bash -n scripts/test-install-pinned-android-ndk.sh
+          bash scripts/test-install-pinned-android-ndk.sh
+          bash scripts/install-pinned-android-ndk.sh 27.2.12479018
       - name: Install pinned cargo-ndk
         working-directory: android/native-core
         run: cargo install cargo-ndk --version 3.5.4 --locked
@@ -115,6 +116,8 @@ jobs:
           fi
           ANWAR_RELEASE_CERT_SHA256="$(printf 'a%.0s' {1..64})" \
             gradle -p android --no-daemon :app:verifyReleaseSigningPin
+      - name: Verify CycloneDX SBOM dependency repositories and strict resolution policy
+        run: node scripts/test-cyclonedx-sbom-config.mjs
       - name: Generate CycloneDX SBOM for Android Release dependencies
         run: gradle -p android :app:cyclonedxDirectBom --init-script "$GITHUB_WORKSPACE/SOVEREIGNTY-KIT/tools/cyclonedx-sbom.init.gradle" --console=plain
       - name: Validate CycloneDX Release SBOM structure
@@ -416,12 +419,14 @@ jobs:
             --target i686-linux-android
           rustup default 1.89.0
           rustc --version
-      - name: Install pinned Android NDK
+      - name: Install pinned Android NDK with clean retries and compiler verification
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          bash -n scripts/install-pinned-android-ndk.sh
+          bash -n scripts/test-install-pinned-android-ndk.sh
+          bash scripts/test-install-pinned-android-ndk.sh
+          bash scripts/install-pinned-android-ndk.sh 27.2.12479018
       - name: Install pinned cargo-ndk
         working-directory: android/native-core
         run: cargo install cargo-ndk --version 3.5.4 --locked

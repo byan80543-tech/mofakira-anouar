@@ -2,6 +2,9 @@ import org.cyclonedx.gradle.CyclonedxPlugin
 
 initscript {
     repositories {
+        // Plugin marker/implementation is published to the Gradle Plugin Portal;
+        // CycloneDX runtime libraries (including cyclonedx-core-java) resolve from Maven Central.
+        mavenCentral()
         gradlePluginPortal()
     }
     dependencies {
