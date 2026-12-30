@@ -188,12 +188,28 @@ assert.match(activity, /UnderlineSpan\(\)/, "underline formatting is available")
 assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\(255, 242, 168\)\)/, "text highlighting is available");
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
-assert.match(activity, /insertPoetryCouplet\(bodyInput\)/, "the editor can insert a two-part poetry line");
+assert.match(activity, /insertPoetryCouplet\(bodyInput(?:, insertionSelection)?\)/, "the editor can insert a two-part poetry line using the saved caret when a menu or toolbar action takes focus");
+assert.match(activity, /private fun currentPoetryInsertionSelection\(editor: EditText\)/);
+assert.match(activity, /private fun insertPoetryCouplet\(editor: EditText, selection: Pair<Int, Int>\? = null\)/);
+assert.match(activity, /insertPoetryCouplet\(bodyInput, insertionSelection\)/,
+  "the primary notebook captures the caret before its insert menu takes focus");
 assert.match(activity, /val rightLabel = "الصدر: "/);
-assert.match(activity, /val leftLabel = "\\t\\tالعجز: "/);
+assert.match(activity, /val leftLabel = "العجز: "/);
+assert.match(activity, /val verseTemplate = rightLabel \+ rightPrompt \+ "\\n" \+ leftLabel \+ leftPrompt \+ "\\n"/,
+  "the primary notebook inserts صدر and عجز as two actual Android paragraphs");
+assert.doesNotMatch(activity, /TabStopSpan\.Standard|\\t\\tالعجز/,
+  "the first editor no longer depends on fragile tab stops");
 assert.match(activity, /ForegroundColorSpan\(AnwarAndroidPalette\.PrimaryDark\)/);
 assert.match(activity, /BackgroundColorSpan\(AnwarAndroidPalette\.SurfaceVariant\)/);
-assert.match(activity, /editor\.setSelection\(rightPromptStart/);
+assert.match(activity, /editor\.setSelection\(firstPromptStart, firstPromptEnd\)/);
+assert.match(activity, /marginStart = dp\(16\)[\s\S]*?marginEnd = dp\(4\)/,
+  "the poem analysis action has clear spacing from the shield in the first editor");
+assert.equal((activity.match(/val insertionSelection = currentPoetryInsertionSelection\(bodyInput\)/g) || []).length, 3,
+  "the primary insert menu and both direct verse buttons capture the caret before insertion");
+assert.equal((activity.match(/insertPoetryCouplet\(bodyInput, insertionSelection\)/g) || []).length, 3,
+  "all three primary-editor verse insertion paths use the captured selection");
+assert.equal((activity.match(/isFocusable = false/g) || []).length, 4,
+  "the primary editor's insert/verse actions preserve focus in the text field");
 assert.match(activity, /editor\.requestFocus\(\)\s*\n\s*inAppKeyboard\.showFor\(editor\)/, "the two-part verse prompts immediately open the Android keyboard");
 assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
   "the writing editor has no microphone, permission request or speech-recognition entry point");

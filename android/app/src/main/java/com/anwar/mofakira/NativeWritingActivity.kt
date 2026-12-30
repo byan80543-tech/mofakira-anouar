@@ -34,7 +34,6 @@ import android.text.style.BulletSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.QuoteSpan
 import android.text.style.LineBackgroundSpan
-import android.text.style.TabStopSpan
 import android.text.Layout
 import android.util.TypedValue
 import android.view.Gravity
@@ -431,7 +430,11 @@ class NativeWritingActivity : ComponentActivity() {
         add(dockTextButton("B", "تغليظ النص", 22f, Typeface.BOLD) {
             applyInlineFormat("bold")
         })
-        add(dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
+        add(dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() }.apply {
+            // Keep the EditText caret alive when the insertion button is tapped.
+            isFocusable = false
+            isFocusableInTouchMode = false
+        })
         add(dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
         add(dockGlyphButton("file", "تصدير العمل إلى AnouarX") { exportCurrentWorkToAnouarX() })
         add(dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
@@ -523,7 +526,10 @@ class NativeWritingActivity : ComponentActivity() {
         addAction(formatting, dockTextButton("B", "تغليظ النص", 22f, Typeface.BOLD) {
             applyInlineFormat("bold")
         })
-        addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() })
+        addAction(formatting, dockGlyphButton("plus", "إدراج داخل الصفحة") { showInsertMenu() }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
+        })
         dock.addView(formatting, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ))
@@ -1315,7 +1321,20 @@ class NativeWritingActivity : ComponentActivity() {
         }
     }
 
+    private fun currentPoetryInsertionSelection(): Pair<Int, Int> {
+        val editable = bodyInput.text ?: return 0 to 0
+        val selectionStart = bodyInput.selectionStart
+        val selectionEnd = bodyInput.selectionEnd
+        if (selectionStart !in 0..editable.length || selectionEnd !in 0..editable.length) {
+            return editable.length to editable.length
+        }
+        return minOf(selectionStart, selectionEnd) to maxOf(selectionStart, selectionEnd)
+    }
+
     private fun showInsertMenu() {
+        // AlertDialog steals focus from EditText. Preserve the writer's exact
+        // caret/selection before opening it so insertion cannot jump to index 0.
+        val insertionSelection = currentPoetryInsertionSelection()
         val items = arrayOf(
             "بيت شعري منسق",
             "قائمة نقطية",
@@ -1326,7 +1345,7 @@ class NativeWritingActivity : ComponentActivity() {
             .setTitle("إدراج داخل الصفحة")
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> insertPoetryVerse()
+                    0 -> insertPoetryVerse(insertionSelection)
                     1 -> insertTextAtCursor("\n• ")
                     2 -> insertTextAtCursor("\n1. ")
                     3 -> applyTextBlock("H2")
@@ -1335,41 +1354,42 @@ class NativeWritingActivity : ComponentActivity() {
             .show()
     }
 
-    private fun insertPoetryVerse() {
+    private fun insertPoetryVerse(selection: Pair<Int, Int>? = null) {
         val editable = bodyInput.text ?: return
-        val start = min(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(0, editable.length)
-        val end = maxOf(bodyInput.selectionStart, bodyInput.selectionEnd).coerceIn(start, editable.length)
+        val requested = selection ?: currentPoetryInsertionSelection()
+        val start = minOf(requested.first, requested.second).coerceIn(0, editable.length)
+        val end = maxOf(requested.first, requested.second).coerceIn(start, editable.length)
         val prefix = if (start > 0 && editable[start - 1] != '\n') "\n" else ""
         val rightLabel = "الصدر: "
         val rightPrompt = "اكتب الشطر الأول"
-        val leftLabel = "\t\tالعجز: "
+        val leftLabel = "العجز: "
         val leftPrompt = "اكتب الشطر الثاني"
-        val verseLine = rightLabel + rightPrompt + leftLabel + leftPrompt + "\n"
-        editable.replace(start, end, prefix + verseLine)
+        // Two real paragraphs are reliable in Android EditText on narrow RTL
+        // screens; no tab stops or horizontal one-line squeezing are required.
+        val verseTemplate = rightLabel + rightPrompt + "\n" + leftLabel + leftPrompt + "\n"
+        editable.replace(start, end, prefix + verseTemplate)
 
-        val lineStart = start + prefix.length
-        val rightPromptStart = lineStart + rightLabel.length
-        val leftLabelStart = rightPromptStart + rightPrompt.length
-        val leftPromptStart = leftLabelStart + leftLabel.length
-        val paragraphEnd = (lineStart + verseLine.length).coerceAtMost(editable.length)
+        val firstLineStart = start + prefix.length
+        val firstPromptStart = firstLineStart + rightLabel.length
+        val firstPromptEnd = firstPromptStart + rightPrompt.length
+        val secondLineStart = firstPromptEnd + 1
+        val secondPromptStart = secondLineStart + leftLabel.length
+        val secondPromptEnd = secondPromptStart + leftPrompt.length
+        val paragraphEnd = (secondPromptEnd + 1).coerceAtMost(editable.length)
         editable.setSpan(
-            AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),
-            lineStart, paragraphEnd, Spanned.SPAN_PARAGRAPH
-        )
-        editable.setSpan(
-            TabStopSpan.Standard(dp(166)),
-            lineStart, paragraphEnd, Spanned.SPAN_PARAGRAPH
+            AlignmentSpan.Standard(Layout.Alignment.ALIGN_NORMAL),
+            firstLineStart, paragraphEnd, Spanned.SPAN_PARAGRAPH
         )
         listOf(
-            lineStart to (lineStart + rightLabel.length),
-            (leftLabelStart + 2) to (leftLabelStart + 2 + "العجز:".length)
+            firstLineStart to (firstLineStart + rightLabel.length),
+            secondLineStart to (secondLineStart + leftLabel.length)
         ).forEach { (labelStart, labelEnd) ->
             editable.setSpan(StyleSpan(Typeface.BOLD), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             editable.setSpan(ForegroundColorSpan(navy), labelStart, labelEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         listOf(
-            rightPromptStart to (rightPromptStart + rightPrompt.length),
-            leftPromptStart to (leftPromptStart + leftPrompt.length)
+            firstPromptStart to firstPromptEnd,
+            secondPromptStart to secondPromptEnd
         ).forEach { (promptStart, promptEnd) ->
             editable.setSpan(ForegroundColorSpan(muted), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             editable.setSpan(StyleSpan(Typeface.ITALIC), promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -1378,7 +1398,7 @@ class NativeWritingActivity : ComponentActivity() {
                 promptStart, promptEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
-        bodyInput.setSelection(rightPromptStart, (rightPromptStart + rightPrompt.length).coerceAtMost(editable.length))
+        bodyInput.setSelection(firstPromptStart, firstPromptEnd)
         bodyInput.requestFocus()
         inAppKeyboard.showFor(bodyInput)
         markChanged()

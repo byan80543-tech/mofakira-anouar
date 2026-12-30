@@ -401,8 +401,16 @@ assert.match(activity, /private fun showToolCenter/);
 assert.match(activity, /iconButton\("tools", "مركز أدوات أنوار", 42\)/);
 assert.match(activity, /private fun insertDividerBlock/);
 assert.match(activity, /NativeDividerSpan/);
-assert.match(activity, /private fun insertPoetryVerse/);
-assert.match(activity, /TabStopSpan\.Standard/);
+assert.match(activity, /private fun currentPoetryInsertionSelection/);
+assert.match(activity, /private fun insertPoetryVerse\(selection: Pair<Int, Int>\? = null\)/);
+assert.match(activity, /insertPoetryVerse\(insertionSelection\)/,
+  "the advanced editor captures the caret before its insert dialog takes focus");
+assert.match(activity, /val verseTemplate = rightLabel \+ rightPrompt \+ "\\n" \+ leftLabel \+ leftPrompt \+ "\\n"/,
+  "the advanced editor inserts صدر and عجز as two actual Android paragraphs");
+assert.doesNotMatch(activity, /TabStopSpan\.Standard|\\t\\tالعجز/,
+  "the poem template no longer relies on tabs that can collapse or wrap unpredictably");
+assert.equal((activity.match(/dockGlyphButton\("plus"[\s\S]*?isFocusable = false/g) || []).length, 2,
+  "both advanced-editor insert entry points preserve the EditText caret rather than taking focus");
 assert.match(activity, /3 -> applyTextBlock\("H2"\)/);
 assert.match(activity, /private fun runNativeCustomTool/);
 assert.match(activity, /private fun showNativeTextTool/);
