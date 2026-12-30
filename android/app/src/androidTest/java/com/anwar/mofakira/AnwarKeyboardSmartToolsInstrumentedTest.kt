@@ -115,19 +115,6 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 // Exercise the editor's own touch handler for a stationary tap.
                 // ScrollView dispatch is reserved for the drag path below, where
                 // parent interception is the behavior under test.
-                fun dispatchTapToField(action: Int, offset: Long) {
-                    val downTime = SystemClock.uptimeMillis()
-                    val event = MotionEvent.obtain(
-                        downTime,
-                        downTime + offset,
-                        action,
-                        100f,
-                        100f,
-                        0
-                    )
-                    field.dispatchTouchEvent(event)
-                    event.recycle()
-                }
                 val tapDownTime = SystemClock.uptimeMillis()
                 fun dispatchTap(action: Int, offset: Long) {
                     val event = MotionEvent.obtain(
