@@ -55,7 +55,7 @@ class NativePoetryInsertionInstrumentedTest {
                 )
 
                 assertEquals(
-                    "قبل\nالصدر: شطر أول\nالعجز: شطر ثانٍ\nبعد",
+                    "قبل\nشطر أول … شطر ثانٍ\nبعد",
                     editor.text.toString()
                 )
                 assertEquals(editor.text.indexOf("\nبعد"), editor.selectionStart)
@@ -103,12 +103,80 @@ class NativePoetryInsertionInstrumentedTest {
                     labelColor = Color.BLACK
                 )
 
-                assertEquals("أول\nالصدر: بيت\nالعجز: \nآخر", editor.text.toString())
-                assertEquals(editor.text.indexOf("العجز: ") + "العجز: ".length, editor.selectionStart)
+                assertEquals("أول\nبيت\nآخر", editor.text.toString())
+                assertEquals(editor.text.indexOf("بيت") + "بيت".length, editor.selectionStart)
                 assertTrue(editor.hasFocus())
             }
         } finally {
             scenario.close()
         }
     }
+
+    @Test
+    fun inlineComposerReplacesTheEditorAtItsPositionAndExpandsBothOneLineFields() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val page = android.widget.LinearLayout(activity).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                }
+                val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                root.addView(page, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                ))
+                val before = android.widget.TextView(activity).apply { text = "بداية النص" }
+                val editor = AnwarSystemEditText(activity).apply { setText("قبل موضع الإدراج وبعده") }
+                val after = android.widget.TextView(activity).apply { text = "نهاية الصفحة" }
+                page.addView(before)
+                page.addView(editor, ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+                page.addView(after)
+
+                assertTrue(editor.requestFocus())
+                editor.setSelection(4)
+                val keyboard = AnwarInAppKeyboard(activity)
+                assertTrue(NativePoetryInsertion.showInlineComposer(
+                    activity, editor, keyboard, 4 to 4
+                ))
+
+                val host = page.getChildAt(1) as ViewGroup
+                assertEquals("anwar-inline-poetry-host", host.tag)
+                val sadr = findTaggedView(host, "anwar-inline-poetry-sadr") as AnwarSystemEditText
+                val ajuz = findTaggedView(host, "anwar-inline-poetry-ajuz") as AnwarSystemEditText
+                assertTrue(sadr.isSingleLine)
+                assertTrue(ajuz.isSingleLine)
+                assertEquals(1, sadr.maxLines)
+                assertEquals(1, ajuz.maxLines)
+
+                val initialWidth = sadr.layoutParams.width
+                sadr.setText("هذا شطر طويل جداً لا ينبغي تقسيمه إلى أسطر مهما امتد ".repeat(4))
+                assertTrue(sadr.layoutParams.width > initialWidth)
+                ajuz.setText("وهذا عجز طويل يبقى في خانة واحدة".repeat(3))
+                assertTrue(ajuz.layoutParams.width > initialWidth)
+
+                val insert = findTaggedView(host, "anwar-inline-poetry-insert") as View
+                insert.performClick()
+                assertTrue(page.getChildAt(1) === editor)
+                assertTrue(editor.text.toString().contains("هذا شطر طويل"))
+                assertTrue(editor.text.toString().contains(" … "))
+                keyboard.dispose()
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
+    private fun findTaggedView(root: View, expectedTag: String): View? {
+        if (root.tag == expectedTag) return root
+        if (root !is ViewGroup) return null
+        for (index in 0 until root.childCount) {
+            findTaggedView(root.getChildAt(index), expectedTag)?.let { return it }
+        }
+        return null
+    }
+
 }

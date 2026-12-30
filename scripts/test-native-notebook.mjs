@@ -190,7 +190,7 @@ assert.match(activity, /UnderlineSpan\(\)/, "underline formatting is available")
 assert.match(activity, /BackgroundColorSpan\(colors\[value\]\s*\?:\s*Color\.rgb\(255, 242, 168\)\)/, "text highlighting is available");
 assert.match(activity, /ForegroundColorSpan\(selectedTextColor\)/, "selected text can receive its own color");
 assert.match(activity, /AlignmentSpan\.Standard/, "paragraph alignment is stored with formatted text");
-assert.match(activity, /NativePoetryInsertion\.showComposer/, "the primary editor uses the native two-field verse composer");
+assert.match(activity, /NativePoetryInsertion\.showInlineComposer/, "the primary editor uses the native two-field verse composer");
 assert.match(activity, /private fun currentPoetryInsertionSelection\(editor: EditText\)/);
 assert.match(activity, /private fun insertPoetryCouplet\([\s\S]*?onInserted: \(\) -> Unit/);
 assert.match(activity, /insertPoetryCouplet\(bodyInput, insertionSelection\)/,
@@ -198,8 +198,21 @@ assert.match(activity, /insertPoetryCouplet\(bodyInput, insertionSelection\)/,
 assert.match(poetryInsertion, /val \(sadrColumn, sadrInput\)/);
 assert.match(poetryInsertion, /val \(ajuzColumn, ajuzInput\)/);
 assert.match(poetryInsertion, /fun insertAtSelection\(/);
-assert.match(poetryInsertion, /val firstLabel = "الصدر: "/);
-assert.match(poetryInsertion, /val secondLabel = "العجز: "/);
+assert.match(poetryInsertion, /fun showInlineComposer\(/);
+assert.match(poetryInsertion, /HorizontalScrollView\(activity\)/);
+assert.match(poetryInsertion, /setSingleLine\(true\)/);
+assert.match(poetryInsertion, /setHorizontallyScrolling\(true\)/);
+assert.match(poetryInsertion, /maxLines = 1/);
+assert.match(poetryInsertion, /params.width = wanted/);
+assert.match(poetryInsertion, /parent.addView\(host, insertionIndex, originalParams\)/);
+assert.doesNotMatch(poetryInsertion, /AlertDialog|setPositiveButton/);
+assert.match(poetryInsertion, /val separator = if/);
+assert.match(poetryInsertion, /" … "/);
+assert.match(poetryInsertion, /editable\.subSequence\(0, start\)/);
+assert.match(poetryInsertion, /editable\.subSequence\(end, editable\.length\)/);
+assert.doesNotMatch(poetryInsertion, /PREVIEW_CHARS|maxLines = 3/);
+assert.match(poetryInsertion, /val firstRun = firstValue\.replace/);
+assert.match(poetryInsertion, /val secondRun = secondValue\.replace/);
 assert.match(poetryInsertion, /AlignmentSpan\.Standard\(Layout\.Alignment\.ALIGN_CENTER\)/);
 assert.match(poetryInsertion, /editable\.replace\(start, end, prefix \+ block \+ suffix\)/);
 assert.doesNotMatch(activity + poetryInsertion, /TabStopSpan\.Standard|\\t\\tالعجز|اكتب الشطر الأول|اكتب الشطر الثاني/,

@@ -1348,7 +1348,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun insertPoetryVerse(selection: Pair<Int, Int>? = null) {
-        NativePoetryInsertion.showComposer(
+        NativePoetryInsertion.showInlineComposer(
             activity = this,
             editor = bodyInput,
             keyboard = inAppKeyboard,
