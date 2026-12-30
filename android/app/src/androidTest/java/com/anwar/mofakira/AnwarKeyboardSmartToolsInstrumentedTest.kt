@@ -159,6 +159,84 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
         }
     }
 
+    @Test
+    fun nativeAutoScrollMovesLongTextInBothDirectionsWithoutTouchGestures() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        var controller: NativeTextAutoScrollController? = null
+        var measuredField: AnwarSystemEditText? = null
+        var speedDpPerSecond = 150f
+        try {
+            scenario.onActivity { activity ->
+                val root = activity.findViewById<ViewGroup>(android.R.id.content)
+                val frame = FrameLayout(activity)
+                val field = AnwarSystemEditText(activity).apply {
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    minLines = 4
+                    setPadding(0, 0, 0, 0)
+                    setText((1..160).joinToString("\n") { "سطر طويل لاختبار التمرير التلقائي رقم $it" })
+                    showSoftInputOnFocus = false
+                }
+                frame.addView(field, FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dpForTest(activity, 220)
+                ))
+                root.addView(frame, ViewGroup.LayoutParams(
+                    dpForTest(activity, 320),
+                    dpForTest(activity, 220)
+                ))
+                frame.measure(
+                    View.MeasureSpec.makeMeasureSpec(dpForTest(activity, 320), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(dpForTest(activity, 220), View.MeasureSpec.EXACTLY)
+                )
+                frame.layout(0, 0, dpForTest(activity, 320), dpForTest(activity, 220))
+
+                val maxScroll = {
+                    val contentHeight = field.layout?.height ?: 0
+                    val viewportHeight = (
+                        field.height - field.compoundPaddingTop - field.compoundPaddingBottom
+                    ).coerceAtLeast(0)
+                    (contentHeight - viewportHeight).coerceAtLeast(0)
+                }
+                assertTrue("The fixture must contain scrollable long-form text.", maxScroll() > 0)
+                measuredField = field
+                controller = NativeTextAutoScrollController(
+                    target = field,
+                    maxScrollY = maxScroll,
+                    speedDpPerSecond = { speedDpPerSecond }
+                )
+                controller?.start(1)
+            }
+
+            // Let Android's animation frames run on the main thread while the
+            // instrumentation thread waits.
+            SystemClock.sleep(320)
+            var afterUpwardMovement = 0
+            scenario.onActivity {
+                afterUpwardMovement = measuredField?.scrollY ?: 0
+                assertTrue("The upward-reading command must advance the document without a finger swipe.",
+                    afterUpwardMovement > 0)
+                speedDpPerSecond = 90f
+                controller?.start(-1)
+            }
+
+            SystemClock.sleep(320)
+            scenario.onActivity {
+                val returnedPosition = measuredField?.scrollY ?: 0
+                assertTrue("The reverse command must return toward the beginning of the document.",
+                    returnedPosition < afterUpwardMovement)
+                controller?.stop()
+                controller?.dispose()
+                controller = null
+            }
+        } finally {
+            scenario.onActivity {
+                controller?.dispose()
+                controller = null
+            }
+            scenario.close()
+        }
+    }
+
     private fun dpForTest(activity: android.app.Activity, value: Int): Int =
         (value * activity.resources.displayMetrics.density).toInt()
 
