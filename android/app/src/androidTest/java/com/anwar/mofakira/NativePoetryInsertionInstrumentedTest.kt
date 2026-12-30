@@ -82,7 +82,10 @@ class NativePoetryInsertionInstrumentedTest {
                     isFocusableInTouchMode = true
                     setText("أول\nآخر")
                 }
-                val toolbarAction = Button(activity)
+                val toolbarAction = Button(activity).apply {
+                    isFocusable = true
+                    isFocusableInTouchMode = true
+                }
                 root.addView(editor, ViewGroup.LayoutParams(640, 240))
                 root.addView(toolbarAction, ViewGroup.LayoutParams(120, 64))
 
