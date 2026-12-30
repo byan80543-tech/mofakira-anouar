@@ -7,6 +7,7 @@ const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt'
 const religiousGate = read('android/app/src/main/java/com/anwar/mofakira/ReligiousGateActivity.kt');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
 const poetryInsertion = read('android/app/src/main/java/com/anwar/mofakira/NativePoetryInsertion.kt');
+const autoScrollControls = read('android/app/src/main/java/com/anwar/mofakira/NativeTextAutoScrollController.kt');
 const systemEditText = read('android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt');
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const sharedNotebookModels = read('android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt');
@@ -251,18 +252,23 @@ assert.doesNotMatch(activity + poetryInsertion, /TabStopSpan\.Standard|\\t\\tا�
 assert.match(systemEditText, /override fun onSelectionChanged\(selStart: Int, selEnd: Int\)/);
 assert.match(systemEditText, /rememberedSelectionStart/);
 assert.match(systemEditText, /fun restoreSavedSelection\(start: Int, end: Int\)/);
-assert.match(activity, /marginStart = dp\(16\)[\s\S]*?marginEnd = dp\(4\)/,
-  "the poem analysis action has clear spacing from the shield in the first editor");
+assert.match(activity, /FrameLayout\.LayoutParams\(dp\(124\), dp\(44\), Gravity\.CENTER\)/,
+  "the poem analysis action is centered in the page header, independent of the shield");
+assert.match(activity, /FrameLayout\.LayoutParams\([\s\S]*?dp\(40\), dp\(40\), Gravity\.END or Gravity\.CENTER_VERTICAL/,
+  "the encrypted shield remains anchored at the edge of the centered header");
 assert.equal((activity.match(/val insertionSelection = currentPoetryInsertionSelection\(bodyInput\)/g) || []).length, 3,
   "the primary insert menu and both direct verse buttons capture the caret before insertion");
 assert.equal((activity.match(/insertPoetryCouplet\(bodyInput, insertionSelection\)/g) || []).length, 3,
   "all three primary-editor verse insertion paths use the captured selection");
-assert.equal((activity.match(/isFocusable = false/g) || []).length, 6,
-  "the four original insertion controls and the new auto-scroll controls do not steal editor focus");
-assert.match(activity, /contentDescription = "إظهار أدوات التمرير التلقائي"/,
-  "the primary notebook exposes a discreet manual auto-scroll control");
-assert.match(activity, /ضبط سرعة التمرير التلقائي من 10 إلى 180 وحدة في الثانية/,
+assert.equal((activity.match(/isFocusable = false/g) || []).length, 4,
+  "the four original insertion controls retain their existing focus behavior");
+assert.match(autoScrollControls, /fun createToggleButton\(\)[\s\S]*?isFocusable = true/,
+  "the new Android tool-dock control remains reachable by keyboard and accessibility navigation");
+assert.match(autoScrollControls, /contentDescription = "إظهار أدوات التمرير التلقائي"/,
+  "the primary notebook exposes a discreet, accessible auto-scroll tool");
+assert.match(autoScrollControls, /ضبط سرعة التمرير من 10 إلى 180 وحدة في الثانية/,
   "the auto-scroll speed remains adjustable without holding a finger on the document");
+assert.match(autoScrollControls, /fun hidePanel\(\)[\s\S]*?panel\.visibility = android\.view\.View\.GONE/);
 assert.match(poetryInsertion, /keyboard\.showFor\(editor\)/, "the composer returns focus to the document and restores the system keyboard after insertion");
 assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
   "the writing editor has no microphone, permission request or speech-recognition entry point");
