@@ -246,8 +246,12 @@ assert.equal((activity.match(/val insertionSelection = currentPoetryInsertionSel
   "the primary insert menu and both direct verse buttons capture the caret before insertion");
 assert.equal((activity.match(/insertPoetryCouplet\(bodyInput, insertionSelection\)/g) || []).length, 3,
   "all three primary-editor verse insertion paths use the captured selection");
-assert.equal((activity.match(/isFocusable = false/g) || []).length, 4,
-  "the primary editor's insert/verse actions preserve focus in the text field");
+assert.equal((activity.match(/isFocusable = false/g) || []).length, 6,
+  "the four original insertion controls and the new auto-scroll controls do not steal editor focus");
+assert.match(activity, /contentDescription = "إظهار أدوات التمرير التلقائي"/,
+  "the primary notebook exposes a discreet manual auto-scroll control");
+assert.match(activity, /ضبط سرعة التمرير التلقائي من 10 إلى 180 وحدة في الثانية/,
+  "the auto-scroll speed remains adjustable without holding a finger on the document");
 assert.match(poetryInsertion, /keyboard\.showFor\(editor\)/, "the composer returns focus to the document and restores the system keyboard after insertion");
 assert.doesNotMatch(activity, /RecognizerIntent|REQUEST_MICROPHONE|REQUEST_SPEECH|RECORD_AUDIO|startPoetryDictation|launchPoetryDictation|إلقاء صوتي|editorDockGlyphButton\("mic"/,
   "the writing editor has no microphone, permission request or speech-recognition entry point");
