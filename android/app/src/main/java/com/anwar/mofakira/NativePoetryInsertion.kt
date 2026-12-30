@@ -139,6 +139,20 @@ internal object NativePoetryInsertion {
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
                     WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
             )
+            sadrInput.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_NEXT) {
+                    ajuzInput.requestFocus()
+                    val manager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                    manager?.showSoftInput(ajuzInput, InputMethodManager.SHOW_IMPLICIT)
+                    true
+                } else false
+            }
+            ajuzInput.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                    true
+                } else false
+            }
             sadrInput.requestFocus()
             sadrInput.post {
                 if (dialog.isShowing && sadrInput.hasFocus()) {
