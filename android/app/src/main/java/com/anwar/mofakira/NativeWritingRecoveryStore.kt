@@ -63,7 +63,7 @@ internal object NativeWritingRecoveryStore {
     }
 
     fun writeSnapshot(context: Context, snapshot: String) {
-        val directory = directory(context)
+        directory(context)
         val primary = primaryFile(context)
         val backup = backupFile(context)
         val pending = pendingFile(context)
