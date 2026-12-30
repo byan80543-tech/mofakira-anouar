@@ -25,8 +25,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 85
-        versionName = "0.10.66"
+        versionCode = 86
+        versionName = "0.10.67"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
