@@ -36,6 +36,7 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingRepository.kt")
 ]);
 
+const pieceTable = await read("android/app/src/main/java/com/anwar/mofakira/NativePieceTable.kt");
 const poetryInsertion = await read("android/app/src/main/java/com/anwar/mofakira/NativePoetryInsertion.kt");
 const systemEditText = await read("android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt");
 
@@ -239,15 +240,17 @@ assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/,
   "legacy drafts are read for one-time verified migration");
 assert.match(store, /saveChunkedDraft\(context, draft, chunkFaultInjector\)/,
   "normal writing drafts commit through the authenticated chunked storage path");
-assert.match(activity, /bodyPieceTable\.replace\(start, removedEnd, inserted\)/,
+assert.match(activity, /bodyPieceTable\.onTextChanged\(text, start, before, count\)/,
   "the advanced editor tracks actual UTF-16 text edits incrementally");
-assert.match(activity, /bodyPieceTable\.shouldCompact/);
-assert.match(notebook, /var bodyPieceTable = NativePieceTable\(bodyInput\.text/,
+assert.match(notebook, /val bodyPieceTable = NativeEditableTextIndex\(bodyInput\.text/,
   "the primary encrypted notebook-card editor shares the piece-table edit path");
-assert.match(notebook, /bodyPieceTable\.replace\(/);
+assert.match(notebook, /bodyPieceTable\.onTextChanged\(s, start, before, count\)/);
 assert.match(notebook, /val body = materializeBodyText\(\)/,
   "primary notebook saves materialize the indexed live text");
-assert.match(notebook, /bodyPieceTable\.shouldCompact/);
+assert.match(pieceTable, /internal class NativeEditableTextIndex/);
+assert.match(pieceTable, /if \(table\.shouldCompact\) table = table\.compact\(\)/);
+assert.match(pieceTable, /value\.contentEquals\(liveText\)/,
+  "the shared adapter verifies its indexed text against the live Editable before saving");
 
 assert.match(store, /NativeEncryptedChunkStore\.save\(/,
   "the editor persists the body as independently authenticated encrypted chunks");
