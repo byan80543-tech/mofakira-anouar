@@ -213,6 +213,10 @@ val buildNativeCoreForAndroid = tasks.register<Exec>("buildNativeCoreForAndroid"
 
 android.sourceSets.getByName("debug").jniLibs.srcDir(nativeCoreJniLibs)
 android.sourceSets.getByName("hardened").jniLibs.srcDir(nativeCoreJniLibs)
+// Generated R8 witness evidence is packaged only into the non-production hardened APK.
+android.sourceSets.getByName("hardened").assets.srcDir(
+    layout.buildDirectory.dir("generated/r8-witness/hardened-assets")
+)
 // Android Gradle Plugin may register variant lifecycle tasks after this
 // script has begun configuring. Match lazily so Debug and hardened tasks are
 // wired regardless of plugin registration order.
