@@ -80,6 +80,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--classes", action="append", type=Path, required=True)
     parser.add_argument("--classpath", action="append", default=[])
+    parser.add_argument("--variant", default="hardened",
+                        help="Android build variant whose compiled class files are scanned")
     parser.add_argument("--rules", action="append", type=Path, default=[],
                         help="Version-controlled ProGuard/R8 rules used as approved-rule evidence")
     parser.add_argument("--output", type=Path, required=True,
@@ -189,7 +191,7 @@ def main() -> int:
     document = {
         "format": "r8-witness-bytecode-calls",
         "version": 1,
-        "source": "javap -v -c over compiled hardened-variant class files",
+        "source": f"javap -v -c over compiled {args.variant} variant class files",
         "classCount": len(classes),
         "calls": ordered_calls,
         "approvedRules": serialize_keys(approved_rules),
