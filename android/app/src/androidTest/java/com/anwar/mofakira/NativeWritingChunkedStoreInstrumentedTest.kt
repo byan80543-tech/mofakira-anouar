@@ -12,6 +12,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
@@ -111,6 +112,74 @@ class NativeWritingChunkedStoreInstrumentedTest {
                 NativeWritingStore.exportSnapshot(context)!!
             ).text)
         } finally {
+            if (originalSnapshot != null) {
+                NativeWritingStore.restoreSnapshot(context, originalSnapshot)
+            } else {
+                NativeWritingStore.exportSnapshot(context)?.let {
+                    NativeWritingStore.removeSnapshot(context, it)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun damagedCurrentChunkFallsBackToPreviousDraftReadOnlyAndKeepsAnouarXExportable() {
+        val originalSnapshot = NativeWritingStore.exportSnapshot(context)
+        val namespace = "native-writing-draft-v1"
+        var cleanupSnapshot: String? = null
+
+        try {
+            val previous = NativeWritingStore.save(
+                context = context,
+                title = "النسخة السليمة السابقة",
+                text = "هذه كتابة سليمة سابقة محفوظة في مقاطع مشفرة."
+            )
+            NativeWritingStore.save(
+                context = context,
+                title = "النسخة الحالية",
+                text = "هذه النسخة الحالية سنفسد مقطعها للاختبار فقط."
+            )
+            val activePointer = NativeEncryptedFileStore.readText(context, namespace)
+                ?: throw AssertionError("The current encrypted pointer is missing.")
+            val currentId = JSONObject(activePointer).getJSONObject("storage").getString("id")
+            val activeChunk = File(
+                File(
+                    File(context.filesDir, NativeEncryptedChunkStore.ROOT_DIRECTORY),
+                    currentId
+                ),
+                NativeEncryptedChunkStore.ACTIVE_DIRECTORY + "/chunk-00000000.enc"
+            )
+            assertTrue("The current encrypted chunk must exist.", activeChunk.isFile)
+            val damaged = activeChunk.readBytes().apply {
+                this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte()
+            }
+            activeChunk.writeBytes(damaged)
+
+            val recovered = NativeWritingStore.load(context)
+            assertTrue("A previous pointer fallback must be explicit and read-only.",
+                recovered.recoveredFromBackup)
+            assertEquals(previous, recovered.copy(recoveredFromBackup = false))
+
+            val portable = NativeWritingStore.exportSnapshot(context)
+                ?: throw AssertionError("The recovered portable AnouarX snapshot is missing.")
+            val portableDraft = NativeWritingStore.parseSnapshot(portable)
+            assertEquals(previous.title, portableDraft.title)
+            assertEquals(previous.text, portableDraft.text)
+            cleanupSnapshot = portable
+
+            assertThrows(IllegalStateException::class.java) {
+                NativeWritingStore.save(
+                    context,
+                    "لا يجوز تجاوز الاسترداد",
+                    "لا ينبغي اعتماد نص جديد فوق النسخة المتضررة."
+                )
+            }
+            assertEquals(previous, NativeWritingStore.load(context).copy(recoveredFromBackup = false))
+        } finally {
+            cleanupSnapshot = cleanupSnapshot ?: runCatching {
+                NativeWritingStore.exportSnapshot(context)
+            }.getOrNull()
+            cleanupSnapshot?.let { runCatching { NativeWritingStore.removeSnapshot(context, it) } }
             if (originalSnapshot != null) {
                 NativeWritingStore.restoreSnapshot(context, originalSnapshot)
             } else {
