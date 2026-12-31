@@ -74,6 +74,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation("androidx.annotation:annotation:1.9.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     androidTestImplementation("com.google.errorprone:error_prone_annotations:2.54.0")
