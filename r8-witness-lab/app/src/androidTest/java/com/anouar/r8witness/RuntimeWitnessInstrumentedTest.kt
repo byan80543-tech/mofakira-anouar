@@ -42,10 +42,11 @@ class RuntimeWitnessInstrumentedTest {
             assertTrue(record.getString("id").isNotBlank())
             assertTrue(record.getString("target").isNotBlank())
             assertTrue(record.getString("descriptor").isNotBlank())
+            assertTrue(record.getString("member").isNotBlank())
             assertEquals("r8-hardened-seed", record.getString("scenario"))
             assertEquals("OBSERVED", record.getString("status"))
             assertEquals(
-                setOf("id", "mechanism", "target", "descriptor", "scenario", "status"),
+                setOf("id", "mechanism", "target", "descriptor", "scenario", "status", "member"),
                 record.keys().asSequence().toSet()
             )
         }
