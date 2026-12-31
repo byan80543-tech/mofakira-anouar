@@ -62,7 +62,7 @@ class AndroidReleaseScopeTests(unittest.TestCase):
             APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
         )
         self.assertIn(
-            '+            throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 97.")',
+            '+    throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 97.")',
             APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
         )
 
