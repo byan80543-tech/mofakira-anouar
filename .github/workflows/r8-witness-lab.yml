@@ -50,9 +50,9 @@ jobs:
       - name: Build the minified hardened APK and test APK
         run: |
           gradle --no-daemon -p r8-witness-lab \
-            :app:assembleHardened \
-            :app:assembleHardenedAndroidTest \
-            :app:testHardenedUnitTest
+            :app:assembleRelease \
+            :app:assembleReleaseAndroidTest \
+            :app:testReleaseUnitTest
 
       - name: Run hardened instrumentation on an emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -62,17 +62,17 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: gradle --no-daemon -p r8-witness-lab :app:connectedHardenedAndroidTest
+          script: gradle --no-daemon -p r8-witness-lab :app:connectedReleaseAndroidTest
 
       - name: Preserve APKs, R8 reports, and instrumentation results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: r8-witness-hardened-evidence
+          name: r8-witness-release-evidence
           if-no-files-found: warn
           retention-days: 14
           path: |
             r8-witness-lab/app/build/outputs/apk/**
-            r8-witness-lab/app/build/outputs/mapping/hardened/**
+            r8-witness-lab/app/build/outputs/mapping/release/**
             r8-witness-lab/app/build/outputs/androidTest-results/**
             r8-witness-lab/app/build/reports/androidTests/**
