@@ -22,7 +22,7 @@ internal class NativePieceTable(initialText: String = "") {
     }
 
     private val original = initialText
-    private val additions = ArrayList<String>()
+    private val additions = ArrayList<StringBuilder>()
     private var root: Node? = null
     private var priorityState = -7046029254386353131L
 
@@ -37,11 +37,19 @@ internal class NativePieceTable(initialText: String = "") {
     fun insert(offset: Int, text: String) {
         requireBoundary(offset)
         if (text.isEmpty()) return
-        val bufferIndex = additions.size
-        additions += text
+        // Appends share one immutable-by-prefix addition buffer. Existing
+        // offsets never move; repeated typing at the same edge can coalesce
+        // into a single piece instead of allocating one backing string per key.
+        val bufferIndex = additions.lastIndex.takeIf { it >= 0 } ?: run {
+            additions.add(StringBuilder())
+            0
+        }
+        val buffer = additions[bufferIndex]
+        val bufferStart = buffer.length
+        buffer.append(text)
         val (left, right) = split(root, offset)
         root = joinCoalescing(
-            joinCoalescing(left, node(BufferRef(bufferIndex, 0, text.length))),
+            joinCoalescing(left, node(BufferRef(bufferIndex, bufferStart, text.length))),
             right
         )
     }
@@ -259,6 +267,6 @@ internal class NativePieceTable(initialText: String = "") {
     private fun height(node: Node?): Int =
         if (node == null) 0 else 1 + maxOf(height(node.left), height(node.right))
 
-    private fun bufferFor(piece: BufferRef): String =
+    private fun bufferFor(piece: BufferRef): CharSequence =
         if (piece.addBuffer < 0) original else additions[piece.addBuffer]
 }
