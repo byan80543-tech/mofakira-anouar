@@ -59,7 +59,7 @@ class NativeR8WitnessInstrumentedTest {
         jni.forEach { record ->
             assertEquals("COVERED", record.getString("status"))
             assertEquals(
-                "covered-by-approved-keep-annotation",
+                "covered-by-approved-rule",
                 record.getString("reason")
             )
         }
