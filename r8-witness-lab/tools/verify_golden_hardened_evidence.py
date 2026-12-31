@@ -133,7 +133,7 @@ def main() -> int:
     require(no_failures_no_skips(unit_suites),
             "All Golden hardened JVM unit tests pass without skips")
 
-    android_reports = sorted((build / "outputs" / "androidTest-results").rglob("*.xml"))
+    android_reports = sorted((build / "outputs" / "androidTest-results" / "connected" / "hardened").rglob("*.xml"))
     android_suites = suites(android_reports)
     target_method = "hardenedGoldenUsesRealNotebookCodecAndRustJniAndDetectsRemovedReflection"
     target_cases = [
