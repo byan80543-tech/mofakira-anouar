@@ -40,7 +40,7 @@ object RuntimeWitness {
         descriptor: String,
         scenario: String,
         member: String
-    ): String {
+    ) {
         require(scenario == ACCEPTED_SCENARIO) { "Unapproved witness scenario" }
         require("$mechanism|$target|$descriptor|$member" in allowedRequests) {
             "Witness request is not part of the fixed Golden acceptance corpus"
@@ -59,38 +59,52 @@ object RuntimeWitness {
         require(line.size <= MAX_LINE_BYTES) { "Witness record exceeds its size limit" }
 
         val output = logFile(context)
-        synchronized(lock) {
-            val parent = output.parentFile ?: throw IOException("Witness directory is unavailable")
-            if (!parent.exists() && !parent.mkdirs()) {
-                throw IOException("Could not create the private witness directory")
+        try {
+            synchronized(lock) {
+                val parent = output.parentFile ?: throw IOException("Witness directory is unavailable")
+                if (!parent.exists() && !parent.mkdirs()) {
+                    throw IOException("Could not create the private witness directory")
+                }
+                if (output.exists() && output.length() + line.size > MAX_LOG_BYTES) {
+                    throw IOException("Witness log reached its fixed safety limit; existing evidence was not replaced")
+                }
+                FileOutputStream(output, true).use { stream ->
+                    stream.write(line)
+                    stream.fd.sync()
+                }
             }
-            if (output.exists() && output.length() + line.size > MAX_LOG_BYTES) {
-                throw IOException("Witness log reached its fixed safety limit; existing evidence was not replaced")
-            }
-            FileOutputStream(output, true).use { stream ->
-                stream.write(line)
-                stream.fd.sync()
-            }
+        } finally {
+            // The serialized record contains only technical identifiers; still wipe
+            // the temporary byte buffer on both successful and failed writes.
+            line.fill(0)
         }
-        line.fill(0)
-        return output.absolutePath
     }
 
     fun logFile(context: Context): File =
         File(File(context.applicationContext.noBackupFilesDir, DIRECTORY), FILE_NAME)
 
-    fun readLines(context: Context): List<String> {
+    fun readLines(context: Context): List<String> = synchronized(lock) {
         val file = logFile(context)
-        if (!file.isFile) return emptyList()
+        if (!file.isFile) return@synchronized emptyList()
         if (file.length() > MAX_LOG_BYTES) {
             throw IOException("Witness log exceeds its fixed safety limit")
         }
-        return file.readLines(StandardCharsets.UTF_8).filter { it.isNotBlank() }
+        val lines = file.readLines(StandardCharsets.UTF_8)
+        if (lines.any { it.toByteArray(StandardCharsets.UTF_8).size > MAX_LINE_BYTES }) {
+            throw IOException("Witness log contains a line beyond its fixed safety limit")
+        }
+        lines.filter { it.isNotBlank() }
     }
 
     internal fun clearForTest(context: Context) {
         synchronized(lock) {
-            logFile(context).delete()
+            val file = logFile(context)
+            if (file.exists() && !file.delete()) {
+                throw IOException("Could not clear the previous private witness log")
+            }
+            if (file.exists()) {
+                throw IOException("Previous private witness log remains after deletion")
+            }
             sequence.set(0)
         }
     }
