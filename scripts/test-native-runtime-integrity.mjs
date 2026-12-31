@@ -12,6 +12,7 @@ const r8Candidate = read("../scripts/validate-r8-release-candidate.sh");
 const r8CiCandidate = read("../scripts/validate-r8-release-variant.sh");
 const r8WitnessTest = read("../android/app/src/androidTestHardened/java/com/anwar/mofakira/NativeR8WitnessInstrumentedTest.kt");
 const r8ReleaseIntegrityTest = read("../android/app/src/androidTestRelease/java/com/anwar/mofakira/NativeReleaseIntegrityInstrumentedTest.kt");
+const r8CandidateProguard = read("../r8-witness-lab/proguard-r8-release-candidate.pro");
 const r8ReleaseScope = read("../scripts/android_release_scope.py");
 const r8ReleaseScopeTests = read("../r8-witness-lab/tests/test_android_release_scope.py");
 
@@ -48,6 +49,9 @@ assert.match(gradle, /preReleaseBuild/);
 assert.match(gradle, /enableR8ReleaseCandidate/);
 assert.match(gradle, /isMinifyEnabled = enableR8ReleaseCandidate/);
 assert.match(gradle, /isShrinkResources = enableR8ReleaseCandidate/);
+assert.match(gradle, /proguard-r8-release-candidate\.pro/);
+assert.match(r8CandidateProguard, /-keep class com\.anwar\.mofakira\.NativeRuntimeIntegrityGuard \\{ \\*; \\}/);
+assert.match(r8CandidateProguard, /-keep enum com\.anwar\.mofakira\.NativeRuntimeIntegrityStatus \\{ \\*; \\}/);
 assert.match(gradle, /testRelease.*src\/testHardened/);
 assert.match(gradle, /androidTestRelease.*src\/androidTestHardened/);
 assert.match(gradle, /buildNativeCoreForAndroid/);
