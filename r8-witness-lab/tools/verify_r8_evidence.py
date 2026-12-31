@@ -151,10 +151,37 @@ def main() -> int:
         in bytecode_calls,
         "Bytecode scanner found the compiled JNI echo call-site"
     )
-    require(
-        not any(target == reflection_target and member == "echo" for target, member, _ in bytecode_calls),
-        "Bytecode scanner did not invent a direct call to the resource-only reflective target"
+    keep_annotations = {
+        (item.get("target"), item.get("member"), item.get("descriptor"))
+        for item in bytecode.get("approvedKeepAnnotations", [])
+    }
+    library_baseline = {
+        (item.get("target"), item.get("member"), item.get("descriptor"))
+        for item in bytecode.get("libraryBaseline", [])
+    }
+    direct_bytecode = {
+        (item.get("target"), item.get("member"), item.get("descriptor"))
+        for item in bytecode.get("directBytecodeReferences", [])
+    }
+    native_key = (
+        jni_target, "echo", "(Ljava/lang/String;)Ljava/lang/String;"
     )
+    json_key = (
+        "org.json.JSONObject", "put",
+        "(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;"
+    )
+    reflection_key = (
+        reflection_target, "echo", "(Ljava/lang/String;)Ljava/lang/String;"
+    )
+    require(native_key in keep_annotations,
+            "JNI echo is covered by the actual @Keep class annotation")
+    require(json_key in library_baseline,
+            "JSONObject.put is covered by its verified Android SDK library baseline")
+    require(native_key not in direct_bytecode and json_key not in direct_bytecode,
+            "Raw direct-call observations are not incorrectly promoted as R8 preservation proof")
+    require(reflection_key not in bytecode_calls and reflection_key not in keep_annotations
+            and reflection_key not in library_baseline,
+            "Resource-only reflective target has no invented direct call, Keep, or library coverage")
 
     unit_xml = sorted((build / "test-results").rglob("TEST-*.xml"))
     unit_suites = parse_suites(unit_xml)
