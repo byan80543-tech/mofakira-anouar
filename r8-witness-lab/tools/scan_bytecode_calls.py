@@ -29,6 +29,15 @@ def class_names(roots: list[Path]) -> list[tuple[Path, str]]:
     return results
 
 
+def has_class_keep_annotation(javap_output: str) -> bool:
+    """Return true only for a Keep annotation in javap's class-level annotation section."""
+    class_end = javap_output.rfind("\n}")
+    if class_end < 0:
+        raise ValueError("javap output is missing the class-body terminator")
+    class_annotations = javap_output[class_end + 2:]
+    return re.search(r"(?m)^\s*androidx\\.annotation\\.Keep\\s*$", class_annotations) is not None
+
+
 def method_signatures(javap_output: str) -> set[tuple[str, str]]:
     """Return (member, JVM descriptor) pairs declared by one javap class listing."""
     found: set[tuple[str, str]] = set()
@@ -81,8 +90,7 @@ def main() -> int:
 
         # Only a class-level @Keep annotation authorizes all members of the class.
         # Method-level annotations do not silently widen to the containing class.
-        class_footer = proc.stdout.rsplit("\\n}", 1)[-1]
-        if "androidx.annotation.Keep" in class_footer:
+        if has_class_keep_annotation(proc.stdout):
             keep_classes.add(binary_name)
 
         current_member = "<unknown>"
