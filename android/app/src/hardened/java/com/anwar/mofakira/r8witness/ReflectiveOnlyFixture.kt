@@ -7,5 +7,5 @@ package com.anwar.mofakira.r8witness
  */
 object ReflectiveOnlyFixture {
     @JvmStatic
-    fun run(): String = "reflective-fixture-ran"
+    fun run() { }
 }
