@@ -89,9 +89,10 @@ SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle
 
 adb shell am force-stop "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
 START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/.NativeAppGateActivity" 2>&1)"
-printf '%s\\n' "$START_RESULT"
-grep -Fq "Status: ok" <<< "$START_RESULT" \\
-  || fail "The explicit Android launcher activity did not start successfully."
+printf '%s\n' "$START_RESULT"
+if ! grep -Fq "Status: ok" <<< "$START_RESULT"; then
+  fail "The explicit Android launcher activity did not start successfully."
+fi
 sleep 5
 adb shell pidof "$ANDROID_PACKAGE" >/dev/null || {
   adb logcat -d -t 400 || true
