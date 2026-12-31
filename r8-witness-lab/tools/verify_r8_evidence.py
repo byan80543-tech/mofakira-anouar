@@ -83,15 +83,6 @@ def main() -> int:
         f"{lab_api} -> {lab_api}:" in mapping,
         "R8 mapping preserves the Keep-annotated AndroidTest API name"
     )
-    lab_api = "com.anouar.r8witness.LabRuntimeApi"
-    require(
-        lab_api in seeds and lab_api not in usage,
-        "R8 seeds preserve the stable AndroidTest API and usage.txt does not remove it"
-    )
-    require(
-        f"{lab_api} -> {lab_api}:" in mapping,
-        "R8 mapping preserves the Keep-annotated AndroidTest API name"
-    )
     require(
         f"{jni_target} -> {jni_target}:" in mapping,
         "R8 mapping.txt preserves the externally linked JNI class name"
