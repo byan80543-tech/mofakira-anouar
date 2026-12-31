@@ -42,7 +42,7 @@ class WitnessReducerTest {
         assertEquals("UNCOVERED", result.records.single().status)
         assertEquals(1, result.uncoveredCount)
         assertEquals(
-            listOf("-keepclassmembers class com.example.DynamicTarget { java.lang.String echo(java.lang.String); }"),
+            listOf("-keep,allowoptimization class com.example.DynamicTarget { java.lang.String echo(java.lang.String); }"),
             result.proposedRules
         )
         assertEquals("OBSERVED", record.status)
