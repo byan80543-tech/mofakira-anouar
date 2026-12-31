@@ -3,8 +3,10 @@ package com.anwar.mofakira
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.anwar.mofakira.r8witness.NativeR8WitnessProbe
+import com.anwar.mofakira.r8witness.RuntimeWitness
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,4 +72,30 @@ class NativeR8WitnessInstrumentedTest {
         assertTrue(result.getBoolean("reviewGateBlocked"))
         assertTrue(result.getJSONArray("gateBlockers").length() > 0)
     }
+    @Test
+    fun hardenedWitnessRejectsUnapprovedTargetsAndFreeFormScenarios() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertThrows(IllegalArgumentException::class.java) {
+            RuntimeWitness.record(
+                context = context,
+                mechanism = "reflection",
+                target = "com.example.UserSuppliedTitle",
+                descriptor = "()V",
+                scenario = "golden-r8-hardened",
+                member = "run"
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            RuntimeWitness.record(
+                context = context,
+                mechanism = "reflection",
+                target = "com.anwar.mofakira.r8witness.ReflectiveOnlyFixture",
+                descriptor = "()V",
+                scenario = "user-supplied-title",
+                member = "run"
+            )
+        }
+        assertTrue(RuntimeWitness.readLines(context).isEmpty())
+    }
+
 }
