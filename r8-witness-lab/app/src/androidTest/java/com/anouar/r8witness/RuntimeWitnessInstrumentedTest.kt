@@ -43,6 +43,6 @@ class RuntimeWitnessInstrumentedTest {
             result.getString("proposal")
         )
         assertTrue(result.getBoolean("blockedWithoutReview"))
-        assertTrue(result.getBoolean("passedWithReview"))
+        assertTrue(result.getJSONArray("gateBlockers").length() > 0)
     }
 }
