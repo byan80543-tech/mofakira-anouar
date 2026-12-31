@@ -111,7 +111,7 @@ assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose native CI succeeded');
-assert.match(androidRelease, /gh release list[\s\S]*?git merge-base --is-ancestor[\s\S]*?python3 scripts\/android_release_scope\.py/,
+assert.match(androidRelease, /gh api --paginate --slurp[\s\S]*?git merge-base --is-ancestor[\s\S]*?python3 scripts\/android_release_scope\.py/,
   'Android release must gate exact source ancestry and delegate payload detection to the tested scope classifier');
 const androidReleaseScope = fs.readFileSync(path.join(root, 'scripts/android_release_scope.py'), 'utf8');
 assert.match(androidReleaseScope, /"diff", "--name-only", base, current, "--", \*PRODUCTION_SCOPE_PATHS/,
