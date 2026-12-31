@@ -1,0 +1,77 @@
+name: R8 Runtime Witness Lab
+
+on:
+  push:
+    branches:
+      - r8-runtime-witness-lab
+    paths:
+      - "r8-witness-lab/**"
+      - ".github/workflows/r8-witness-lab.yml"
+  pull_request:
+    branches:
+      - stable/native-golden
+    paths:
+      - "r8-witness-lab/**"
+      - ".github/workflows/r8-witness-lab.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r8-witness-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hardened-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK, NDK, and CMake
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build the minified hardened APK and test APK
+        run: |
+          gradle --no-daemon -p r8-witness-lab \
+            :app:assembleHardened \
+            :app:assembleHardenedAndroidTest
+
+      - name: Run hardened instrumentation on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon -p r8-witness-lab :app:connectedHardenedAndroidTest
+
+      - name: Preserve APKs, R8 reports, and instrumentation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-witness-hardened-evidence
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            r8-witness-lab/app/build/outputs/apk/**
+            r8-witness-lab/app/build/outputs/mapping/hardened/**
+            r8-witness-lab/app/build/outputs/androidTest-results/**
+            r8-witness-lab/app/build/reports/androidTests/**
