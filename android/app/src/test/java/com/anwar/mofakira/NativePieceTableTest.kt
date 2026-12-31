@@ -193,4 +193,56 @@ class NativePieceTableTest {
         assertEquals(compacted.length.toLong(), compacted.backingLength)
         assertFalse(compacted.shouldCompact)
     }
+
+    @Test
+    fun editableIndexReplaysTextWatcherDeltasAndRebasesImeSurrogateComposition() {
+        val random = java.util.Random(0x4544495441424c45L)
+        val editable = StringBuilder()
+        val index = NativeEditableTextIndex()
+
+        fun boundaries(value: CharSequence): List<Int> {
+            val result = ArrayList<Int>(value.length + 1)
+            result += 0
+            for (offset in 1 until value.length) {
+                if (!(Character.isHighSurrogate(value[offset - 1]) &&
+                    Character.isLowSurrogate(value[offset])
+                )) result += offset
+            }
+            if (value.isNotEmpty()) result += value.length
+            return result
+        }
+
+        repeat(1_800) { step ->
+            val valid = boundaries(editable)
+            val start = valid[random.nextInt(valid.size)]
+            val end = valid.filter { it >= start }.let { it[random.nextInt(it.size)] }
+            when (step % 3) {
+                0 -> {
+                    val inserted = listOf("س", "😀", "أنوار", "🧡", "َ", "\\n")[random.nextInt(6)]
+                    editable.insert(start, inserted)
+                    index.onTextChanged(editable, start, 0, inserted.length)
+                }
+                1 -> {
+                    val removed = end - start
+                    editable.delete(start, end)
+                    index.onTextChanged(editable, start, removed, 0)
+                }
+                else -> {
+                    val inserted = listOf("ق", "📚", "قصيدة", "َ", "نص طويل")[random.nextInt(5)]
+                    val removed = end - start
+                    editable.replace(start, end, inserted)
+                    index.onTextChanged(editable, start, removed, inserted.length)
+                }
+            }
+            assertEquals("Editable index diverged after callback $step", editable.toString(), index.materialize(editable))
+        }
+
+        val composing = StringBuilder("ب")
+        val imeIndex = NativeEditableTextIndex(composing.toString())
+        composing.insert(1, '\uD83D')
+        imeIndex.onTextChanged(composing, 1, 0, 1)
+        composing.insert(2, '\uDE00')
+        imeIndex.onTextChanged(composing, 2, 0, 1)
+        assertEquals(composing.toString(), imeIndex.materialize(composing))
+    }
 }
