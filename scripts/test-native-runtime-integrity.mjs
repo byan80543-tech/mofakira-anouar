@@ -9,6 +9,7 @@ const ledger = read("../android/app/src/main/java/com/anwar/mofakira/NativeShado
 const release = read("../.github/workflows/android-release.yml");
 const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 const r8Candidate = read("../scripts/validate-r8-release-candidate.sh");
+const r8CiCandidate = read("../scripts/validate-r8-release-variant.sh");
 const r8WitnessTest = read("../android/app/src/androidTestHardened/java/com/anwar/mofakira/NativeR8WitnessInstrumentedTest.kt");
 
 const proguard = read("../android/app/proguard-rules.pro");
@@ -95,6 +96,12 @@ assert.match(r8Candidate, /adb install -r "\$CANDIDATE_APK"/);
 assert.match(r8Candidate, /apk_published=false/);
 assert.match(r8Candidate, /ANWAR_SOURCE_BRANCH/);
 assert.match(r8Candidate, /adb uninstall "\$ANDROID_PACKAGE"/);
+assert.match(r8CiCandidate, /-PenableR8ReleaseCandidate=true/);
+assert.match(r8CiCandidate, /connectedReleaseAndroidTest/);
+assert.match(r8CiCandidate, /temporary-ci-keystore/);
+assert.match(r8CiCandidate, /apk_published=false/);
+assert.match(buildWorkflow, /validate-r8-release-variant\.sh/);
+assert.match(buildWorkflow, /anwar-signed-release-r8-ci-evidence/);
 assert.match(buildWorkflow, /test-native-runtime-integrity\.mjs/);
 assert.match(buildWorkflow, /android-release\.yml/);
 
