@@ -178,6 +178,9 @@ jobs:
         run: node scripts/test-android-shadow-ledger.mjs
       - name: Validate release signing pin and runtime integrity guards
         run: node scripts/test-native-runtime-integrity.mjs
+      - name: Validate signed Release R8 candidate script syntax
+        shell: bash
+        run: bash -n scripts/validate-r8-release-candidate.sh
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
       - name: Validate native Android auto-scroll controls and editor header layout
