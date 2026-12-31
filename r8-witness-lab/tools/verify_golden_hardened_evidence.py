@@ -109,6 +109,10 @@ def main() -> int:
         (item.get("target"), item.get("member"), item.get("descriptor"))
         for item in bytecode.get("directBytecodeReferences", [])
     }
+    verified_outside = {
+        (item.get("target"), item.get("member"), item.get("descriptor"))
+        for item in bytecode.get("verifiedOutsideR8Surface", [])
+    }
 
     json_put = (
         "org.json.JSONObject", "put",
@@ -126,11 +130,14 @@ def main() -> int:
             "Golden JNI self-test call-site is covered by the pre-existing exact-class R8 rule")
     require(jni_abi not in approved_keep and jni_self_test not in approved_keep,
             "JNI coverage is not fabricated from a newly added main-source Keep annotation")
-    require(reflection_key not in calls and reflection_key not in approved_keep
-            and reflection_key not in library_baseline,
-            "The resource-only reflection target has no fabricated direct, Keep, or library coverage")
-    require(not direct_calls,
-            "Raw direct-call observations are not promoted to R8 preservation proof")
+    require(direct_calls == calls,
+            "Raw direct bytecode call-sites are recorded separately from R8 preservation proof")
+    require(not verified_outside,
+            "The scanner does not fabricate outside-R8-surface proof from direct invocation alone")
+    require(reflection_key not in calls and reflection_key not in direct_calls
+            and reflection_key not in approved_rules and reflection_key not in approved_keep
+            and reflection_key not in library_baseline and reflection_key not in verified_outside,
+            "The resource-only reflection target has no fabricated direct, Keep, rule, baseline, or boundary coverage")
 
     unit_reports = sorted((build / "test-results" / "testHardenedUnitTest").rglob("TEST-*.xml"))
     unit_suites = suites(unit_reports)
