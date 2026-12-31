@@ -21,7 +21,7 @@ fail() {
 [[ "${ANWAR_RELEASE_CERT_SHA256:-}" =~ ^[0-9a-f]{64}$ ]] || fail "The persistent Android release certificate pin is unavailable."
 [[ -s "${ANWAR_RELEASE_KEYSTORE_PATH:-}" ]] || fail "The restored persistent Android release keystore is unavailable."
 
-SOURCE_COMMIT="${ANWAR_SOURCE_REVISION:-${GITHUB_SHA:-}}"
+SOURCE_COMMIT="${ANWAR_SOURCE_REVISION:-$(git rev-parse HEAD)}"
 [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || fail "The exact verified source commit is unavailable for the R8 attestation."
 
 APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
