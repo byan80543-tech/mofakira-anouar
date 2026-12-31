@@ -1,7 +1,5 @@
 package com.anwar.mofakira
 
-import androidx.annotation.Keep
-
 /**
  * Narrow, opt-in bridge to the isolated Rust core.
  *
@@ -9,7 +7,6 @@ import androidx.annotation.Keep
  * Loading is explicit and failure-safe so a missing or incompatible native
  * library cannot prevent the Kotlin application from starting.
  */
-@Keep
 class NativeCoreBridge private constructor() {
     external fun nativeAbiVersion(): Int
 
