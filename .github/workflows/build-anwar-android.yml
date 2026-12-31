@@ -335,7 +335,7 @@ jobs:
           fi
           # Run the focused Golden Runtime Witness suite against the minified hardened APK.
           gradle -p android -PandroidTestBuildType=hardened \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeR8WitnessInstrumentedTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeCoreBridgeInstrumentedTest,com.anwar.mofakira.NativeR8WitnessInstrumentedTest \
             :app:connectedHardenedAndroidTest
       - name: Judge Golden hardened R8 witness and runtime evidence
         run: python3 r8-witness-lab/tools/verify_golden_hardened_evidence.py --build-dir android/app/build
