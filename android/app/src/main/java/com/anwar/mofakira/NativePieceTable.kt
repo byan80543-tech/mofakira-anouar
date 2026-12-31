@@ -30,6 +30,17 @@ internal class NativePieceTable(initialText: String = "") {
     val pieceCount: Int get() = root?.subtreePieces ?: 0
     internal val treeHeight: Int get() = height(root)
 
+    // Deleted/replaced ranges remain in append-only backing buffers until a
+    // compaction boundary. Compact only after stale backing exceeds both a
+    // useful absolute floor and the current logical document size.
+    val backingLength: Long
+        get() = original.length.toLong() + additions.sumOf { it.length.toLong() }
+
+    val shouldCompact: Boolean
+        get() = backingLength - length.toLong() > maxOf(64L * 1024L, length.toLong())
+
+    fun compact(): NativePieceTable = NativePieceTable(materialize())
+
     init {
         if (initialText.isNotEmpty()) root = node(BufferRef(-1, 0, initialText.length))
     }
