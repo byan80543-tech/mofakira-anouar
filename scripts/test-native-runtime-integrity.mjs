@@ -10,6 +10,7 @@ const release = read("../.github/workflows/android-release.yml");
 const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 const r8Candidate = read("../scripts/validate-r8-release-candidate.sh");
 const r8CiCandidate = read("../scripts/validate-r8-release-variant.sh");
+const mainManifest = read("../android/app/src/main/AndroidManifest.xml");
 const r8WitnessTest = read("../android/app/src/androidTestHardened/java/com/anwar/mofakira/NativeR8WitnessInstrumentedTest.kt");
 const r8ReleaseIntegrityTest = read("../android/app/src/androidTestRelease/java/com/anwar/mofakira/NativeReleaseIntegrityInstrumentedTest.kt");
 const r8CandidateProguard = read("../r8-witness-lab/proguard-r8-release-candidate.pro");
@@ -62,6 +63,10 @@ assert.ok(r8Candidate.includes('"-Pr8CandidateVersionCode=$CANDIDATE_VERSION_COD
 assert.ok(r8Candidate.includes('"$CANDIDATE_CODE" == "$CANDIDATE_VERSION_CODE"'));
 assert.ok(r8CiCandidate.includes("versionCode='\\([^']*\\)'"), "CI candidate parser must stop before the closing quote");
 assert.ok(r8CiCandidate.includes('"$CANDIDATE_CODE" == "$SOURCE_CODE"'), "CI candidate must retain the official Golden versionCode");
+assert.match(mainManifest, /android:name=".NativeAppGateActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
+assert.ok(r8CiCandidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/.NativeAppGateActivity"'));
+assert.ok(r8CiCandidate.includes('grep -Fq "Status: ok"'));
+assert.doesNotMatch(r8CiCandidate, /adb shell monkey -p/);
 assert.match(gradle, /r8CandidateVersionCode/);
 assert.doesNotMatch(r8Candidate, /No class filter is supplied/);
 assert.match(gradle, /androidTestRelease.*src\/androidTestHardened/);
