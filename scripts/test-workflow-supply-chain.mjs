@@ -133,18 +133,21 @@ for (const contract of [
 }
 assert.doesNotMatch(androidGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/,
   'Android Gradle must not build or package the website');
+const androidReleaseScope = fs.readFileSync(path.join(root, 'scripts/android_release_scope.py'), 'utf8');
+assert.match(androidRelease, /python3 scripts\\/android_release_scope\\.py/,
+  'the release dispatcher must delegate to the exact-source scope helper');
 for (const releaseScope of [
-  "'android/**'", "'prosody/**'", "'assets/adhan/**'",
-  "'official-adhkar.js'", "'anwarx-export.js'", "'vault-crypto.js'",
-  "'scripts/build-native-prosody-bundle.mjs'",
-  "'scripts/generate-native-adhkar-catalog.mjs'"
+  '"android/**"', '"prosody/**"', '"assets/adhan/**"',
+  '"official-adhkar.js"', '"anwarx-export.js"', '"vault-crypto.js"',
+  '"scripts/build-native-prosody-bundle.mjs"',
+  '"scripts/generate-native-adhkar-catalog.mjs"'
 ]) {
-  assert.ok(androidRelease.includes(releaseScope),
-    'Android release change detection must watch the required native input: ' + releaseScope);
+  assert.ok(androidReleaseScope.includes(releaseScope),
+    'Android release scope helper must watch the required native input: ' + releaseScope);
 }
 for (const websiteScope of ["'*.html'", "'*.css'", "'*.webmanifest'", "'workers/**'", "'functions/**'", "'vendor/**'"]) {
-  assert.ok(!androidRelease.includes(websiteScope),
-    'Android release change detection must not be coupled to website files: ' + websiteScope);
+  assert.ok(!androidReleaseScope.includes(websiteScope),
+    'Android release scope helper must not be coupled to website files: ' + websiteScope);
 }
 const nativeSeparationTest = fs.readFileSync(path.join(root, 'scripts/test-android-native-separation.mjs'), 'utf8');
 assert.match(nativeSeparationTest, /createConnectedInstanceAsync/);
