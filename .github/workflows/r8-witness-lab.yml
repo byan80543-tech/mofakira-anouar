@@ -23,11 +23,10 @@ concurrency:
 
 jobs:
   release-android:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    # Standard Ubuntu runners lack nested virtualization. macOS 14 provides
+    # Hypervisor.Framework for the x86_64 Android emulator used by this lab.
+    runs-on: macos-14
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -38,12 +37,17 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Use the preinstalled Android SDK
+      - name: Configure Android SDK
+        shell: bash
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install \
+          SDK_ROOT="$HOME/Library/Android/sdk"
+          test -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --install \
             "platform-tools" "emulator" "platforms;android-36" \
             "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
@@ -52,24 +56,31 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Build the minified Release APK and test APK
+      - name: Build minified Release APKs and run Reducer / Gate JVM tests
         run: |
           gradle --no-daemon -p r8-witness-lab \
             :app:assembleRelease \
             :app:assembleReleaseAndroidTest \
             :app:testReleaseUnitTest
 
-      - name: Run Release instrumentation on an emulator
+      - name: Run Release instrumentation on a hardware-accelerated emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
+          disable-linux-hw-accel: false
           script: gradle --no-daemon -p r8-witness-lab :app:connectedReleaseAndroidTest
 
-      - name: Preserve APKs, R8 reports, and instrumentation results
+      - name: Judge runtime, mapping, usage, and review-gate evidence
+        run: |
+          python3 r8-witness-lab/tools/verify_r8_evidence.py \
+            --build-dir r8-witness-lab/app/build
+
+      - name: Preserve APKs, R8 reports, and test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -80,4 +91,6 @@ jobs:
             r8-witness-lab/app/build/outputs/apk/**
             r8-witness-lab/app/build/outputs/mapping/release/**
             r8-witness-lab/app/build/outputs/androidTest-results/**
+            r8-witness-lab/app/build/test-results/**
             r8-witness-lab/app/build/reports/androidTests/**
+            r8-witness-lab/app/build/reports/tests/**
