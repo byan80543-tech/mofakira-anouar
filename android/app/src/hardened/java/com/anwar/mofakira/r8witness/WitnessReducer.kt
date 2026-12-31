@@ -34,7 +34,10 @@ data class CoverageCatalog(
     val approvedRules: Set<SymbolKey> = emptySet(),
     val approvedKeepAnnotations: Set<SymbolKey> = emptySet(),
     val libraryBaseline: Set<SymbolKey> = emptySet(),
-    val directBytecodeReferences: Set<SymbolKey> = emptySet()
+    // Raw call-sites are observations only; they do not prove R8 preservation.
+    val directBytecodeReferences: Set<SymbolKey> = emptySet(),
+    // Populated only by analysis proving the target is outside the relevant R8 transformation surface.
+    val verifiedOutsideR8Surface: Set<SymbolKey> = emptySet()
 )
 
 data class ReductionResult(
@@ -130,7 +133,7 @@ object WitnessJsonlCodec {
 
 object WitnessReducer {
     private const val UNCOVERED_REASON =
-        "No approved rule, Keep Annotation, library baseline, or direct bytecode proof"
+        "No approved rule, Keep Annotation, library baseline, or proof outside the relevant R8 transformation surface"
 
     fun reduce(content: String, catalog: CoverageCatalog): ReductionResult {
         val observed = WitnessJsonlCodec.parse(content)
@@ -140,7 +143,7 @@ object WitnessReducer {
                 key in catalog.approvedRules -> "covered-by-approved-rule"
                 key in catalog.approvedKeepAnnotations -> "covered-by-approved-keep-annotation"
                 key in catalog.libraryBaseline -> "covered-by-approved-library-baseline"
-                key in catalog.directBytecodeReferences -> "covered-by-direct-bytecode-reference"
+                key in catalog.verifiedOutsideR8Surface -> "covered-by-bytecode-r8-boundary-proof"
                 else -> null
             }
             if (coverageReason == null) {
