@@ -17,7 +17,7 @@ fail() {
 }
 
 [[ "$GITHUB_REPOSITORY" == "$REPOSITORY" ]] || fail "R8 candidate validation is restricted to the official repository."
-[[ "$GITHUB_REF" == "$EXPECTED_BRANCH" ]] || fail "R8 candidate validation is restricted to stable/native-golden."
+[[ "$ANWAR_SOURCE_BRANCH" == "stable/native-golden" ]] || fail "R8 candidate validation is restricted to stable/native-golden."
 [[ -n "$ANWAR_RELEASE_PASSWORD" ]] || fail "The persistent Android release signing secret is unavailable."
 [[ "$ANWAR_RELEASE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "The persistent Android release certificate pin is unavailable."
 [[ -s "$ANWAR_RELEASE_KEYSTORE_PATH" ]] || fail "The restored persistent Android release keystore is unavailable."
@@ -134,6 +134,10 @@ SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle
 [[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$SOURCE_CODE" ]] \
   || fail "The R8 candidate package identity or versionCode differs from the official Golden source."
 
+# Instrumentation installed the candidate already. Remove it before installing
+# the older public APK so Android can perform a genuine forward update test.
+adb uninstall "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
+
 PREVIOUS_APK=""
 if [[ -n "$LAST_ANDROID_TAG" ]]; then
   mkdir -p "$RUNNER_TEMP/r8-previous-release"
@@ -169,6 +173,8 @@ adb shell pidof "$ANDROID_PACKAGE" >/dev/null || {
   adb logcat -d -t 400 || true
   fail "The signed R8 candidate failed to stay running after install or upgrade."
 }
+adb shell dumpsys package "$ANDROID_PACKAGE" | grep -F "versionCode=$CANDIDATE_CODE" >/dev/null \
+  || fail "The installed package does not report the candidate versionCode after upgrade."
 
 mkdir -p "$(dirname "$ATTESTATION")"
 {
