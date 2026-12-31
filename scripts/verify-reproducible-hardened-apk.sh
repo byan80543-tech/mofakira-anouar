@@ -26,7 +26,8 @@ for required_rule in \
   '-keep class kotlin.** { *; }' \
   '-keep class androidx.test.** { *; }' \
   '-keep class androidx.tracing.** { *; }' \
-  '-keep class com.anwar.mofakira.NativeCoreBridgeInstrumentedTest { *; }'; do
+  '-keep class com.anwar.mofakira.NativeCoreBridgeInstrumentedTest { *; }' \
+  '-keep class com.anwar.mofakira.NativeR8WitnessInstrumentedTest { *; }'; do
   if ! grep -Fq -- "$required_rule" "$ROOT/android/app/proguard-android-test-rules.pro"; then
     echo "Hardened test APK R8 runtime keep rule is missing: $required_rule" >&2
     exit 1
