@@ -82,7 +82,7 @@ CANDIDATE_CERT="$(sed -n 's/.*certificate SHA-256 digest: //p' "$SIGNING_DIR/can
 
 BADGING="$("$AAPT" dump badging "$CANDIDATE_APK")"
 PACKAGE_NAME="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
-CANDIDATE_CODE="$(sed -n "s/^package: name='[^']*' versionCode='\([^']*'\).*/\1/p" <<< "$BADGING" | head -n 1)"
+CANDIDATE_CODE="$(sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
 SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
 [[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$SOURCE_CODE" ]] \
   || fail "The CI Release candidate package identity or versionCode differs from Golden source."
