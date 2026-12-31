@@ -9,6 +9,11 @@ android {
     ndkVersion = "27.2.12479018"
     testBuildType = "release"
 
+    // The legacy platform InstrumentationTestRunner is split into optional SDK libraries.
+    useLibrary("android.test.runner")
+    useLibrary("android.test.base")
+    useLibrary("android.test.mock")
+
     defaultConfig {
         applicationId = "com.anouar.r8witness.lab"
         minSdk = 23
