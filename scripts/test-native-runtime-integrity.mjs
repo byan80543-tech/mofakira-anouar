@@ -93,7 +93,7 @@ assert.match(release, /Clear the R8 candidate build before producing the public 
 assert.match(r8Candidate, /enableR8ReleaseCandidate=true/);
 assert.match(r8Candidate, /connectedReleaseAndroidTest/);
 assert.match(r8Candidate, /verify_golden_hardened_evidence\.py/);
-assert.match(r8WitnessTest, /releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard/);
+assert.match(r8WitnessTest, /releaseCandidateUsesEmbeddedSigningPinAndProductionRuntimeGuard/);
 assert.match(r8Candidate, /adb install -r "\$CANDIDATE_APK"/);
 assert.match(r8Candidate, /apk_published=false/);
 assert.match(r8Candidate, /ANWAR_SOURCE_BRANCH/);
