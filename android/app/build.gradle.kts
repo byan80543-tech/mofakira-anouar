@@ -25,8 +25,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 94
-        versionName = "0.10.75"
+        versionCode = 95
+        versionName = "0.10.76"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -85,6 +85,46 @@ android {
         }
     }
 }
+// Decode the approved transparent English gold icon into Android resources at build time.
+// The source is split into small ASCII Base64 parts so it remains lossless in Git text APIs.
+val launcherArtworkBase64Parts = (0..6).map { index ->
+    rootProject.projectDir.resolve(
+        "launcher-assets/ic_launcher_user_selected.webp.base64.part%02d".format(index)
+    )
+}
+val launcherArtworkResources = layout.buildDirectory.dir("generated/launcher-artwork-res")
+val launcherArtworkOutput = launcherArtworkResources.map {
+    it.file("drawable-nodpi/ic_launcher_user_selected.webp")
+}
+val prepareLauncherArtwork = tasks.register("prepareLauncherArtwork") {
+    group = "build"
+    description = "Decode the approved transparent NB / NOTEBOOK / Anouar launcher artwork."
+    inputs.files(launcherArtworkBase64Parts)
+    outputs.file(launcherArtworkOutput)
+    doLast {
+        val encoded = launcherArtworkBase64Parts.joinToString("") { part ->
+            if (!part.isFile) throw GradleException("Missing approved launcher icon source part: ${part.name}")
+            part.readText(Charsets.US_ASCII).filterNot { it.isWhitespace() }
+        }
+        val bytes = try {
+            java.util.Base64.getDecoder().decode(encoded)
+        } catch (error: IllegalArgumentException) {
+            throw GradleException("The approved launcher icon source is not valid Base64.", error)
+        }
+        val isWebp = bytes.size > 80_000 &&
+            bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RIFF" &&
+            bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII) == "WEBP"
+        if (!isWebp) {
+            throw GradleException("The approved launcher icon failed the WebP signature/size check.")
+        }
+        val output = launcherArtworkOutput.get().asFile
+        output.parentFile.mkdirs()
+        output.writeBytes(bytes)
+    }
+}
+
+android.sourceSets.getByName("main").res.srcDir(launcherArtworkResources)
+
 dependencies {
     implementation(project(":shared-core"))
     val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
@@ -266,4 +306,5 @@ tasks.named("preBuild").configure {
     dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
+    dependsOn(prepareLauncherArtwork)
 }
