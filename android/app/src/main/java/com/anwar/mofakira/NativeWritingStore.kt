@@ -3,6 +3,9 @@ package com.anwar.mofakira
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.UUID
 
 internal data class NativeWritingFormatSpan(
     val start: Int,
@@ -40,6 +43,8 @@ internal object NativeWritingStore {
     private const val NAMESPACE = "native-writing-draft-v1"
     private const val FORMAT = "anwar-native-writing-draft"
     private const val VERSION = 1
+    private const val CHUNKED_FORMAT = "anwar-native-writing-chunked-draft"
+    private const val CHUNKED_VERSION = 1
     private val ALLOWED_FORMATS = setOf(
         "bold", "italic", "underline", "strike", "superscript", "subscript",
         "foreground", "background", "relative-size", "alignment", "bullet", "indent", "quote", "divider"
@@ -129,18 +134,17 @@ internal object NativeWritingStore {
         } ?: return NativeWritingDraft("عمل جديد", "", 0L)
 
         return try {
-            parseSnapshot(stored)
+            parseStoredDraft(context, stored)
         } catch (error: Exception) {
             NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
             throw error
         }
     }
 
-    /** Returns the exact validated plaintext snapshot for an authenticated evacuation. */
+    /** Returns a portable, validated v1 snapshot for AnouarX export. */
     fun exportSnapshot(context: Context): String? {
         val stored = readStoredSnapshot(context) ?: return null
-        parseSnapshot(stored)
-        return stored
+        return encodeSnapshot(parseStoredDraft(context, stored))
     }
 
 
@@ -154,12 +158,19 @@ internal object NativeWritingStore {
             NativeWritingRecoveryStore.removeSnapshot(context)
             return
         }
+        val chunkIds = linkedSetOf<String>()
         if (NativeEncryptedFileStore.hasFiles(context, NAMESPACE)) {
+            runCatching { NativeEncryptedFileStore.readText(context, NAMESPACE) }
+                .getOrNull()?.let(::chunkStorageId)?.let(chunkIds::add)
+            runCatching { NativeEncryptedFileStore.readBackupText(context, NAMESPACE) }
+                .getOrNull()?.let(::chunkStorageId)?.let(chunkIds::add)
+            // Delete the pointer envelope before its referenced data.
             NativeEncryptedFileStore.remove(context, NAMESPACE)
         }
         if (AnwarEncryptedStore.read(context, NAMESPACE) != null) {
             AnwarEncryptedStore.remove(context, NAMESPACE)
         }
+        chunkIds.forEach { NativeEncryptedChunkStore.remove(context, it) }
     }
 
     private fun readStoredSnapshot(context: Context): String? {
@@ -181,26 +192,68 @@ internal object NativeWritingStore {
         return legacySnapshot
     }
 
-    /** Validates a portable draft snapshot without changing the current draft. */
+    /** Validates the portable v1 snapshot used by AnouarX and old releases. */
     fun parseSnapshot(stored: String): NativeWritingDraft {
         val document = JSONObject(stored)
         require(document.optString("format") == FORMAT &&
             document.optInt("version", -1) == VERSION
         ) { "صيغة مسودة الكتابة المشفرة غير مدعومة؛ احتفظنا بالبيانات كما هي." }
-
         require(document.has("title") && document.has("text") && document.has("updatedAt")) {
             "حقول المسودة المشفرة ناقصة؛ احتفظنا بالبيانات كما هي ولم نكتب فوقها."
         }
-        val title = document.getString("title")
         val text = document.getString("text")
+        return parseDraftMetadata(document, text, text.length)
+    }
+
+    private fun parseStoredDraft(context: Context, stored: String): NativeWritingDraft {
+        val document = JSONObject(stored)
+        return when (document.optString("format")) {
+            FORMAT -> parseSnapshot(stored)
+            CHUNKED_FORMAT -> parseChunkedDraft(context, document)
+            else -> throw IllegalArgumentException(
+                "صيغة مسودة الكتابة المشفرة غير مدعومة؛ احتفظنا بالبيانات كما هي."
+            )
+        }
+    }
+
+    private fun parseChunkedDraft(context: Context, document: JSONObject): NativeWritingDraft {
+        require(document.optInt("version", -1) == CHUNKED_VERSION) {
+            "إصدار تخزين مسودة الكتابة المجزأ غير مدعوم."
+        }
+        val storage = document.getJSONObject("storage")
+        val storageId = storage.getString("id")
+        require(storageId.matches(Regex("writing-[a-f0-9]{32}"))) {
+            "معرّف مخزن مسودة الكتابة غير صالح."
+        }
+        val textLength = storage.getInt("utf16Length")
+        val expectedHash = storage.getString("sha256")
+        require(textLength >= 0 && expectedHash.matches(Regex("^[a-f0-9]{64}$"))) {
+            "بيانات تحقق مقاطع مسودة الكتابة غير صالحة."
+        }
+        val metadata = parseDraftMetadata(document, "", textLength)
+        val content = NativeEncryptedChunkStore.readAll(context, storageId)
+            ?: throw IllegalStateException("مقاطع مسودة الكتابة غير موجودة؛ لم ننشئ نصاً بديلاً.")
+        require(!content.recoveredFromPreviousGeneration &&
+            content.text.length == textLength &&
+            sha256Text(content.text) == expectedHash
+        ) { "لم تتطابق مقاطع مسودة الكتابة مع بيانها الموثّق؛ أوقفنا الفتح والحفظ." }
+        return metadata.copy(text = content.text)
+    }
+
+    private fun parseDraftMetadata(
+        document: JSONObject,
+        text: String,
+        textLength: Int
+    ): NativeWritingDraft {
+        require(document.has("title") && document.has("updatedAt")) {
+            "حقول المسودة المشفرة ناقصة؛ احتفظنا بالبيانات كما هي ولم نكتب فوقها."
+        }
+        val title = document.getString("title")
         val updatedAt = document.getLong("updatedAt")
-        require(title.isNotBlank() && updatedAt >= 0L &&
-            title.length <= MAX_TITLE_CHARS
-        ) {
+        require(title.isNotBlank() && updatedAt >= 0L && title.length <= MAX_TITLE_CHARS) {
             "بيانات المسودة أو عنوانها غير صالح؛ لم نغيّر النسخة المحفوظة."
         }
-
-        val formats = readFormats(document.optJSONArray("formats"), text.length)
+        val formats = readFormats(document.optJSONArray("formats"), textLength)
         val fontSizeSp = document.optInt("fontSizeSp", 22)
         val fontFamily = document.optString("fontFamily", "serif")
         val paperStyle = document.optString("paperStyle", "plain")
@@ -214,31 +267,28 @@ internal object NativeWritingStore {
         return NativeWritingDraft(title, text, updatedAt, formats, fontSizeSp, fontFamily, paperStyle, workType, tables)
     }
 
-    /** Replaces the current draft only after validating and verifying the imported snapshot. */
+    /** Restores a portable v1 snapshot through the same verified storage path as a save. */
     fun restoreSnapshot(context: Context, snapshot: String) {
-        try {
+        val draft = try {
             parseSnapshot(snapshot)
         } catch (error: Exception) {
             NativeShadowLedger.record(context, NativeShadowSignal.IMPORT_FORMAT_REJECTED)
             throw error
         }
-
-        val previous = try {
-            readStoredSnapshot(context)
-        } catch (error: Exception) {
-            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-            throw error
-        }
         try {
-            writeStoredSnapshot(context, snapshot)
-            check(readStoredSnapshot(context) == snapshot) {
-                "لم تتطابق مراجعة مسودة الكتابة المستعادة."
-            }
+            save(
+                context = context,
+                title = draft.title,
+                text = draft.text,
+                formats = draft.formats,
+                fontSizeSp = draft.fontSizeSp,
+                fontFamily = draft.fontFamily,
+                paperStyle = draft.paperStyle,
+                workType = draft.workType,
+                tables = draft.tables,
+                updatedAtOverride = draft.updatedAt
+            )
         } catch (error: Exception) {
-            runCatching {
-                if (previous == null) removeStoredSnapshot(context)
-                else writeStoredSnapshot(context, previous)
-            }
             NativeShadowLedger.record(context, NativeShadowSignal.RESTORE_VERIFICATION_REJECTED)
             throw error
         }
@@ -247,7 +297,7 @@ internal object NativeWritingStore {
     /** Removes only the exact snapshot that was verified in the AnouarX archive. */
     fun removeSnapshot(context: Context, expectedSnapshot: String?) {
         if (expectedSnapshot == null) return
-        val current = readStoredSnapshot(context)
+        val current = exportSnapshot(context)
             ?: throw IllegalStateException("لم نعثر على مسودة الكتابة الأصلية قبل إخلائها.")
         require(current == expectedSnapshot) {
             "تغيّرت مسودة الكتابة بعد إعداد الأرشيف؛ احتفظنا بها ولم نحذفها."
@@ -268,7 +318,8 @@ internal object NativeWritingStore {
         paperStyle: String = "plain",
         workType: String = "auto",
         tables: List<NativeWritingTable> = emptyList(),
-        updatedAtOverride: Long? = null
+        updatedAtOverride: Long? = null,
+        chunkFaultInjector: ((NativeEncryptedChunkStore.WriteStage) -> Unit)? = null
     ): NativeWritingDraft {
         val safeTitle = title.trim().ifEmpty { "عمل جديد" }
         require(safeTitle.length <= MAX_TITLE_CHARS) {
@@ -298,6 +349,16 @@ internal object NativeWritingStore {
             workType,
             tables.toList()
         )
+        if (usesRecoveryStore(context)) {
+            // The isolated recovery space deliberately keeps its independent legacy format.
+            writeStoredSnapshot(context, encodeSnapshot(draft))
+        } else {
+            saveChunkedDraft(context, draft, chunkFaultInjector)
+        }
+        return draft
+    }
+
+    private fun encodeSnapshot(draft: NativeWritingDraft): String {
         val encodedFormats = JSONArray().apply {
             draft.formats.forEach { span ->
                 put(
@@ -309,7 +370,7 @@ internal object NativeWritingStore {
                 )
             }
         }
-        val encoded = JSONObject()
+        return JSONObject()
             .put("format", FORMAT)
             .put("version", VERSION)
             .put("title", draft.title)
@@ -334,14 +395,105 @@ internal object NativeWritingStore {
                 }
             })
             .toString()
+    }
 
-        // The file store authenticates the full document, verifies its
-        // read-back, atomically replaces the primary and retains a recovery copy.
-        // writeText authenticates and byte-compares the staged encrypted file before
-        // atomically promoting it. The encoded bytes were built from this validated draft,
-        // so loading and decrypting the same full document again would be redundant.
-        writeStoredSnapshot(context, encoded)
-        return draft
+    private fun encodeChunkPointer(draft: NativeWritingDraft, storageId: String): String {
+        val document = JSONObject(encodeSnapshot(draft))
+        document.remove("text")
+        document.put("format", CHUNKED_FORMAT)
+            .put("version", CHUNKED_VERSION)
+            .put(
+                "storage",
+                JSONObject()
+                    .put("id", storageId)
+                    .put("utf16Length", draft.text.length)
+                    .put("sha256", sha256Text(draft.text))
+            )
+        return document.toString()
+    }
+
+    private fun saveChunkedDraft(
+        context: Context,
+        draft: NativeWritingDraft,
+        faultInjector: ((NativeEncryptedChunkStore.WriteStage) -> Unit)?
+    ) {
+        val previousSnapshot = readStoredSnapshot(context)
+        val previousBackup = if (NativeEncryptedFileStore.hasFiles(context, NAMESPACE)) {
+            NativeEncryptedFileStore.readBackupText(context, NAMESPACE)
+        } else null
+        val previousCurrentId = previousSnapshot?.let(::chunkStorageId)
+        val staleBackupId = previousBackup?.let(::chunkStorageId)
+        val storageId = "writing-" + UUID.randomUUID().toString().replace("-", "")
+        val pointer = encodeChunkPointer(draft, storageId)
+
+        try {
+            val written = NativeEncryptedChunkStore.save(
+                context, storageId, draft.text, faultInjector
+            )
+            check(written.utf16Length == draft.text.length) {
+                "طول مقاطع النص المكتوبة لا يطابق مسودة المحرر."
+            }
+            val content = NativeEncryptedChunkStore.readAll(context, storageId)
+                ?: throw IllegalStateException("لم نجد المقاطع بعد كتابتها والتحقق منها.")
+            check(!content.recoveredFromPreviousGeneration &&
+                content.text == draft.text &&
+                sha256Text(content.text) == sha256Text(draft.text)
+            ) { "فشل التحقق النهائي من مقاطع مسودة الكتابة." }
+
+            NativeEncryptedFileStore.writeText(context, NAMESPACE, pointer)
+            val committed = NativeEncryptedFileStore.readText(context, NAMESPACE)
+                ?: throw IllegalStateException("تعذّرت قراءة بيان المسودة بعد تثبيته.")
+            check(committed == pointer && parseStoredDraft(context, committed) == draft) {
+                "لم تتطابق مراجعة بيان مسودة الكتابة مع المقاطع المحفوظة."
+            }
+        } catch (error: Exception) {
+            val activePointer = runCatching {
+                NativeEncryptedFileStore.readText(context, NAMESPACE)
+            }.getOrNull()
+            if (activePointer == pointer) {
+                // The pointer may have reached disk before a later verification
+                // failed. Restore the exact previous pointer before deleting its data.
+                val rolledBack = runCatching {
+                    if (previousSnapshot == null) {
+                        NativeEncryptedFileStore.remove(context, NAMESPACE)
+                    } else {
+                        NativeEncryptedFileStore.writeText(context, NAMESPACE, previousSnapshot)
+                        check(NativeEncryptedFileStore.readText(context, NAMESPACE) == previousSnapshot)
+                    }
+                }.isSuccess
+                if (rolledBack) runCatching { NativeEncryptedChunkStore.remove(context, storageId) }
+            } else {
+                runCatching { NativeEncryptedChunkStore.remove(context, storageId) }
+            }
+            throw error
+        }
+
+        // Retain exactly the new generation and the document referenced by
+        // the encrypted envelope's rolling backup. Older orphaned chunks are
+        // deleted only after the new pointer and its content have been verified.
+        if (staleBackupId != null &&
+            staleBackupId != previousCurrentId &&
+            staleBackupId != storageId
+        ) {
+            runCatching { NativeEncryptedChunkStore.remove(context, staleBackupId) }
+        }
+    }
+
+    private fun chunkStorageId(snapshot: String): String? = runCatching {
+        val document = JSONObject(snapshot)
+        if (document.optString("format") != CHUNKED_FORMAT) return@runCatching null
+        document.getJSONObject("storage").getString("id")
+            .takeIf { it.matches(Regex("writing-[a-f0-9]{32}")) }
+    }.getOrNull()
+
+    private fun sha256Text(text: String): String {
+        val bytes = text.toByteArray(StandardCharsets.UTF_8)
+        return try {
+            MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        } finally {
+            bytes.fill(0)
+        }
     }
 
     /**
