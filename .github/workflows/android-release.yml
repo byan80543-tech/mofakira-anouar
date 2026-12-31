@@ -232,6 +232,7 @@ jobs:
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
           ANWAR_SOURCE_BRANCH: stable/native-golden
+          ANWAR_SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/validate-r8-release-candidate.sh
 
@@ -459,6 +460,7 @@ jobs:
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
           ANWAR_SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/validate-r8-release-candidate.sh
 
