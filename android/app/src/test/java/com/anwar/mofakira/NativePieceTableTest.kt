@@ -178,4 +178,19 @@ class NativePieceTableTest {
             assertEquals(expected.length, table.length)
         }
     }
+
+    @Test
+    fun compactsDeletedBackingDataWithoutChangingVisibleArabicText() {
+        val original = "أ".repeat(100_000) + "😀" + "ب".repeat(20_000)
+        val table = NativePieceTable(original)
+        val emojiStart = "أ".repeat(100_000).length
+        table.delete(0, emojiStart)
+        table.delete("😀".length, table.length)
+        assertEquals("😀", table.materialize())
+        assertTrue(table.shouldCompact)
+        val compacted = table.compact()
+        assertEquals("😀", compacted.materialize())
+        assertEquals(compacted.length.toLong(), compacted.backingLength)
+        assertFalse(compacted.shouldCompact)
+    }
 }
