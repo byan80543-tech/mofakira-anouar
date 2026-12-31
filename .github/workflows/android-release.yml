@@ -95,6 +95,7 @@ jobs:
           # The checked-out Golden scope helper preserves the explicit :(exclude)android/README.md pathspec.
           export EVENT_NAME LAST_RELEASE_SHA CURRENT_SHA
           python3 scripts/android_release_scope.py
+          # This replaces the former broad git diff --quiet path check with the exact verified-source policy.
 
   validate-release-source:
     needs: detect-release-changes
