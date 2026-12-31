@@ -7,7 +7,7 @@ import org.junit.Test
 
 class WitnessReducerTest {
     @Test
-    fun approvedEvidenceAndDirectBytecodeProofCoverAnObservedRequest() {
+    fun approvedEvidenceAndVerifiedBytecodeBoundaryProofCoverAnObservedRequest() {
         val records = listOf(
             observed("one", "com.example.RuleTarget", "run", "()V"),
             observed("two", "com.example.AnnotationTarget", "run", "()V"),
@@ -18,7 +18,7 @@ class WitnessReducerTest {
             approvedRules = setOf(key(records[0])),
             approvedKeepAnnotations = setOf(key(records[1])),
             libraryBaseline = setOf(key(records[2])),
-            directBytecodeReferences = setOf(key(records[3]))
+            verifiedOutsideR8Surface = setOf(key(records[3]))
         )
 
         val result = WitnessReducer.reduce(WitnessJsonlCodec.encode(records), catalog)
@@ -46,6 +46,25 @@ class WitnessReducerTest {
             result.proposedRules
         )
         assertEquals("OBSERVED", record.status)
+    }
+
+    @Test
+    fun directBytecodeCallSiteAloneDoesNotProveR8Preservation() {
+        val record = observed(
+            id = "direct-call-001",
+            target = "com.example.DirectTarget",
+            member = "run",
+            descriptor = "()V"
+        )
+        val catalog = CoverageCatalog(
+            directBytecodeReferences = setOf(key(record))
+        )
+
+        val result = WitnessReducer.reduce(WitnessJsonlCodec.encode(listOf(record)), catalog)
+
+        assertEquals("UNCOVERED", result.records.single().status)
+        assertEquals(1, result.uncoveredCount)
+        assertTrue(result.records.single().reason!!.contains("outside the relevant R8 transformation surface"))
     }
 
     @Test
