@@ -71,6 +71,21 @@ class NativeR8WitnessInstrumentedTest {
         assertTrue(result.getJSONArray("gateBlockers").length() > 0)
     }
     @Test
+    fun releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val status = NativeRuntimeIntegrityGuard.verify(context).name
+
+        if (BuildConfig.BUILD_TYPE == "release") {
+            assertEquals("TRUSTED", status)
+            assertTrue(
+                context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0
+            )
+        } else {
+            assertEquals("SKIPPED", status)
+        }
+    }
+
+    @Test
     fun hardenedWitnessRejectsUnapprovedTargetsAndFreeFormScenarios() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertTrue(NativeR8WitnessProbe.rejectsUnapprovedInputs(context))
