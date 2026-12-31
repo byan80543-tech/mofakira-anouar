@@ -20,6 +20,7 @@ class AndroidReleaseScopeTests(unittest.TestCase):
             "android/app/src/hardened/java/com/anwar/R8Witness.kt",
             "android/app/src/testHardened/java/com/anwar/R8WitnessTest.kt",
             "android/app/src/androidTestHardened/java/com/anwar/R8WitnessInstrumentedTest.kt",
+            "android/app/src/androidTestRelease/java/com/anwar/ReleaseIntegrityInstrumentedTest.kt",
             "android/app/proguard-android-test-rules.pro",
             "r8-witness-lab/tools/scan_bytecode_calls.py",
         ]
