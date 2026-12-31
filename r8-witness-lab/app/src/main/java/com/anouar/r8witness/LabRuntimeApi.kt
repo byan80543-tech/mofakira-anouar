@@ -30,22 +30,9 @@ object LabRuntimeApi {
             "Expected exactly three runtime observations for '$scenario', found ${lines.size}"
         }
 
-        val serializationKey = SymbolKey(
-            "org.json.JSONObject",
-            "put",
-            "(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;"
-        )
-        val jniKey = SymbolKey(
-            "com.anouar.r8witness.NativeBridge",
-            "echo",
-            "(Ljava/lang/String;)Ljava/lang/String;"
-        )
-        val directEvidence = setOf(serializationKey, jniKey)
-
         val firstPass = WitnessPipeline.inspect(
             context = context,
-            scenario = scenario,
-            catalog = CoverageCatalog(directBytecodeReferences = directEvidence)
+            scenario = scenario
         )
         val reflectionRecord = firstPass.reduction.records.single { it.mechanism == "reflection" }
         val proposal = firstPass.reduction.proposedRules.singleOrNull()
