@@ -51,23 +51,6 @@ object LabRuntimeApi {
         val proposal = firstPass.reduction.proposedRules.singleOrNull()
             ?: error("Expected one narrow reflected-entrypoint proposal")
 
-        val approvedReview = RuleReview(
-            rule = proposal,
-            approved = true,
-            reviewer = "runtime-witness-test-reviewer",
-            justification = "The class name is loaded from a resource string and R8 removed it; this exact rule retains only the reflected class and echo signature without renaming the externally addressed class."
-        )
-        val approvedPass = WitnessPipeline.inspect(
-            context = context,
-            scenario = scenario,
-            catalog = CoverageCatalog(
-                approvedRules = setOf(SymbolKey.from(reflectionRecord)),
-                directBytecodeReferences = directEvidence
-            ),
-            reviewedRules = listOf(proposal),
-            reviews = listOf(approvedReview)
-        )
-
         val recordsJson = JSONArray()
         lines.forEach { recordsJson.put(JSONObject(it)) }
 
@@ -79,7 +62,7 @@ object LabRuntimeApi {
             .put("uncoveredCount", firstPass.reduction.uncoveredCount)
             .put("proposal", proposal)
             .put("blockedWithoutReview", !firstPass.gate.passed)
-            .put("passedWithReview", approvedPass.gate.passed)
+            .put("gateBlockers", JSONArray(firstPass.gate.blockers))
             .toString()
     }
 }
