@@ -51,7 +51,8 @@ jobs:
         run: |
           gradle --no-daemon -p r8-witness-lab \
             :app:assembleHardened \
-            :app:assembleHardenedAndroidTest
+            :app:assembleHardenedAndroidTest \
+            :app:testHardenedUnitTest
 
       - name: Run hardened instrumentation on an emulator
         uses: reactivecircus/android-emulator-runner@v2
