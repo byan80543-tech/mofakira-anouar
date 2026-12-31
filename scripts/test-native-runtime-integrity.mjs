@@ -9,6 +9,7 @@ const ledger = read("../android/app/src/main/java/com/anwar/mofakira/NativeShado
 const release = read("../.github/workflows/android-release.yml");
 const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 const r8Candidate = read("../scripts/validate-r8-release-candidate.sh");
+const r8WitnessTest = read("../android/app/src/androidTestHardened/java/com/anwar/mofakira/NativeR8WitnessInstrumentedTest.kt");
 
 const proguard = read("../android/app/proguard-rules.pro");
 assert.match(proguard, /-keep class androidx\.tracing\.\*\* \{ \*; \}/);
@@ -89,9 +90,11 @@ assert.match(release, /Clear the R8 candidate build before producing the public 
 assert.match(r8Candidate, /enableR8ReleaseCandidate=true/);
 assert.match(r8Candidate, /connectedReleaseAndroidTest/);
 assert.match(r8Candidate, /verify_golden_hardened_evidence\.py/);
-assert.match(r8Candidate, /releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard/);
+assert.match(r8WitnessTest, /releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard/);
 assert.match(r8Candidate, /adb install -r "\$CANDIDATE_APK"/);
 assert.match(r8Candidate, /apk_published=false/);
+assert.match(r8Candidate, /ANWAR_SOURCE_BRANCH/);
+assert.match(r8Candidate, /adb uninstall "\$ANDROID_PACKAGE"/);
 assert.match(buildWorkflow, /test-native-runtime-integrity\.mjs/);
 assert.match(buildWorkflow, /android-release\.yml/);
 
