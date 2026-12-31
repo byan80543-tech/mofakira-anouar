@@ -208,11 +208,11 @@ jobs:
           set -euo pipefail
           BASE_REF="${GITHUB_BASE_REF:-stable/native-golden}"
           git fetch --no-tags origin "$BASE_REF"
-          if ! git diff --quiet "FETCH_HEAD...HEAD" -- \
+          if ! git diff --quiet FETCH_HEAD HEAD -- \
             android/app/src/main \
             android/app/proguard-rules.pro; then
             echo "::error::The R8 witness hardened-only PR must not modify Android main sources or production ProGuard rules."
-            git diff --stat "FETCH_HEAD...HEAD" -- android/app/src/main android/app/proguard-rules.pro
+            git diff --stat FETCH_HEAD HEAD -- android/app/src/main android/app/proguard-rules.pro
             exit 1
           fi
       - name: Compile hardened variant bytecode for the R8 witness
