@@ -26,7 +26,8 @@ object RuntimeWitness {
         mechanism: String,
         target: String,
         descriptor: String,
-        scenario: String
+        scenario: String,
+        member: String? = null
     ): String {
         require(mechanism.isNotBlank()) { "mechanism must not be blank" }
         require(target.isNotBlank()) { "target must not be blank" }
@@ -40,6 +41,7 @@ object RuntimeWitness {
             .put("descriptor", descriptor)
             .put("scenario", scenario)
             .put("status", "OBSERVED")
+        if (!member.isNullOrBlank()) json.put("member", member)
 
         val output = logFile(context)
         synchronized(lock) {
