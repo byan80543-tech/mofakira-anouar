@@ -38,6 +38,23 @@ class RuntimeWitnessInstrumentedTest {
         }
         assertEquals(setOf("reflection", "serialization", "jni"), mechanisms.toSet())
         assertEquals(1, result.getInt("uncoveredCount"))
+        val classifications = result.getJSONArray("classifications")
+        assertEquals(3, classifications.length())
+        val byMechanism = (0 until classifications.length()).associate { index ->
+            val item = classifications.getJSONObject(index)
+            item.getString("mechanism") to item
+        }
+        assertEquals("UNCOVERED", byMechanism.getValue("reflection").getString("status"))
+        assertEquals("COVERED", byMechanism.getValue("serialization").getString("status"))
+        assertEquals(
+            "covered-by-approved-library-baseline",
+            byMechanism.getValue("serialization").getString("reason")
+        )
+        assertEquals("COVERED", byMechanism.getValue("jni").getString("status"))
+        assertEquals(
+            "covered-by-approved-keep-annotation",
+            byMechanism.getValue("jni").getString("reason")
+        )
         assertEquals(
             "-keep,allowoptimization class com.anouar.r8witness.fixture.ReflectiveFixture { java.lang.String echo(java.lang.String); }",
             result.getString("proposal")
