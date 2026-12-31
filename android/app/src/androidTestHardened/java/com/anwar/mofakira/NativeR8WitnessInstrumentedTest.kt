@@ -78,7 +78,7 @@ class NativeR8WitnessInstrumentedTest {
         if (BuildConfig.BUILD_TYPE == "release") {
             assertEquals("TRUSTED", status)
             assertTrue(
-                context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0
+                (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
             )
         } else {
             assertEquals("SKIPPED", status)
