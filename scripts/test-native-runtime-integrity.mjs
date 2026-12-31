@@ -64,7 +64,9 @@ assert.ok(r8Candidate.includes('"$CANDIDATE_CODE" == "$CANDIDATE_VERSION_CODE"')
 assert.ok(r8CiCandidate.includes("versionCode='\\([^']*\\)'"), "CI candidate parser must stop before the closing quote");
 assert.ok(r8CiCandidate.includes('"$CANDIDATE_CODE" == "$SOURCE_CODE"'), "CI candidate must retain the official Golden versionCode");
 assert.match(mainManifest, /android:name=".NativeAppGateActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
-assert.ok(r8CiCandidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/.NativeAppGateActivity"'));
+assert.ok(r8CiCandidate.includes('LAUNCHER_ACTIVITY="$(sed -n "'));
+assert.ok(r8CiCandidate.includes('"$LAUNCHER_ACTIVITY" == "$ANDROID_PACKAGE.NativeAppGateActivity"'));
+assert.ok(r8CiCandidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY"'));
 assert.ok(r8CiCandidate.includes('grep -Fq "Status: ok"'));
 assert.doesNotMatch(r8CiCandidate, /adb shell monkey -p/);
 assert.match(gradle, /r8CandidateVersionCode/);
