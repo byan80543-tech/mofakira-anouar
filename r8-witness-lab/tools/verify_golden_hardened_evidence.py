@@ -186,6 +186,14 @@ def main() -> int:
             all(not case.findall("failure") and not case.findall("error") for case in integrity_cases),
             "Signed Release candidate runtime signing-pin guard passed"
         )
+        candidate_guard_rules = (
+            "-keep class com.anwar.mofakira.NativeRuntimeIntegrityGuard { *; }",
+            "-keep enum com.anwar.mofakira.NativeRuntimeIntegrityStatus { *; }",
+        )
+        require(
+            all(" ".join(rule.split()) in normalized_configuration for rule in candidate_guard_rules),
+            "Signed Release candidate preserves only the exact runtime-integrity ABI needed by its separate instrumentation APK"
+        )
 
     print(f"[PASS] {variant_title} R8 Runtime Witness acceptance passed.")
     return 0
