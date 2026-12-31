@@ -60,6 +60,8 @@ assert.ok(gradle.includes("versionCode = 97"));
 assert.ok(r8Candidate.includes('CANDIDATE_VERSION_CODE="$((10#$SOURCE_VERSION_CODE + 1))"'));
 assert.ok(r8Candidate.includes('"-Pr8CandidateVersionCode=$CANDIDATE_VERSION_CODE"'));
 assert.ok(r8Candidate.includes('"$CANDIDATE_CODE" == "$CANDIDATE_VERSION_CODE"'));
+assert.ok(r8CiCandidate.includes("versionCode='\\([^']*\\)'"), "CI candidate parser must stop before the closing quote");
+assert.ok(r8CiCandidate.includes('"$CANDIDATE_CODE" == "$SOURCE_CODE"'), "CI candidate must retain the official Golden versionCode");
 assert.match(gradle, /r8CandidateVersionCode/);
 assert.doesNotMatch(r8Candidate, /No class filter is supplied/);
 assert.match(gradle, /androidTestRelease.*src\/androidTestHardened/);
