@@ -180,6 +180,11 @@ assert.doesNotMatch(r8WitnessTest, /NativeRuntimeIntegrityGuard|releaseCandidate
 assert.match(r8ReleaseIntegrityTest, /releaseCandidateUsesEmbeddedSigningPinAndProductionRuntimeGuard/);
 assert.match(r8ReleaseIntegrityTest, /NativeRuntimeIntegrityGuard\.verify/);
 assert.match(r8Candidate, /adb install -r "\$CANDIDATE_APK"/);
+assert.ok(r8Candidate.includes('LAUNCHER_ACTIVITY="$(sed -n "'));
+assert.ok(r8Candidate.includes('PREVIOUS_LAUNCHER_ACTIVITY="$(sed -n "'));
+assert.ok(r8Candidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/$PREVIOUS_LAUNCHER_ACTIVITY"'));
+assert.ok(r8Candidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY"'));
+assert.doesNotMatch(r8Candidate, /adb shell monkey -p/);
 assert.match(r8Candidate, /apk_published=false/);
 assert.match(r8Candidate, /ANWAR_SOURCE_BRANCH/);
 assert.match(r8Candidate, /adb uninstall "\$ANDROID_PACKAGE"/);
