@@ -127,6 +127,10 @@ class NativeWritingActivity : ComponentActivity() {
     private var lockWritingAfterSave = false
     private var sensitiveLock: NativeSensitiveLock? = null
     private var revision = 0L
+    // Incremental UTF-16 piece-table mirror for the native Editable. Android
+    // remains the IME/rendering surface; saves materialize the verified mirror.
+    private var bodyPieceTable = NativePieceTable()
+    private var bodyPieceTableReady = false
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
     private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
@@ -578,6 +582,50 @@ class NativeWritingActivity : ComponentActivity() {
         return dock
     }
 
+    private fun synchronizeBodyPieceTable(text: CharSequence?) {
+        bodyPieceTable = NativePieceTable(text?.toString().orEmpty())
+        bodyPieceTableReady = true
+    }
+
+    private fun updateBodyPieceTable(
+        text: CharSequence?,
+        start: Int,
+        before: Int,
+        count: Int
+    ) {
+        if (text == null) {
+            bodyPieceTableReady = false
+            return
+        }
+        if (!bodyPieceTableReady) {
+            synchronizeBodyPieceTable(text)
+            return
+        }
+        try {
+            require(start >= 0 && before >= 0 && count >= 0)
+            val insertedEnd = Math.addExact(start, count)
+            val removedEnd = Math.addExact(start, before)
+            require(insertedEnd <= text.length)
+            val inserted = text.subSequence(start, insertedEnd).toString()
+            bodyPieceTable.replace(start, removedEnd, inserted)
+            check(bodyPieceTable.length == text.length)
+        } catch (_: Exception) {
+            // IMEs may temporarily deliver half of a surrogate pair while
+            // composing. Rebase from the current Editable rather than letting
+            // a transient boundary error desynchronize subsequent edits.
+            runCatching { synchronizeBodyPieceTable(text) }
+                .onFailure { bodyPieceTableReady = false }
+        }
+    }
+
+    private fun materializeBodyTextForSave(): String {
+        val currentLength = bodyInput.text?.length ?: 0
+        if (!bodyPieceTableReady || bodyPieceTable.length != currentLength) {
+            synchronizeBodyPieceTable(bodyInput.text)
+        }
+        return bodyPieceTable.materialize()
+    }
+
     private fun installTextWatchers() {
         titleInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -595,6 +643,7 @@ class NativeWritingActivity : ComponentActivity() {
                     if (count >= BULK_INSERT_DORMANCY_THRESHOLD && count > before) {
                         enterSecondaryEditorDormancy(reviveAfterPaste = true)
                     }
+                    updateBodyPieceTable(s, start, before, count)
                     markChanged()
                     scheduleProsodyAvailabilityUpdate()
                 }
@@ -682,6 +731,7 @@ class NativeWritingActivity : ComponentActivity() {
             bodyInput.setText(draft.text)
         }
         restoreFormats(draft.formats)
+        synchronizeBodyPieceTable(bodyInput.text)
         writingTables.clear()
         writingTables.addAll(draft.tables)
         renderTables()
@@ -1056,7 +1106,7 @@ class NativeWritingActivity : ComponentActivity() {
         saving = true
         val saveRevision = revision
         val title = currentTitle()
-        val text = bodyInput.text?.toString().orEmpty()
+        val text = materializeBodyTextForSave()
         val formats = captureFormats()
         val size = fontSizeSp
         val family = fontFamily
