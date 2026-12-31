@@ -11,6 +11,7 @@ const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 const r8Candidate = read("../scripts/validate-r8-release-candidate.sh");
 const r8CiCandidate = read("../scripts/validate-r8-release-variant.sh");
 const r8WitnessTest = read("../android/app/src/androidTestHardened/java/com/anwar/mofakira/NativeR8WitnessInstrumentedTest.kt");
+const r8ReleaseIntegrityTest = read("../android/app/src/androidTestRelease/java/com/anwar/mofakira/NativeReleaseIntegrityInstrumentedTest.kt");
 const r8ReleaseScope = read("../scripts/android_release_scope.py");
 const r8ReleaseScopeTests = read("../r8-witness-lab/tests/test_android_release_scope.py");
 
@@ -22,6 +23,7 @@ assert.match(testProguard, /-keep class kotlin\.\*\* \{ \*; \}/);
 assert.match(testProguard, /-keep class androidx\.test\.\*\* \{ \*; \}/);
 assert.match(testProguard, /NativeCoreBridgeInstrumentedTest/);
 assert.match(testProguard, /NativeR8WitnessInstrumentedTest/);
+assert.match(testProguard, /NativeReleaseIntegrityInstrumentedTest/);
 assert.match(buildWorkflow, /android\.testInstrumentationRunnerArguments\.class=com\.anwar\.mofakira\.NativeCoreBridgeInstrumentedTest,com\.anwar\.mofakira\.NativeR8WitnessInstrumentedTest/);
 const witness = read("../android/app/src/hardened/java/com/anwar/mofakira/r8witness/RuntimeWitness.kt");
 assert.match(witness, /context\.applicationContext\.noBackupFilesDir/);
@@ -93,7 +95,9 @@ assert.match(release, /Clear the R8 candidate build before producing the public 
 assert.match(r8Candidate, /enableR8ReleaseCandidate=true/);
 assert.match(r8Candidate, /connectedReleaseAndroidTest/);
 assert.match(r8Candidate, /verify_golden_hardened_evidence\.py/);
-assert.match(r8WitnessTest, /releaseCandidateUsesEmbeddedSigningPinAndProductionRuntimeGuard/);
+assert.doesNotMatch(r8WitnessTest, /NativeRuntimeIntegrityGuard|releaseCandidateUsesEmbeddedSigningPinAndProductionRuntimeGuard/);
+assert.match(r8ReleaseIntegrityTest, /releaseCandidateUsesEmbeddedSigningPinAndProductionRuntimeGuard/);
+assert.match(r8ReleaseIntegrityTest, /NativeRuntimeIntegrityGuard\.verify/);
 assert.match(r8Candidate, /adb install -r "\$CANDIDATE_APK"/);
 assert.match(r8Candidate, /apk_published=false/);
 assert.match(r8Candidate, /ANWAR_SOURCE_BRANCH/);
