@@ -112,6 +112,8 @@ class NativeWritingActivity : ComponentActivity() {
     private lateinit var learnButton: View
     private lateinit var editorShell: LinearLayout
     private lateinit var prosodyRuntime: NativeProsodyRuntime
+    private var autoScrollController: NativeTextAutoScrollController? = null
+    private lateinit var autoScrollControls: NativeTextAutoScrollControls
 
     private var loading = true
     private var saving = false
@@ -328,6 +330,26 @@ class NativeWritingActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
+        var scrollSpeedDpPerSecond = 54f
+        autoScrollController = NativeTextAutoScrollController(
+            target = editorScroll,
+            maxScrollY = {
+                val pageHeight = editorScroll.getChildAt(0)?.height ?: 0
+                (pageHeight - editorScroll.height).coerceAtLeast(0)
+            },
+            speedDpPerSecond = { scrollSpeedDpPerSecond }
+        )
+        autoScrollControls = NativeTextAutoScrollControls(
+            context = this,
+            controller = autoScrollController!!,
+            accentColor = gold,
+            contentColor = navy,
+            surfaceColor = Color.WHITE,
+            outlineColor = line,
+            initialSpeedDpPerSecond = scrollSpeedDpPerSecond,
+            onSpeedChanged = { scrollSpeedDpPerSecond = it }
+        )
+
         statusText = TextView(this).apply {
             setTextColor(muted)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
@@ -339,6 +361,13 @@ class NativeWritingActivity : ComponentActivity() {
         editorShell.addView(statusText, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(34)
         ))
+        editorShell.addView(autoScrollControls.panel, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            leftMargin = dp(12)
+            rightMargin = dp(12)
+            bottomMargin = dp(4)
+        })
         bottomDock = buildBottomDock()
         editorShell.addView(bottomDock, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(102)
@@ -387,6 +416,7 @@ class NativeWritingActivity : ComponentActivity() {
             val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
             bottomDock.visibility = if (imeVisible) View.GONE else View.VISIBLE
             compactBottomDock.visibility = if (imeVisible) View.VISIBLE else View.GONE
+            if (imeVisible) autoScrollControls.onImeVisible()
             insets
         }
         ViewCompat.requestApplyInsets(root)
@@ -438,6 +468,7 @@ class NativeWritingActivity : ComponentActivity() {
         add(dockGlyphButton("table", "إدراج جدول حقيقي") { promptForTable() })
         add(dockGlyphButton("file", "تصدير العمل إلى AnouarX") { exportCurrentWorkToAnouarX() })
         add(dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
+        add(autoScrollControls.createToggleButton())
         scroll.addView(actions, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
@@ -540,6 +571,7 @@ class NativeWritingActivity : ComponentActivity() {
             exportCurrentWorkToAnouarX()
         })
         addAction(documentTools, dockGlyphButton("more", "خيارات إضافية") { showMoreMenu() })
+        addAction(documentTools, autoScrollControls.createToggleButton())
         dock.addView(documentTools, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
         ).apply { topMargin = dp(3) })
@@ -3228,6 +3260,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        autoScrollController?.stop()
         sensitiveLock?.stop()
         enterSecondaryEditorDormancy(reviveAfterPaste = false)
         super.onPause()
@@ -3266,6 +3299,8 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        autoScrollController?.dispose()
+        autoScrollController = null
         pendingAnouarXExport?.fill(0)
         pendingAnouarXExport = null
         sensitiveLock?.stop()

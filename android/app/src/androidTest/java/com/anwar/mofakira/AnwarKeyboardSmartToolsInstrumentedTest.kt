@@ -8,6 +8,9 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.os.SystemClock
 import android.view.inputmethod.EditorInfo
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -162,8 +165,9 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
     @Test
     fun nativeAutoScrollMovesLongTextInBothDirectionsWithoutTouchGestures() {
         val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val movement = AtomicReference<Pair<Int, Int>?>(null)
+        val movementFinished = CountDownLatch(1)
         var controller: NativeTextAutoScrollController? = null
-        var measuredField: AnwarSystemEditText? = null
         var speedDpPerSecond = 150f
         try {
             scenario.onActivity { activity ->
@@ -198,41 +202,51 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                     (contentHeight - viewportHeight).coerceAtLeast(0)
                 }
                 assertTrue("The fixture must contain scrollable long-form text.", maxScroll() > 0)
-                measuredField = field
-                controller = NativeTextAutoScrollController(
+                val activeController = NativeTextAutoScrollController(
                     target = field,
                     maxScrollY = maxScroll,
                     speedDpPerSecond = { speedDpPerSecond }
                 )
-                controller?.start(1)
+                controller = activeController
+
+                // Keep instrumentation off ActivityScenario.onActivity while the
+                // animation loop is active. onActivity waits for the main queue
+                // to become idle, which a continuously posted animation frame
+                // intentionally prevents. Main-thread callbacks sample both
+                // positions and stop the controller before releasing the test.
+                field.postDelayed({
+                    activeController.start(1)
+                    field.postDelayed({
+                        val forwardPosition = field.scrollY
+                        speedDpPerSecond = 90f
+                        activeController.start(-1)
+                        field.postDelayed({
+                            val reversePosition = field.scrollY
+                            movement.set(forwardPosition to reversePosition)
+                            activeController.dispose()
+                            movementFinished.countDown()
+                        }, 500L)
+                    }, 500L)
+                }, 750L)
             }
 
-            // Let Android's animation frames run on the main thread while the
-            // instrumentation thread waits.
-            SystemClock.sleep(320)
-            var afterUpwardMovement = 0
-            scenario.onActivity {
-                afterUpwardMovement = measuredField?.scrollY ?: 0
-                assertTrue("The upward-reading command must advance the document without a finger swipe.",
-                    afterUpwardMovement > 0)
-                speedDpPerSecond = 90f
-                controller?.start(-1)
+            assertTrue(
+                "Automatic scrolling should complete its forward and reverse samples.",
+                movementFinished.await(8, TimeUnit.SECONDS)
+            )
+            val positions = requireNotNull(movement.get()) {
+                "The UI thread must return both scroll positions."
             }
-
-            SystemClock.sleep(320)
-            scenario.onActivity {
-                val returnedPosition = measuredField?.scrollY ?: 0
-                assertTrue("The reverse command must return toward the beginning of the document.",
-                    returnedPosition < afterUpwardMovement)
-                controller?.stop()
-                controller?.dispose()
-                controller = null
-            }
+            assertTrue(
+                "The upward-reading command must advance the document without a finger swipe.",
+                positions.first > 0
+            )
+            assertTrue(
+                "The reverse command must return toward the beginning of the document.",
+                positions.second < positions.first
+            )
         } finally {
-            scenario.onActivity {
-                controller?.dispose()
-                controller = null
-            }
+            controller?.dispose()
             scenario.close()
         }
     }
@@ -326,4 +340,50 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
             scenario.close()
         }
     }
+
+    @Test
+    fun closingInlineAutoScrollToolsDoesNotStopTheRunningController() {
+        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val controller = NativeTextAutoScrollController(
+                    target = View(activity),
+                    maxScrollY = { 2_000 },
+                    speedDpPerSecond = { 54f }
+                )
+                val controls = NativeTextAutoScrollControls(
+                    context = activity,
+                    controller = controller,
+                    accentColor = android.graphics.Color.rgb(174, 132, 42),
+                    contentColor = android.graphics.Color.DKGRAY,
+                    surfaceColor = android.graphics.Color.WHITE,
+                    outlineColor = android.graphics.Color.LTGRAY,
+                    initialSpeedDpPerSecond = 54f,
+                    onSpeedChanged = {}
+                )
+
+                val toggle = controls.createToggleButton()
+                controller.start(1)
+                assertTrue("The scroll controller should be running.", controller.isRunning)
+                assertTrue("The tool-dock toggle should respond to a tap.", toggle.performClick())
+                assertTrue("The native control panel should be visible.", controls.isPanelVisible)
+
+                val header = controls.panel.getChildAt(0) as ViewGroup
+                val closeButton = header.getChildAt(1)
+                assertTrue("The dedicated close action should respond to a tap.", closeButton.performClick())
+                assertFalse("The inline panel should close.", controls.isPanelVisible)
+                assertTrue(
+                    "Closing the controls must not stop automatic scrolling.",
+                    controller.isRunning
+                )
+
+                controller.stop()
+                assertFalse("The dedicated stop action must stop scrolling.", controller.isRunning)
+                controller.dispose()
+            }
+        } finally {
+            scenario.close()
+        }
+    }
+
 }

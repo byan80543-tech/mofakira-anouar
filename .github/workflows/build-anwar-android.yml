@@ -180,6 +180,8 @@ jobs:
         run: node scripts/test-native-runtime-integrity.mjs
       - name: Validate native writing editor, encrypted draft and shared prosody engine
         run: node scripts/test-native-writing-editor.mjs
+      - name: Validate native Android auto-scroll controls and editor header layout
+        run: node scripts/test-native-auto-scroll-controls.mjs
       - name: Validate the Golden shared local in-app keyboard
         run: node scripts/test-native-in-app-keyboard.mjs
       - name: Validate native Compose launcher and production navigation
