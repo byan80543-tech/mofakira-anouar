@@ -20,6 +20,7 @@ The runtime writer emits `OBSERVED` records using the six required v1 fields and
 - Reflection proposals retain only the exact class and method because `-keepclassmembers` alone cannot preserve a class already removed by R8. This class-retaining directive remains blocked until a named human reviewer provides a specific justification.
 - A fail-closed Review Gate; the live app never creates a reviewer or self-approves a proposal.
 - A Keep-annotated, narrow AndroidTest ABI so the separately minified test APK can invoke the test entrypoint without forcing broad Keep rules on the internal engine.
+- Platform `InstrumentationTestRunner` with a Java `InstrumentationTestCase`, avoiding AndroidX Test's Kotlin-backed `FileTestStorage` dependency in the minified target process.
 - A Python Evidence Judge that verifies the scanned call-sites, R8 mapping/usage/seeds/configuration reports, and JVM/Android instrumentation XML.
 
 ## Build and test
