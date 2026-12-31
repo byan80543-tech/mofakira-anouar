@@ -24,6 +24,7 @@ TEST_ONLY_PREFIXES = (
     "android/app/src/hardened/",
     "android/app/src/testHardened/",
     "android/app/src/androidTestHardened/",
+    "android/app/src/androidTestRelease/",
     "r8-witness-lab/",
 )
 
