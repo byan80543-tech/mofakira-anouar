@@ -105,11 +105,9 @@ gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true
 grep -Fq "connectedReleaseAndroidTest" "$RUNNER_TEMP/r8-release-gradle-tasks.txt" \
   || fail "The signed Release candidate instrumentation task was not registered."
 
-# No class filter is supplied: common Android tests and the R8 witness tests
-# both execute against the same minified Release application APK.
-# Release instrumentation is intentionally limited to the R8 witness and
+# Release instrumentation is explicitly filtered to the R8 witness and
 # runtime-integrity ABI tests. White-box tests that bind internal app symbols
-# are validated on hardened; Release tests must survive actual R8 obfuscation.
+# are validated separately; these focused tests must survive actual R8 obfuscation.
 gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true \
   -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeR8WitnessInstrumentedTest,com.anwar.mofakira.NativeReleaseIntegrityInstrumentedTest \
   :app:connectedReleaseAndroidTest --no-daemon --console=plain
