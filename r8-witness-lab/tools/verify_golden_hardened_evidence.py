@@ -56,6 +56,8 @@ def main() -> int:
     usage = reports["usage.txt"].read_text(encoding="utf-8")
     seeds = reports["seeds.txt"].read_text(encoding="utf-8")
     configuration = reports["configuration.txt"].read_text(encoding="utf-8")
+    approved_source_rules = (build.parent / "proguard-rules.pro").read_text(encoding="utf-8")
+    preexisting_jni_rule = "-keep class com.anwar.mofakira.NativeCoreBridge { *; }"
 
     reflection_target = "com.anwar.mofakira.r8witness.ReflectiveOnlyFixture"
     jni_target = "com.anwar.mofakira.NativeCoreBridge"
@@ -73,8 +75,12 @@ def main() -> int:
             "R8 seeds preserve the stable hardened witness API")
     require(f"{test_api} -> {test_api}:" in mapping,
             "R8 mapping preserves the hardened witness API identity")
+    require(preexisting_jni_rule in approved_source_rules,
+            "JNI coverage rule is present in the original version-controlled ProGuard baseline")
+    require(preexisting_jni_rule in configuration,
+            "Effective hardened R8 configuration contains the exact pre-existing JNI keep rule")
     require("androidx.annotation.Keep" in configuration,
-            "Effective hardened R8 configuration includes the approved Keep annotation rule")
+            "Effective hardened R8 configuration preserves the narrow test-only probe ABI")
 
     bytecode_report = build / "reports" / "r8-witness" / "golden-hardened-bytecode-evidence.json"
     require(bytecode_report.is_file() and bytecode_report.stat().st_size > 0,
@@ -85,6 +91,10 @@ def main() -> int:
     calls = {
         (item.get("target"), item.get("member"), item.get("descriptor"))
         for item in bytecode.get("calls", [])
+    }
+    approved_rules = {
+        (item.get("target"), item.get("member"), item.get("descriptor"))
+        for item in bytecode.get("approvedRules", [])
     }
     approved_keep = {
         (item.get("target"), item.get("member"), item.get("descriptor"))
@@ -109,10 +119,12 @@ def main() -> int:
 
     require(json_put in calls and json_put in library_baseline,
             "Golden notebook JSON calls are verified against the Android SDK library baseline")
-    require(jni_abi in calls and jni_abi in approved_keep,
-            "Golden JNI ABI call-site is covered by the actual class-level @Keep annotation")
-    require(jni_self_test in calls and jni_self_test in approved_keep,
-            "Golden JNI self-test call-site is covered by the actual class-level @Keep annotation")
+    require(jni_abi in calls and jni_abi in approved_rules,
+            "Golden JNI ABI call-site is covered by the pre-existing exact-class R8 rule")
+    require(jni_self_test in calls and jni_self_test in approved_rules,
+            "Golden JNI self-test call-site is covered by the pre-existing exact-class R8 rule")
+    require(jni_abi not in approved_keep and jni_self_test not in approved_keep,
+            "JNI coverage is not fabricated from a newly added main-source Keep annotation")
     require(reflection_key not in calls and reflection_key not in approved_keep
             and reflection_key not in library_baseline,
             "The resource-only reflection target has no fabricated direct, Keep, or library coverage")
