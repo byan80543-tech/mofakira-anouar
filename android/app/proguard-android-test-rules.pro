@@ -3,3 +3,4 @@
 -keep class androidx.test.** { *; }
 -keep class androidx.tracing.** { *; }
 -keep class com.anwar.mofakira.NativeCoreBridgeInstrumentedTest { *; }
+-keep class com.anwar.mofakira.NativeR8WitnessInstrumentedTest { *; }
