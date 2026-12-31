@@ -74,6 +74,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (enableR8ReleaseCandidate) {
+                // The separate instrumentation APK calls this exact ABI by name.
+                // Keep it only for the signed candidate, never for a normal public Release.
+                proguardFiles(rootProject.file("../r8-witness-lab/proguard-r8-release-candidate.pro"))
+            }
             testProguardFiles += file("proguard-android-test-rules.pro")
         }
         create("hardened") {
