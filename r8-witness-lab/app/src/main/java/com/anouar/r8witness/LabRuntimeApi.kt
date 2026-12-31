@@ -39,12 +39,23 @@ object LabRuntimeApi {
 
         val recordsJson = JSONArray()
         lines.forEach { recordsJson.put(JSONObject(it)) }
+        val classificationsJson = JSONArray()
+        firstPass.reduction.records.forEach { record ->
+            classificationsJson.put(
+                JSONObject()
+                    .put("id", record.id)
+                    .put("mechanism", record.mechanism)
+                    .put("status", record.status)
+                    .put("reason", record.reason.orEmpty())
+            )
+        }
 
         return JSONObject()
             .put("reflectionOutcome", reflectionOutcome)
             .put("serializationOutput", serializationOutput)
             .put("jniOutput", jniOutput)
             .put("records", recordsJson)
+            .put("classifications", classificationsJson)
             .put("uncoveredCount", firstPass.reduction.uncoveredCount)
             .put("proposal", proposal)
             .put("blockedWithoutReview", !firstPass.gate.passed)
