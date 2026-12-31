@@ -75,6 +75,7 @@ assert.match(release, /persistent release certificate, and embedded runtime pin 
 assert.match(release, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/);
 assert.match(release, /github\.event\.workflow_run\.conclusion == 'success'/);
 assert.match(release, /workflow_id == 425136865/);
+assert.match(release, /python3 scripts\/android_release_scope\.py/);
 assert.match(buildWorkflow, /test-native-runtime-integrity\.mjs/);
 assert.match(buildWorkflow, /android-release\.yml/);
 
