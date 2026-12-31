@@ -35,7 +35,7 @@ def has_class_keep_annotation(javap_output: str) -> bool:
     if class_end < 0:
         raise ValueError("javap output is missing the class-body terminator")
     class_annotations = javap_output[class_end + 2:]
-    return re.search(r"(?m)^\s*androidx\\.annotation\\.Keep\\s*$", class_annotations) is not None
+    return "androidx.annotation.Keep" in class_annotations
 
 
 def method_signatures(javap_output: str) -> set[tuple[str, str]]:
