@@ -8,6 +8,7 @@ const application = read("../android/app/src/main/java/com/anwar/mofakira/Native
 const ledger = read("../android/app/src/main/java/com/anwar/mofakira/NativeShadowLedger.kt");
 const release = read("../.github/workflows/android-release.yml");
 const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
+const r8Candidate = read("../scripts/validate-r8-release-candidate.sh");
 
 const proguard = read("../android/app/proguard-rules.pro");
 assert.match(proguard, /-keep class androidx\.tracing\.\*\* \{ \*; \}/);
@@ -38,6 +39,12 @@ assert.match(gradle, /EXPECTED_SIGNING_CERT_SHA256/);
 assert.match(gradle, /ANWAR_RELEASE_CERT_SHA256/);
 assert.match(gradle, /verifyReleaseSigningPin/);
 assert.match(gradle, /preReleaseBuild/);
+assert.match(gradle, /enableR8ReleaseCandidate/);
+assert.match(gradle, /isMinifyEnabled = enableR8ReleaseCandidate/);
+assert.match(gradle, /isShrinkResources = enableR8ReleaseCandidate/);
+assert.match(gradle, /testRelease.*src\/testHardened/);
+assert.match(gradle, /androidTestRelease.*src\/androidTestHardened/);
+assert.match(gradle, /buildNativeCoreForAndroid/);
 assert.match(gradle, /buildConfigField.*EXPECTED_SIGNING_CERT_SHA256.*releaseCertificateSha256/);
 assert.match(gradle, /create\("hardened"\)[\s\S]*?EXPECTED_SIGNING_CERT_SHA256/);
 const hardenedBuildType = gradle.match(/create\("hardened"\) \{([\s\S]*?)\n        \}/)?.[1] ?? "";
@@ -76,6 +83,15 @@ assert.match(release, /github\.event\.workflow_run\.head_branch == 'stable\/nati
 assert.match(release, /github\.event\.workflow_run\.conclusion == 'success'/);
 assert.match(release, /workflow_id == 425136865/);
 assert.match(release, /python3 scripts\/android_release_scope\.py/);
+assert.match(release, /validate-r8-release-candidate\.sh/);
+assert.match(release, /anwar-signed-release-r8-candidate-evidence/);
+assert.match(release, /Clear the R8 candidate build before producing the public Release APK/);
+assert.match(r8Candidate, /enableR8ReleaseCandidate=true/);
+assert.match(r8Candidate, /connectedReleaseAndroidTest/);
+assert.match(r8Candidate, /verify_golden_hardened_evidence\.py/);
+assert.match(r8Candidate, /releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard/);
+assert.match(r8Candidate, /adb install -r "\$CANDIDATE_APK"/);
+assert.match(r8Candidate, /apk_published=false/);
 assert.match(buildWorkflow, /test-native-runtime-integrity\.mjs/);
 assert.match(buildWorkflow, /android-release\.yml/);
 
