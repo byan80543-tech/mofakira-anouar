@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -25,8 +28,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 94
-        versionName = "0.10.75"
+        versionCode = 95
+        versionName = "0.10.76"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -85,6 +88,51 @@ android {
         }
     }
 }
+// Decode the exact approved NB / NOTEBOOK / Anouar transparent artwork into Android resources.
+val launcherArtworkBase64Parts = (0..7).map { index ->
+    rootProject.projectDir.resolve(
+        "launcher-assets/ic_launcher_user_selected.webp.base64.part%02d".format(index)
+    )
+}
+val launcherArtworkResources = layout.buildDirectory.dir("generated/launcher-artwork-res")
+val launcherArtworkOutput = launcherArtworkResources.map {
+    it.file("drawable-nodpi/ic_launcher_user_selected.webp")
+}
+val prepareLauncherArtwork = tasks.register("prepareLauncherArtwork") {
+    group = "build"
+    description = "Prepare the approved transparent English gold launcher artwork."
+    inputs.files(launcherArtworkBase64Parts)
+    outputs.file(launcherArtworkOutput)
+    doLast {
+        val encoded = launcherArtworkBase64Parts.joinToString("") { part ->
+            if (!part.isFile) throw GradleException("Missing approved launcher artwork part: ${part.name}")
+            part.readText(Charsets.US_ASCII).filterNot { it.isWhitespace() }
+        }
+        val bytes = try {
+            Base64.getDecoder().decode(encoded)
+        } catch (error: IllegalArgumentException) {
+            throw GradleException("The approved launcher artwork source is not valid Base64.", error)
+        }
+        val sha256 = MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+        val expectedSha256 = "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418"
+        val isWebp = bytes.size == 46028 &&
+            bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RIFF" &&
+            bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII) == "WEBP"
+        if (!isWebp || sha256 != expectedSha256) {
+            throw GradleException(
+                "The approved launcher artwork failed its exact-size, WebP-signature, or SHA-256 integrity check."
+            )
+        }
+        val output = launcherArtworkOutput.get().asFile
+        output.parentFile.mkdirs()
+        output.writeBytes(bytes)
+    }
+}
+
+android.sourceSets.getByName("main").res.srcDir(launcherArtworkResources)
+
 dependencies {
     implementation(project(":shared-core"))
     val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
@@ -266,4 +314,5 @@ tasks.named("preBuild").configure {
     dependsOn(bundleNativeProsodyEngine)
     dependsOn(exportNativeProsodyClockCatalog)
     dependsOn(generateNativeAdhkarCatalog)
+    dependsOn(prepareLauncherArtwork)
 }
