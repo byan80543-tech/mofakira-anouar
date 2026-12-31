@@ -25,6 +25,24 @@ val enableR8ReleaseCandidate = providers.gradleProperty("enableR8ReleaseCandidat
     }
     .orElse(false)
     .get()
+
+/*
+ * A signed R8 upgrade candidate may use a temporary versionCode greater than
+ * the currently published APK. This override is candidate-only and never
+ * changes the official Golden versionCode used by normal Release builds.
+ */
+val r8CandidateVersionCode = providers.gradleProperty("r8CandidateVersionCode")
+    .map { value ->
+        value.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw GradleException("r8CandidateVersionCode must be a positive integer.")
+    }
+    .orNull
+if (r8CandidateVersionCode != null && !enableR8ReleaseCandidate) {
+    throw GradleException("r8CandidateVersionCode is valid only for an R8 Release candidate.")
+}
+if (r8CandidateVersionCode != null && r8CandidateVersionCode <= 97) {
+    throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 97.")
+}
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -286,6 +304,13 @@ androidComponents {
     if (enableR8ReleaseCandidate) {
         beforeVariants(selector().withBuildType("release")) { variantBuilder ->
             variantBuilder.enableAndroidTest = true
+        }
+    }
+    if (enableR8ReleaseCandidate && r8CandidateVersionCode != null) {
+        onVariants(selector().withBuildType("release")) { variant ->
+            variant.outputs.forEach { output ->
+                output.versionCode.set(r8CandidateVersionCode)
+            }
         }
     }
 }
