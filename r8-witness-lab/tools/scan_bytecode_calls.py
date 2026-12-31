@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract exact call-sites and independently approved R8 coverage from Release bytecode."""
+"""Extract compiled call-sites and independently approved R8 coverage."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,10 @@ from pathlib import Path
 
 CALL_RE = re.compile(
     r"// (?:InterfaceMethod|Method) (?P<symbol>[^:]+):(?P<descriptor>\([^)]*\)\S+)\s*$"
+)
+APPROVED_KEEP_ALL_CLASS_RE = re.compile(
+    r"(?m)^\s*-keep\s+class\s+"
+    r"(?P<target>[A-Za-z_$][A-Za-z0-9_.$]*)\s*\{\s*\*\s*;\s*\}\s*(?:#.*)?$"
 )
 
 
@@ -38,6 +42,20 @@ def has_class_keep_annotation(javap_output: str) -> bool:
     return "androidx.annotation.Keep" in class_annotations
 
 
+def parse_approved_keep_all_classes(rule_text: str) -> set[str]:
+    """Accept only explicit, exact-class -keep rules whose body keeps all members."""
+    return {match.group("target") for match in APPROVED_KEEP_ALL_CLASS_RE.finditer(rule_text)}
+
+
+def approved_keep_all_classes(rule_paths: list[Path]) -> set[str]:
+    results: set[str] = set()
+    for path in rule_paths:
+        if not path.is_file():
+            raise SystemExit(f"[FAIL] Approved R8 rules file does not exist: {path}")
+        results.update(parse_approved_keep_all_classes(path.read_text(encoding="utf-8")))
+    return results
+
+
 def method_signatures(javap_output: str) -> set[tuple[str, str]]:
     """Return (member, JVM descriptor) pairs declared by one javap class listing."""
     found: set[tuple[str, str]] = set()
@@ -62,6 +80,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--classes", action="append", type=Path, required=True)
     parser.add_argument("--classpath", action="append", default=[])
+    parser.add_argument("--rules", action="append", type=Path, default=[],
+                        help="Version-controlled ProGuard/R8 rules used as approved-rule evidence")
     parser.add_argument("--output", type=Path, required=True,
                         help="Asset JSON consumed by the app's BytecodeEvidenceReader")
     parser.add_argument("--report", type=Path, required=True,
@@ -78,6 +98,8 @@ def main() -> int:
     classes = class_names(roots)
     if not classes:
         raise SystemExit("[FAIL] No compiled application class files were found.")
+
+    explicit_keep_all_classes = approved_keep_all_classes(args.rules)
 
     for _class_file, binary_name in classes:
         proc = subprocess.run(
@@ -123,8 +145,13 @@ def main() -> int:
     observed_symbols = {(target, member, descriptor) for target, member, descriptor, _ in calls}
 
     # A direct invoke instruction is evidence of a call-site, not by itself an R8
-    # preservation guarantee. Only explicit @Keep annotations and methods verified
-    # in the Android framework baseline contribute to COVERED.
+    # preservation guarantee. Coverage comes only from a pre-existing exact
+    # class-level keep rule, an actual class-level @Keep, or an SDK library baseline.
+    approved_rules = {
+        (target, member, descriptor)
+        for target, member, descriptor in observed_symbols
+        if target in explicit_keep_all_classes
+    }
     approved_keep = {
         (target, member, descriptor)
         for target, member, descriptor in observed_symbols
@@ -133,7 +160,8 @@ def main() -> int:
 
     android_jars = [Path(entry) for entry in args.classpath if entry.endswith(".jar")]
     library_baseline: set[tuple[str, str, str]] = set()
-    for target in sorted({target for target, _, _ in observed_symbols if target not in {name for _, name in classes}}):
+    compiled_names = {name for _, name in classes}
+    for target in sorted({target for target, _, _ in observed_symbols if target not in compiled_names}):
         for android_jar in android_jars:
             proc = subprocess.run(
                 ["javap", "-classpath", str(android_jar), "-s", "-p", target],
@@ -160,9 +188,10 @@ def main() -> int:
     document = {
         "format": "r8-witness-bytecode-calls",
         "version": 1,
-        "source": "javap -v -c over compiled Release application class files",
+        "source": "javap -v -c over compiled hardened-variant class files",
         "classCount": len(classes),
         "calls": ordered_calls,
+        "approvedRules": serialize_keys(approved_rules),
         "approvedKeepAnnotations": serialize_keys(approved_keep),
         "libraryBaseline": serialize_keys(library_baseline),
         "directBytecodeReferences": [],
@@ -174,8 +203,9 @@ def main() -> int:
 
     print(f"[PASS] Scanned {len(classes)} compiled application classes.")
     print(f"[PASS] Extracted {len(ordered_calls)} exact method-call references.")
-    print(f"[PASS] Verified {len(approved_keep)} Keep-annotated call(s).")
-    print(f"[PASS] Verified {len(library_baseline)} Android SDK baseline call(s).")
+    print(f"[PASS] Verified {len(approved_rules)} calls covered by pre-existing exact-class R8 rules.")
+    print(f"[PASS] Verified {len(approved_keep)} calls covered by class-level Keep annotations.")
+    print(f"[PASS] Verified {len(library_baseline)} Android SDK baseline calls.")
     print(f"[PASS] Wrote app evidence asset: {args.output}")
     print(f"[PASS] Wrote CI evidence report: {args.report}")
     return 0
