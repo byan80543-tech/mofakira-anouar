@@ -144,9 +144,10 @@ def main() -> int:
 
     observed_symbols = {(target, member, descriptor) for target, member, descriptor, _ in calls}
 
-    # A direct invoke instruction is evidence of a call-site, not by itself an R8
-    # preservation guarantee. Coverage comes only from a pre-existing exact
-    # class-level keep rule, an actual class-level @Keep, or an SDK library baseline.
+    # Direct invoke instructions are retained as raw call-site facts only. They do
+    # not prove that a reflective name/identity is outside R8 transformations.
+    # Coverage comes only from a pre-existing exact class-level keep rule, an actual
+    # class-level @Keep, an SDK library baseline, or separate verified boundary proof.
     approved_rules = {
         (target, member, descriptor)
         for target, member, descriptor in observed_symbols
@@ -194,7 +195,8 @@ def main() -> int:
         "approvedRules": serialize_keys(approved_rules),
         "approvedKeepAnnotations": serialize_keys(approved_keep),
         "libraryBaseline": serialize_keys(library_baseline),
-        "directBytecodeReferences": [],
+        "directBytecodeReferences": serialize_keys(observed_symbols),
+        "verifiedOutsideR8Surface": [],
     }
     serialized = json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     for output in (args.output, args.report):
@@ -206,6 +208,8 @@ def main() -> int:
     print(f"[PASS] Verified {len(approved_rules)} calls covered by pre-existing exact-class R8 rules.")
     print(f"[PASS] Verified {len(approved_keep)} calls covered by class-level Keep annotations.")
     print(f"[PASS] Verified {len(library_baseline)} Android SDK baseline calls.")
+    print(f"[PASS] Recorded {len(observed_symbols)} raw direct call-site facts without promoting them to coverage.")
+    print("[PASS] Verified 0 targets outside the relevant R8 transformation surface.")
     print(f"[PASS] Wrote app evidence asset: {args.output}")
     print(f"[PASS] Wrote CI evidence report: {args.report}")
     return 0
