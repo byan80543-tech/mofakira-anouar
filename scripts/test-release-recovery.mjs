@@ -18,6 +18,18 @@ assert.match(android, /workflow_run\.name == 'Build Anwar Android Companion'/);
 assert.match(android, /workflow_run\.head_sha \|\| github\.sha/);
 assert.match(android, /workflow_run\.path == '\.github\/workflows\/build-anwar-android\.yml'/);
 assert.match(android, /needs\.verify-android-signing\.outputs\.ready == 'true'/);
+assert.match(android, /gh api --paginate --slurp/,
+  'the release pipeline must inspect all published release pages through the authenticated REST API');
+assert.match(android, /select\(\.tag_name \| startswith\(\"android-v\"\)\)/,
+  'the signing restore step must select the latest Android release tag');
+assert.doesNotMatch(android, /gh release list/,
+  'release discovery must not silently treat an unavailable CLI listing as a first release');
+assert.match(android, /gh api \"repos\/\$GITHUB_REPOSITORY\/releases\/tags\/\$LAST_ANDROID_TAG\"/,
+  'the selected release metadata must be read directly before restoring its key');
+assert.match(android, /jq -r '\\.assets\\[\\]\\.name'/,
+  'the persistent encrypted signing asset must be verified from the selected release');
+assert.doesNotMatch(android, /gh release view|gh release list/,
+  'release discovery and asset validation must not rely on the failing CLI list/view path');
 assert.match(android, /MessageDigest|sha256sum/);
 assert.match(android, /versionCode/);
 assert.match(identity, /بيانات نسخة الويب تُحفظ/);
