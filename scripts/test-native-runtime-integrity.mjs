@@ -16,7 +16,17 @@ const testProguard = read("../android/app/proguard-android-test-rules.pro");
 assert.match(testProguard, /-keep class kotlin\.\*\* \{ \*; \}/);
 assert.match(testProguard, /-keep class androidx\.test\.\*\* \{ \*; \}/);
 assert.match(testProguard, /NativeCoreBridgeInstrumentedTest/);
-assert.match(buildWorkflow, /android\.testInstrumentationRunnerArguments\.class=com\.anwar\.mofakira\.NativeCoreBridgeInstrumentedTest/);
+assert.match(testProguard, /NativeR8WitnessInstrumentedTest/);
+assert.match(buildWorkflow, /android\.testInstrumentationRunnerArguments\.class=com\.anwar\.mofakira\.NativeCoreBridgeInstrumentedTest,com\.anwar\.mofakira\.NativeR8WitnessInstrumentedTest/);
+const witness = read("../android/app/src/hardened/java/com/anwar/mofakira/r8witness/RuntimeWitness.kt");
+assert.match(witness, /context\.applicationContext\.noBackupFilesDir/);
+assert.match(witness, /MAX_LOG_BYTES = 1_048_576L/);
+assert.match(witness, /MAX_LINE_BYTES = 8_192/);
+assert.match(witness, /stream\.fd\.sync\(\)/);
+assert.match(witness, /finally \{[\s\S]*line\.fill\(0\)/);
+assert.match(witness, /fun readLines\(context: Context\): List<String> = synchronized\(lock\)/);
+assert.match(witness, /Could not clear the previous private witness log/);
+assert.doesNotMatch(witness, /return output\.absolutePath/);
 const debugProsodyHost = read("../android/app/src/debug/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
 const hardenedProsodyHost = read("../android/app/src/hardened/java/com/anwar/mofakira/NativeProsodyBridgeTestHostActivity.kt");
 const hardenedManifest = read("../android/app/src/hardened/AndroidManifest.xml");
@@ -65,6 +75,7 @@ assert.match(release, /persistent release certificate, and embedded runtime pin 
 assert.match(release, /github\.event\.workflow_run\.head_branch == 'stable\/native-golden'/);
 assert.match(release, /github\.event\.workflow_run\.conclusion == 'success'/);
 assert.match(release, /workflow_id == 425136865/);
+assert.match(release, /python3 scripts\/android_release_scope\.py/);
 assert.match(buildWorkflow, /test-native-runtime-integrity\.mjs/);
 assert.match(buildWorkflow, /android-release\.yml/);
 

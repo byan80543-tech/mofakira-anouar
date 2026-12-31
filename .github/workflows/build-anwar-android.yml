@@ -202,6 +202,31 @@ jobs:
         run: gradle -p android :app:bundleNativeProsodyEngine
       - name: Verify native Android separation from website UI and assets
         run: node scripts/test-android-native-separation.mjs
+      - name: Verify witness changes do not touch production main sources or R8 rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_REF="${GITHUB_BASE_REF:-stable/native-golden}"
+          git fetch --no-tags origin "$BASE_REF"
+          if ! git diff --quiet FETCH_HEAD HEAD -- \
+            android/app/src/main \
+            android/app/proguard-rules.pro; then
+            echo "::error::The R8 witness hardened-only PR must not modify Android main sources or production ProGuard rules."
+            git diff --stat FETCH_HEAD HEAD -- android/app/src/main android/app/proguard-rules.pro
+            exit 1
+          fi
+      - name: Compile hardened variant bytecode for the R8 witness
+        run: gradle -p android -PandroidTestBuildType=hardened :app:compileHardenedKotlin
+      - name: Test fail-closed class-level Keep detection
+        run: python3 -m unittest discover -s r8-witness-lab/tests -v
+      - name: Generate Golden hardened call-site evidence from compiled bytecode
+        run: |
+          python3 r8-witness-lab/tools/scan_bytecode_calls.py \
+            --classes android/app/build/tmp/kotlin-classes/hardened \
+            --classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
+            --rules android/app/proguard-rules.pro \
+            --output android/app/build/generated/r8-witness/hardened-assets/witness-bytecode-evidence.json \
+            --report android/app/build/reports/r8-witness/golden-hardened-bytecode-evidence.json
       - name: Build debug APK and run unit tests
         run: gradle -p android assembleDebug testDebugUnitTest assembleHardened testHardenedUnitTest :shared-core:jvmTest
       - name: Verify offline Baqarah is bundled in the debug APK
@@ -308,18 +333,22 @@ jobs:
             echo "::error::The hardened instrumentation task was not registered for androidTestBuildType=hardened."
             exit 1
           fi
-          # Run the focused R8/JNI ABI smoke suite; the complete app instrumentation suite runs on Debug above.
+          # Run the focused Golden Runtime Witness suite against the minified hardened APK.
           gradle -p android -PandroidTestBuildType=hardened \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeCoreBridgeInstrumentedTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeCoreBridgeInstrumentedTest,com.anwar.mofakira.NativeR8WitnessInstrumentedTest \
             :app:connectedHardenedAndroidTest
+      - name: Judge Golden hardened R8 witness and runtime evidence
+        run: python3 r8-witness-lab/tools/verify_golden_hardened_evidence.py --build-dir android/app/build
       - name: Upload hardened APK and R8 mapping evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: anwar-android-hardened-r8-validation
           path: |
-            android/app/build/outputs/apk/hardened/
-            android/app/build/outputs/mapping/hardened/mapping.txt
+            android/app/build/outputs/apk/hardened/**
+            android/app/build/outputs/mapping/hardened/**
+            android/app/build/reports/r8-witness/**
+            android/app/build/generated/r8-witness/hardened-assets/**
           if-no-files-found: warn
           retention-days: 14
       - name: Upload Android instrumentation test reports
@@ -330,6 +359,8 @@ jobs:
           path: |
             android/app/build/reports/androidTests/connected/debug/
             android/app/build/outputs/androidTest-results/connected/debug/
+            android/app/build/reports/androidTests/connected/hardened/
+            android/app/build/outputs/androidTest-results/connected/hardened/
             ${{ runner.temp }}/anwar-emulator.log
           if-no-files-found: warn
           retention-days: 7

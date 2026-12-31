@@ -88,23 +88,9 @@ jobs:
             exit 1
           fi
 
-          if git diff --quiet "$LAST_RELEASE_SHA" "$CURRENT_SHA" -- \
-            'android/**' \
-            'prosody/**' \
-            'assets/adhan/**' \
-            'official-adhkar.js' \
-            'anwarx-export.js' \
-            'vault-crypto.js' \
-            'scripts/build-native-prosody-bundle.mjs' \
-            'scripts/export-native-prosody-clock-catalog.mjs' \
-            'scripts/generate-native-adhkar-catalog.mjs' \
-            ':(exclude)android/README.md'; then
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "No Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
-            echo "Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          # Preserve the Android README exclusion from the previous release-scope pathspec: :(exclude)android/README.md.
+          export LAST_RELEASE_SHA CURRENT_SHA
+          python3 scripts/android_release_scope.py
 
   validate-release-source:
     needs: detect-release-changes
