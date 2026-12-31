@@ -58,4 +58,41 @@ class NativeWritingRecoveryStoreInstrumentedTest {
         assertEquals(null, NativeWritingRecoveryStore.readSnapshot(context))
         assertFalse(NativeWritingRecoveryStore.hasSnapshot(context))
     }
+
+    @Test
+    fun gcmAuthenticationFailureRestoresOnlyTheLastVerifiedRecoverySnapshot() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val first = "المسودة الأولى التي اجتازت التحقق."
+        val second = "المسودة الثانية التي سنفسد تشفيرها عمداً."
+        val primary = File(
+            File(context.filesDir, "anwar-native-writing-recovery"),
+            "writing-draft.enc"
+        )
+
+        try {
+            NativeWritingRecoveryStore.writeSnapshot(context, first)
+            NativeWritingRecoveryStore.writeSnapshot(context, second)
+            val damaged = primary.readBytes()
+            val payloadOffset = 7 + 12
+            assertTrue(damaged.size > payloadOffset + 16)
+            damaged[payloadOffset + 2] = (damaged[payloadOffset + 2].toInt() xor 0x04).toByte()
+            primary.writeBytes(damaged)
+
+            assertEquals(first, NativeWritingRecoveryStore.readSnapshot(context))
+            assertArrayEquals(
+                "Recovery must not silently rewrite or promote the unauthenticated primary.",
+                damaged,
+                primary.readBytes()
+            )
+            assertTrue(
+                "A failed primary authentication must block a new recovery write.",
+                runCatching {
+                    NativeWritingRecoveryStore.writeSnapshot(context, "مسودة ثالثة")
+                }.isFailure
+            )
+            assertEquals(first, NativeWritingRecoveryStore.readSnapshot(context))
+        } finally {
+            runCatching { NativeWritingRecoveryStore.removeSnapshot(context) }
+        }
+    }
 }

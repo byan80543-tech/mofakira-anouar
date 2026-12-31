@@ -4,7 +4,6 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.system.Os
-import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -15,7 +14,6 @@ import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
-import javax.crypto.CipherInputStream
 import javax.crypto.CipherOutputStream
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -219,17 +217,9 @@ internal object NativeEncryptedFileStore {
             iv = ivBytes
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, ivBytes))
-            val output = ByteArrayOutputStream()
-            CipherInputStream(input, cipher).use { encrypted ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    val count = encrypted.read(buffer)
-                    if (count < 0) break
-                    output.write(buffer, 0, count)
-                }
-                buffer.fill(0)
-            }
-            return output.toByteArray()
+            // Do not use CipherInputStream for AEAD/GCM: integrity failures
+            // must propagate from doFinal before plaintext is returned.
+            return AuthenticatedAesGcmInput.decrypt(input, cipher)
         } finally {
             iv?.fill(0)
             runCatching { input.close() }
