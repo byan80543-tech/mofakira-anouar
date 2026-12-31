@@ -513,13 +513,13 @@ detect-r8-candidate-scope:
     if: github.event_name == 'push' && github.ref == 'refs/heads/stable/native-golden'
     runs-on: ubuntu-latest
     outputs:
-      build: \${{ steps.scope.outputs.build }}
-      r8_candidate: \${{ steps.scope.outputs.r8_candidate }}
+      build: ${{ steps.scope.outputs.build }}
+      r8_candidate: ${{ steps.scope.outputs.r8_candidate }}
     steps:
       - name: Check out the exact Golden push with full release history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -527,8 +527,8 @@ detect-r8-candidate-scope:
         id: scope
         shell: bash
         env:
-          GH_TOKEN: \${{ github.token }}
-          CURRENT_SHA: \${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           RELEASES_JSON="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
@@ -540,8 +540,8 @@ detect-r8-candidate-scope:
             exit 0
           fi
 
-          if ! git cat-file -e "refs/tags/\${LAST_TAG}^{commit}" 2>/dev/null; then
-            git fetch origin "refs/tags/\${LAST_TAG}:refs/tags/\${LAST_TAG}"
+          if ! git cat-file -e "refs/tags/${LAST_TAG}^{commit}" 2>/dev/null; then
+            git fetch origin "refs/tags/${LAST_TAG}:refs/tags/${LAST_TAG}"
           fi
           LAST_RELEASE_SHA="$(git rev-list -n 1 "$LAST_TAG")"
           if ! git merge-base --is-ancestor "$LAST_RELEASE_SHA" "$CURRENT_SHA"; then
@@ -591,7 +591,7 @@ detect-r8-candidate-scope:
       - name: Check out the exact verified Golden source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -626,12 +626,12 @@ detect-r8-candidate-scope:
 
       - name: Restore the existing persistent Golden signing key
         env:
-          ANWAR_RELEASE_PASSWORD: \${{ secrets.ANWAR_RELEASE_PASSWORD }}
-          GH_TOKEN: \${{ github.token }}
+          ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$ANWAR_RELEASE_PASSWORD" || \${#ANWAR_RELEASE_PASSWORD} -lt 16 ]]; then
+          if [[ -z "$ANWAR_RELEASE_PASSWORD" || ${#ANWAR_RELEASE_PASSWORD} -lt 16 ]]; then
             echo "::error::The persistent Android release passphrase is unavailable or too short."
             exit 1
           fi
@@ -695,10 +695,10 @@ detect-r8-candidate-scope:
 
       - name: Validate R8 with the persistent signer and upgrade the public APK
         env:
-          ANWAR_RELEASE_PASSWORD: \${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
           ANWAR_SOURCE_BRANCH: stable/native-golden
-          ANWAR_SOURCE_REVISION: \${{ github.sha }}
-          GH_TOKEN: \${{ github.token }}
+          ANWAR_SOURCE_REVISION: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/validate-r8-release-candidate.sh
 
       - name: Upload persistent-signer R8 evidence without publishing an APK
@@ -711,7 +711,7 @@ detect-r8-candidate-scope:
             android/app/build/reports/r8-witness/**
             android/app/build/test-results/testReleaseUnitTest/**
             android/app/build/outputs/androidTest-results/connected/release/**
-            \${{ runner.temp }}/anwar-r8-release-emulator.log
+            ${{ runner.temp }}/anwar-r8-release-emulator.log
           if-no-files-found: warn
           retention-days: 90
 
