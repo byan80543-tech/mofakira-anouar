@@ -56,6 +56,21 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Compile the unminified Release bytecode inputs
+        run: |
+          gradle --no-daemon -p r8-witness-lab \
+            :app:compileReleaseKotlin \
+            :app:compileReleaseJavaWithJavac
+
+      - name: Generate call-site evidence from compiled Release bytecode
+        run: |
+          python3 r8-witness-lab/tools/scan_bytecode_calls.py \
+            --classes r8-witness-lab/app/build/tmp/kotlin-classes/release \
+            --classes r8-witness-lab/app/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes \
+            --classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
+            --output r8-witness-lab/app/src/main/assets/witness-bytecode-evidence.json \
+            --report r8-witness-lab/app/build/reports/r8-witness/bytecode-evidence.json
+
       - name: Build minified Release APKs and run Reducer / Gate JVM tests
         run: |
           gradle --no-daemon -p r8-witness-lab \
@@ -97,3 +112,4 @@ jobs:
             r8-witness-lab/app/build/test-results/**
             r8-witness-lab/app/build/reports/androidTests/**
             r8-witness-lab/app/build/reports/tests/**
+            r8-witness-lab/app/build/reports/r8-witness/**
