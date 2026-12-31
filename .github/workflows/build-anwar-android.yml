@@ -507,3 +507,211 @@ jobs:
           path: android/app/build/reports/reproducibility/*.txt
           if-no-files-found: warn
           retention-days: 90
+
+detect-r8-candidate-scope:
+    name: Detect isolated R8 candidate changes on Golden
+    if: github.event_name == 'push' && github.ref == 'refs/heads/stable/native-golden'
+    runs-on: ubuntu-latest
+    outputs:
+      build: \${{ steps.scope.outputs.build }}
+      r8_candidate: \${{ steps.scope.outputs.r8_candidate }}
+    steps:
+      - name: Check out the exact Golden push with full release history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare against the last published Golden APK
+        id: scope
+        shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
+          CURRENT_SHA: \${{ github.sha }}
+        run: |
+          set -euo pipefail
+          RELEASES_JSON="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
+          LAST_TAG="$(jq -r '[.[][] | select(.tag_name | startswith("android-v"))][0].tag_name // ""' <<< "$RELEASES_JSON")"
+          if [[ -z "$LAST_TAG" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "r8_candidate=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No published Golden release exists; normal first-release rules apply."
+            exit 0
+          fi
+
+          if ! git cat-file -e "refs/tags/\${LAST_TAG}^{commit}" 2>/dev/null; then
+            git fetch origin "refs/tags/\${LAST_TAG}:refs/tags/\${LAST_TAG}"
+          fi
+          LAST_RELEASE_SHA="$(git rev-list -n 1 "$LAST_TAG")"
+          if ! git merge-base --is-ancestor "$LAST_RELEASE_SHA" "$CURRENT_SHA"; then
+            echo "::error::The Golden push is not descended from the latest public release."
+            exit 1
+          fi
+
+          R8_CANDIDATE_FILES="$(git diff --name-only "$LAST_RELEASE_SHA" "$CURRENT_SHA" -- \
+            android/app/build.gradle.kts \
+            android/app/proguard-android-test-rules.pro \
+            android/app/src/hardened \
+            android/app/src/testHardened \
+            android/app/src/androidTestHardened \
+            android/app/src/androidTestRelease \
+            r8-witness-lab \
+            scripts/validate-r8-release-candidate.sh \
+            scripts/validate-r8-release-variant.sh \
+            scripts/test-native-runtime-integrity.mjs \
+            .github/workflows/build-anwar-android.yml)"
+          if [[ -n "$R8_CANDIDATE_FILES" ]]; then
+            echo "r8_candidate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "r8_candidate=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          export EVENT_NAME=push LAST_RELEASE_SHA="$LAST_RELEASE_SHA" CURRENT_SHA
+          python3 scripts/android_release_scope.py
+
+  validate-r8-persistent-candidate:
+    name: Validate R8 with the persistent Golden signer
+    needs:
+      - android-debug-apk
+      - kmp-ios-targets
+      - reproducible-hardened-apk
+      - detect-r8-candidate-scope
+    if: >-
+      github.repository == 'byan80543-tech/mofakira-anouar' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/stable/native-golden' &&
+      needs.detect-r8-candidate-scope.outputs.r8_candidate == 'true' &&
+      needs.detect-r8-candidate-scope.outputs.build == 'false'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the exact verified Golden source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Set up Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Install pinned Android SDK and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+
+      - name: Restore the existing persistent Golden signing key
+        env:
+          ANWAR_RELEASE_PASSWORD: \${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANWAR_RELEASE_PASSWORD" || \${#ANWAR_RELEASE_PASSWORD} -lt 16 ]]; then
+            echo "::error::The persistent Android release passphrase is unavailable or too short."
+            exit 1
+          fi
+
+          SIGNING_DIR="$RUNNER_TEMP/anwar-r8-signing"
+          KEYSTORE_PATH="$SIGNING_DIR/anwar-release.jks"
+          ENCRYPTED_KEY="$SIGNING_DIR/anwar-release-keystore.jks.gpg"
+          mkdir -p "$SIGNING_DIR"
+          chmod 700 "$SIGNING_DIR"
+
+          RELEASES_JSON="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
+          LAST_ANDROID_TAG="$(jq -r '[.[][] | select(.tag_name | startswith("android-v"))][0].tag_name // ""' <<< "$RELEASES_JSON")"
+          [[ -n "$LAST_ANDROID_TAG" ]] || {
+            echo "::error::No previous Golden release exists for a persistent-key upgrade test."
+            exit 1
+          }
+
+          LAST_RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$LAST_ANDROID_TAG")"
+          ASSET_NAMES="$(jq -r '.assets[].name' <<< "$LAST_RELEASE_JSON")"
+          grep -Fxq "anwar-release-keystore.jks.gpg" <<< "$ASSET_NAMES" || {
+            echo "::error::The persistent encrypted Golden signing-key backup is missing."
+            exit 1
+          }
+
+          gh release download "$LAST_ANDROID_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "anwar-release-keystore.jks.gpg" --dir "$SIGNING_DIR"
+          printf '%s\n' "$ANWAR_RELEASE_PASSWORD" | gpg --batch --yes \
+            --pinentry-mode loopback --passphrase-fd 0 --decrypt "$ENCRYPTED_KEY" \
+            > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANWAR_RELEASE_PASSWORD" -alias anwar-release >/dev/null
+
+          CERT_SHA256="$(keytool -exportcert -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANWAR_RELEASE_PASSWORD" -alias anwar-release | sha256sum | awk '{print $1}')"
+          [[ "$CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || {
+            echo "::error::Could not verify the persistent Golden signing certificate fingerprint."
+            exit 1
+          }
+          chmod 600 "$KEYSTORE_PATH"
+          echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANWAR_RELEASE_CERT_SHA256=$CERT_SHA256" >> "$GITHUB_ENV"
+          echo "LAST_ANDROID_TAG=$LAST_ANDROID_TAG" >> "$GITHUB_ENV"
+
+      - name: Prepare the complete offline Baqarah recording
+        run: bash scripts/fetch-native-baqara-audio.sh
+
+      - name: Install the pinned Rust toolchain and Android targets
+        working-directory: android/native-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.89.0 --profile minimal \
+            --target aarch64-linux-android \
+            --target armv7-linux-androideabi \
+            --target x86_64-linux-android \
+            --target i686-linux-android
+          rustup default 1.89.0
+          rustc --version
+          cargo install cargo-ndk --version 3.5.4 --locked
+
+      - name: Validate R8 with the persistent signer and upgrade the public APK
+        env:
+          ANWAR_RELEASE_PASSWORD: \${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_SOURCE_BRANCH: stable/native-golden
+          ANWAR_SOURCE_REVISION: \${{ github.sha }}
+          GH_TOKEN: \${{ github.token }}
+        run: bash scripts/validate-r8-release-candidate.sh
+
+      - name: Upload persistent-signer R8 evidence without publishing an APK
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-persistent-signer-r8-validation-evidence
+          path: |
+            android/app/build/outputs/mapping/release/**
+            android/app/build/reports/r8-witness/**
+            android/app/build/test-results/testReleaseUnitTest/**
+            android/app/build/outputs/androidTest-results/connected/release/**
+            \${{ runner.temp }}/anwar-r8-release-emulator.log
+          if-no-files-found: warn
+          retention-days: 90
+
