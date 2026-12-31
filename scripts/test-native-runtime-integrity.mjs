@@ -109,6 +109,9 @@ assert.ok(persistentCandidateJob.includes("needs.detect-release-changes.outputs.
 assert.ok(persistentCandidateJob.includes("needs.detect-release-changes.outputs.build != 'true'"));
 assert.ok(persistentCandidateJob.includes('run: bash scripts/validate-r8-release-candidate.sh'));
 assert.ok(persistentCandidateJob.includes('ANWAR_SOURCE_BRANCH: stable/native-golden'));
+assert.ok(persistentCandidateJob.includes('ANWAR_SOURCE_REVISION: ${{ github.event.workflow_run.head_sha }}'));
+assert.ok(r8Candidate.includes('SOURCE_COMMIT="${ANWAR_SOURCE_REVISION:-${GITHUB_SHA:-}}"'));
+assert.ok(release.includes("ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}"));
 assert.ok(!persistentCandidateJob.includes('gh release create'));
 assert.ok(release.includes('anwar-persistent-signer-r8-validation-evidence'));
 assert.match(release, /anwar-signed-release-r8-candidate-evidence/);
