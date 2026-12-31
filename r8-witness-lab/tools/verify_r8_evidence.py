@@ -93,6 +93,19 @@ def main() -> int:
         "Effective R8 configuration contains the native-member name-preservation rule"
     )
 
+    test_mapping_dir = build / "outputs" / "mapping" / "releaseAndroidTest"
+    test_mapping_file = test_mapping_dir / "mapping.txt"
+    test_usage_file = test_mapping_dir / "usage.txt"
+    require(test_mapping_file.is_file() and test_mapping_file.stat().st_size > 0,
+            "AndroidTest R8 mapping report exists")
+    require(test_usage_file.is_file(),
+            "AndroidTest R8 usage report exists")
+    test_mapping = test_mapping_file.read_text(encoding="utf-8")
+    test_usage = test_usage_file.read_text(encoding="utf-8")
+    test_class = "com.anouar.r8witness.RuntimeWitnessInstrumentationTest"
+    require(f"{test_class} -> {test_class}:" in test_mapping and test_class not in test_usage,
+            "R8 preserves the exact JUnit3 instrumentation test class and entrypoint name")
+
     bytecode_report = build / "reports" / "r8-witness" / "bytecode-evidence.json"
     require(
         bytecode_report.is_file() and bytecode_report.stat().st_size > 0,
