@@ -3,7 +3,7 @@ package com.anwar.mofakira
 /**
  * UTF-16 indexed piece table backed by an implicit treap.
  *
- * Immutable source/add buffers are retained while edits update balanced tree
+ * The original source and append-only addition buffer are retained while edits update balanced tree
  * nodes. Insert/delete/split/lookup are expected O(log pieces); range
  * materialization is O(log pieces + returned characters). Offsets match
  * Android Editable/IME UTF-16 indexing. Public boundaries reject surrogate
