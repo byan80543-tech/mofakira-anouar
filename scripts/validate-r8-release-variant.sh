@@ -83,12 +83,15 @@ CANDIDATE_CERT="$(sed -n 's/.*certificate SHA-256 digest: //p' "$SIGNING_DIR/can
 BADGING="$("$AAPT" dump badging "$CANDIDATE_APK")"
 PACKAGE_NAME="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
 CANDIDATE_CODE="$(sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
+LAUNCHER_ACTIVITY="$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
+[[ -n "$LAUNCHER_ACTIVITY" ]] || fail "The minified Release APK has no MAIN/LAUNCHER activity in its packaged manifest."
+[[ "$LAUNCHER_ACTIVITY" == "$ANDROID_PACKAGE.NativeAppGateActivity" ]] || fail "The Release APK exposes an unexpected launcher activity: \${LAUNCHER_ACTIVITY:-none}."
 SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
 [[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$SOURCE_CODE" ]] \
   || fail "The CI Release candidate package identity or versionCode differs from Golden source."
 
 adb shell am force-stop "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
-START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/.NativeAppGateActivity" 2>&1)"
+START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1)"
 printf '%s\n' "$START_RESULT"
 if ! grep -Fq "Status: ok" <<< "$START_RESULT"; then
   fail "The explicit Android launcher activity did not start successfully."
