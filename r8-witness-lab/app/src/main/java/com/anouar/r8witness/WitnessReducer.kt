@@ -166,7 +166,8 @@ object WitnessReducer {
         val member = record.member ?: return null
         if (!validClassName(record.target) || !validMemberName(member)) return null
         val method = parseMethodDescriptor(record.descriptor) ?: return null
-        return "-keepclassmembers class ${record.target} { ${method.first} $member(${method.second.joinToString(", ")}); }"
+        val directive = if (record.mechanism == "reflection") "-keep,allowoptimization class" else "-keepclassmembers class"
+        return "$directive ${record.target} { ${method.first} $member(${method.second.joinToString(", ")}); }"
     }
 
     private fun validClassName(value: String): Boolean =
