@@ -9,13 +9,18 @@ android {
     ndkVersion = "27.2.12479018"
     testBuildType = "release"
 
+    // The legacy platform InstrumentationTestRunner is split into optional SDK libraries.
+    useLibrary("android.test.runner")
+    useLibrary("android.test.base")
+    useLibrary("android.test.mock")
+
     defaultConfig {
         applicationId = "com.anouar.r8witness.lab"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
         ndk {
             abiFilters += listOf("x86_64", "arm64-v8a")
         }
@@ -41,6 +46,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Keep only the exact JUnit3 test entrypoint in the separately shrunk test APK.
+            testProguardFiles += file("proguard-test-rules.pro")
         }
     }
 
@@ -77,8 +84,4 @@ dependencies {
     implementation("androidx.annotation:annotation:1.9.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
-    androidTestImplementation("com.google.errorprone:error_prone_annotations:2.54.0")
-    androidTestImplementation("androidx.test:core:1.7.0")
-    androidTestImplementation("androidx.test:runner:1.7.0")
-    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
