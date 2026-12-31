@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
 const read = (path) => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const manifest = read("android/app/src/main/AndroidManifest.xml");
@@ -13,7 +14,8 @@ const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xm
 const foreground = read("android/app/src/main/res/drawable/ic_launcher_foreground.xml");
 const colors = read("android/app/src/main/res/values/colors.xml");
 const retiredIconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
-const selectedArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_user_selected.webp", import.meta.url);
+const selectedArtworkParts = Array.from({ length: 8 }, (_, index) => read("android/launcher-assets/ic_launcher_user_selected.webp.base64.part" + String(index).padStart(2, "0"))).join("");
+const selectedArtworkBytes = Buffer.from(selectedArtworkParts, "base64");
 const androidGradle = read("android/app/build.gradle.kts");
 // The approved artwork remains the launcher icon, not a duplicate hero inside the home.
 assert.ok(!home.includes("painterResource(R.drawable.ic_launcher_artwork)"));
@@ -51,7 +53,7 @@ assert.match(adaptiveIcon, /<background android:drawable="@drawable\/ic_launcher
 assert.match(fallbackIcon, /<bitmap[\s\S]*?android:src="@drawable\/ic_launcher_user_selected"/,
   "legacy launchers use the same selected artwork");
 assert.match(foreground, /android:fillColor="#00000000"/,
-  "the old vector illustration does not cover the selected image");
+  "the adaptive foreground remains transparent and does not cover the selected image");
 assert.doesNotMatch(foreground + fallbackIcon, /#0A5148|#E3B85F|#E7BC65|#58A99A/,
   "the previous teal vector illustration is no longer layered over the launcher");
 assert.doesNotMatch(foreground + fallbackIcon, /feather|quill|ريشة|قلم/i,
@@ -59,9 +61,8 @@ assert.doesNotMatch(foreground + fallbackIcon, /feather|quill|ريشة|قلم/i,
 assert.match(colors, /#0B1428/, "the fallback color matches the selected navy artwork");
 assert.match(colors, /#D7B05D/);
 assert.ok(!fs.existsSync(retiredIconArtworkPath), "the superseded pen-led launcher artwork is removed");
-assert.ok(fs.existsSync(selectedArtworkPath), "the exact user-selected launcher artwork is packaged");
-const selectedArtworkBytes = fs.readFileSync(selectedArtworkPath);
-assert.ok(selectedArtworkBytes.length > 5000, "the selected artwork is a full raster image, not a placeholder");
+assert.equal(selectedArtworkBytes.length, 46028, "the selected artwork source has the exact approved byte length");
+assert.equal(createHash("sha256").update(selectedArtworkBytes).digest("hex"), "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418", "the selected artwork source matches the approved transparent NB / NOTEBOOK / Anouar image");
 assert.equal(selectedArtworkBytes.toString("ascii", 0, 4), "RIFF");
 assert.equal(selectedArtworkBytes.toString("ascii", 8, 12), "WEBP");
 const versionCode = Number(androidGradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
