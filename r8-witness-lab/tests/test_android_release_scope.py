@@ -42,6 +42,16 @@ class AndroidReleaseScopeTests(unittest.TestCase):
             )
         )
 
+    def test_focused_test_filter_is_in_the_exact_nonpublishing_gradle_allowlist(self):
+        self.assertIn(
+            '+        if (releaseCandidateTestFilter.isNotEmpty()) {',
+            APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
+        )
+        self.assertNotIn(
+            '+        if (enableR8ReleaseCandidate && releaseCandidateTestFilter.isNotEmpty()) {',
+            APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
+        )
+
     def test_any_unapproved_r8_candidate_gradle_change_fails_closed(self):
         changed = "\n".join(
             (*APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF, '+versionCode = 98')
