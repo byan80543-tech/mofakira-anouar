@@ -11,6 +11,8 @@ const buildWorkflow = read("../.github/workflows/build-anwar-android.yml");
 const r8Candidate = read("../scripts/validate-r8-release-candidate.sh");
 const r8CiCandidate = read("../scripts/validate-r8-release-variant.sh");
 const r8WitnessTest = read("../android/app/src/androidTestHardened/java/com/anwar/mofakira/NativeR8WitnessInstrumentedTest.kt");
+const r8ReleaseScope = read("../scripts/android_release_scope.py");
+const r8ReleaseScopeTests = read("../r8-witness-lab/tests/test_android_release_scope.py");
 
 const proguard = read("../android/app/proguard-rules.pro");
 assert.match(proguard, /-keep class androidx\.tracing\.\*\* \{ \*; \}/);
@@ -100,6 +102,9 @@ assert.match(r8CiCandidate, /-PenableR8ReleaseCandidate=true/);
 assert.match(r8CiCandidate, /connectedReleaseAndroidTest/);
 assert.match(r8CiCandidate, /temporary-ci-keystore/);
 assert.match(r8CiCandidate, /apk_published=false/);
+assert.match(r8ReleaseScope, /APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF/);
+assert.match(r8ReleaseScopeTests, /test_exact_signed_release_r8_candidate_gradle_delta_does_not_trigger_a_public_update/);
+assert.match(r8ReleaseScopeTests, /test_any_unapproved_r8_candidate_gradle_change_fails_closed/);
 assert.match(buildWorkflow, /validate-r8-release-variant\.sh/);
 assert.match(buildWorkflow, /anwar-signed-release-r8-ci-evidence/);
 assert.match(buildWorkflow, /test-native-runtime-integrity\.mjs/);
