@@ -83,6 +83,15 @@ def main() -> int:
         f"{lab_api} -> {lab_api}:" in mapping,
         "R8 mapping preserves the Keep-annotated AndroidTest API name"
     )
+    lab_api = "com.anouar.r8witness.LabRuntimeApi"
+    require(
+        lab_api in seeds and lab_api not in usage,
+        "R8 seeds preserve the stable AndroidTest API and usage.txt does not remove it"
+    )
+    require(
+        f"{lab_api} -> {lab_api}:" in mapping,
+        "R8 mapping preserves the Keep-annotated AndroidTest API name"
+    )
     require(
         f"{jni_target} -> {jni_target}:" in mapping,
         "R8 mapping.txt preserves the externally linked JNI class name"
@@ -116,6 +125,35 @@ def main() -> int:
     require(
         not any(target == reflection_target and member == "echo" for target, member, _ in bytecode_calls),
         "Bytecode scanner did not fabricate a direct call to the resource-only reflective target"
+    )
+
+    bytecode_report = build / "reports" / "r8-witness" / "bytecode-evidence.json"
+    require(
+        bytecode_report.is_file() and bytecode_report.stat().st_size > 0,
+        "Compiled-bytecode call-site evidence report exists"
+    )
+    bytecode = json.loads(bytecode_report.read_text(encoding="utf-8"))
+    require(
+        bytecode.get("format") == "r8-witness-bytecode-calls" and bytecode.get("version") == 1,
+        "Bytecode scanner emitted the expected evidence format"
+    )
+    bytecode_calls = {
+        (item.get("target"), item.get("member"), item.get("descriptor"))
+        for item in bytecode.get("calls", [])
+    }
+    require(
+        ("org.json.JSONObject", "put", "(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;")
+        in bytecode_calls,
+        "Bytecode scanner found the compiled JSONObject.put call-site"
+    )
+    require(
+        ("com.anouar.r8witness.NativeBridge", "echo", "(Ljava/lang/String;)Ljava/lang/String;")
+        in bytecode_calls,
+        "Bytecode scanner found the compiled JNI echo call-site"
+    )
+    require(
+        not any(target == reflection_target and member == "echo" for target, member, _ in bytecode_calls),
+        "Bytecode scanner did not invent a direct call to the resource-only reflective target"
     )
 
     unit_xml = sorted((build / "test-results").rglob("TEST-*.xml"))
