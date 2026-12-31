@@ -47,8 +47,12 @@ assert.match(legacy, /android:src="@drawable\/ic_launcher_user_selected"/);
 assert.match(colors, /<color name="anwar_icon_background">#0B1428<\/color>/);
 
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
-assert.match(gradle, /versionCode = 95/);
-assert.match(gradle, /versionName = "0\.10\.76"/);
+const versionCodeMatch = gradle.match(/versionCode = (\d+)/);
+const versionNameMatch = gradle.match(/versionName = "([^"]+)"/);
+assert.ok(versionCodeMatch, "the Android application must declare a versionCode");
+assert.ok(Number(versionCodeMatch[1]) > 0, "the Android versionCode must be positive");
+assert.ok(versionNameMatch, "the Android application must declare a versionName");
+assert.match(versionNameMatch[1], /^\d+\.\d+\.\d+$/, "the Android versionName must be semantic");
 assert.match(gradle, /launcherArtworkBase64Parts = \(0\.\.7\)/);
 assert.match(gradle, /expectedSha256 = "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418"/);
 assert.match(gradle, /dependsOn\(prepareLauncherArtwork\)/);

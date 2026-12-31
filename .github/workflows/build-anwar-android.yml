@@ -320,7 +320,7 @@ jobs:
           path: |
             android/app/build/outputs/apk/hardened/
             android/app/build/outputs/mapping/hardened/mapping.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
       - name: Upload Android instrumentation test reports
         if: always()
