@@ -348,6 +348,21 @@ jobs:
             :app:connectedHardenedAndroidTest
       - name: Judge Golden hardened R8 witness and runtime evidence
         run: python3 r8-witness-lab/tools/verify_golden_hardened_evidence.py --build-dir android/app/build
+      - name: Validate the signed Release R8 candidate with an isolated CI certificate
+        run: bash scripts/validate-r8-release-variant.sh
+      - name: Upload signed Release R8 candidate evidence without the APK
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-signed-release-r8-ci-evidence
+          path: |
+            android/app/build/outputs/mapping/release/**
+            android/app/build/reports/r8-witness/golden-release-bytecode-evidence.json
+            android/app/build/reports/r8-witness/r8-release-ci-attestation.txt
+            android/app/build/test-results/testReleaseUnitTest/**
+            android/app/build/outputs/androidTest-results/connected/release/**
+          if-no-files-found: warn
+          retention-days: 90
       - name: Upload hardened APK and R8 mapping evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -370,6 +385,8 @@ jobs:
             android/app/build/outputs/androidTest-results/connected/debug/
             android/app/build/reports/androidTests/connected/hardened/
             android/app/build/outputs/androidTest-results/connected/hardened/
+            android/app/build/reports/androidTests/connected/release/
+            android/app/build/outputs/androidTest-results/connected/release/
             ${{ runner.temp }}/anwar-emulator.log
           if-no-files-found: warn
           retention-days: 7
