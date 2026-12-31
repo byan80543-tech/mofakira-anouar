@@ -127,6 +127,9 @@ class NativeWritingActivity : ComponentActivity() {
     private var lockWritingAfterSave = false
     private var sensitiveLock: NativeSensitiveLock? = null
     private var revision = 0L
+    // Incremental UTF-16 piece-table mirror for the native Editable. Android
+    // remains the IME/rendering surface; saves materialize the verified mirror.
+    private var bodyPieceTable = NativeEditableTextIndex()
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
     private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
@@ -578,6 +581,22 @@ class NativeWritingActivity : ComponentActivity() {
         return dock
     }
 
+    private fun synchronizeBodyPieceTable(text: CharSequence?) {
+        bodyPieceTable.synchronize(text)
+    }
+
+    private fun updateBodyPieceTable(
+        text: CharSequence?,
+        start: Int,
+        before: Int,
+        count: Int
+    ) {
+        bodyPieceTable.onTextChanged(text, start, before, count)
+    }
+
+    private fun materializeBodyTextForSave(): String =
+        bodyPieceTable.materialize(bodyInput.text)
+
     private fun installTextWatchers() {
         titleInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -595,6 +614,7 @@ class NativeWritingActivity : ComponentActivity() {
                     if (count >= BULK_INSERT_DORMANCY_THRESHOLD && count > before) {
                         enterSecondaryEditorDormancy(reviveAfterPaste = true)
                     }
+                    updateBodyPieceTable(s, start, before, count)
                     markChanged()
                     scheduleProsodyAvailabilityUpdate()
                 }
@@ -682,31 +702,35 @@ class NativeWritingActivity : ComponentActivity() {
             bodyInput.setText(draft.text)
         }
         restoreFormats(draft.formats)
+        synchronizeBodyPieceTable(bodyInput.text)
         writingTables.clear()
         writingTables.addAll(draft.tables)
         renderTables()
         originalSessionDraft = draft
         revision = writingViewModel.currentRevision()
         dirty = false
-        storageAvailable = true
+        storageAvailable = !draft.recoveredFromBackup
         lastSaveError = null
         loading = false
         saving = false
         val recoveryNotice = pendingRecoveryNotice
         pendingRecoveryNotice = null
-        setStatus(
-            recoveryNotice ?: if (isNotebookHandoff())
+        val statusMessage = when {
+            draft.recoveredFromBackup ->
+                "تعذّر التحقق من أحدث نسخة؛ عرضنا النسخة المشفّرة السابقة للقراءة فقط. صدّرها إلى AnouarX قبل أي محاولة استرداد، ولم نكتب فوق الأصل."
+            recoveryNotice != null -> recoveryNotice
+            isNotebookHandoff() ->
                 "مركز الأدوات مرتبط بالعمل المفتوح؛ لن تُستبدل مسودة الكتابة العامة."
-            else if (draft.updatedAt > 0L && draft.text.isNotBlank())
+            draft.updatedAt > 0L && draft.text.isNotBlank() ->
                 "استُعيدت آخر كتابة محفوظة."
-            else
-                "صفحة بيضاء جاهزة للكتابة."
-        )
+            else -> "صفحة بيضاء جاهزة للكتابة."
+        }
+        setStatus(statusMessage)
         updateSensitiveLock()
         bodyInput.isEnabled = storageAvailable
         titleInput.isEnabled = storageAvailable
         updateProsodyAvailability()
-        if (draftIsBlank()) bodyInput.requestFocus()
+        if (storageAvailable && draftIsBlank()) bodyInput.requestFocus()
         hideStatusAfterDelay()
         if (storageAvailable && openToolCenterAfterLoad) {
             openToolCenterAfterLoad = false
@@ -1056,7 +1080,7 @@ class NativeWritingActivity : ComponentActivity() {
         saving = true
         val saveRevision = revision
         val title = currentTitle()
-        val text = bodyInput.text?.toString().orEmpty()
+        val text = materializeBodyTextForSave()
         val formats = captureFormats()
         val size = fontSizeSp
         val family = fontFamily

@@ -31,8 +31,9 @@ import javax.crypto.spec.GCMParameterSpec
  * readRange() decrypts only overlapping chunks and explicitly reports fallback
  * to the previous committed generation.
  *
- * This primitive is not yet wired into the editor; migration and virtualized
- * IME integration remain separate, tested steps.
+ * NativeWritingStore uses this primitive for encrypted full-page draft content.
+ * Android EditText still materializes the visible document for IME and rich-text
+ * compatibility; lazy/virtualized IME-backed range editing remains a separate step.
  */
 internal object NativeEncryptedChunkStore {
     internal const val ROOT_DIRECTORY = "anwar-native-encrypted-chunk-documents"

@@ -202,18 +202,24 @@ jobs:
         run: gradle -p android :app:bundleNativeProsodyEngine
       - name: Verify native Android separation from website UI and assets
         run: node scripts/test-android-native-separation.mjs
-      - name: Verify witness changes do not touch production main sources or R8 rules
+      - name: Keep R8 witness-only changes isolated from production Android sources
         shell: bash
         run: |
           set -euo pipefail
           BASE_REF="${GITHUB_BASE_REF:-stable/native-golden}"
           git fetch --no-tags origin "$BASE_REF"
-          if ! git diff --quiet FETCH_HEAD HEAD -- \
-            android/app/src/main \
-            android/app/proguard-rules.pro; then
-            echo "::error::The R8 witness hardened-only PR must not modify Android main sources or production ProGuard rules."
-            git diff --stat FETCH_HEAD HEAD -- android/app/src/main android/app/proguard-rules.pro
-            exit 1
+          CHANGED_PATHS="$(git diff --name-only FETCH_HEAD HEAD)"
+          if grep -Eq '^(r8-witness-lab/|docs/r8-runtime-witness/|android/app/src/(hardened|testHardened|androidTestHardened)/|android/app/proguard-android-test-rules\.pro$|scripts/.*r8.*)' <<< "$CHANGED_PATHS"; then
+            if ! git diff --quiet FETCH_HEAD HEAD -- \
+              android/app/src/main \
+              android/app/proguard-rules.pro; then
+              echo "::error::R8 witness lab or hardened-only changes must not be mixed with Android main sources or production ProGuard rules."
+              git diff --stat FETCH_HEAD HEAD -- android/app/src/main android/app/proguard-rules.pro
+              exit 1
+            fi
+            echo "PASS: dedicated R8 witness changes remain isolated from production Android sources and rules."
+          else
+            echo "PASS: no R8 witness-only files changed; normal production Android source changes are allowed."
           fi
       - name: Compile hardened variant bytecode for the R8 witness
         run: gradle -p android -PandroidTestBuildType=hardened :app:compileHardenedKotlin

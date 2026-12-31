@@ -3,7 +3,7 @@ package com.anwar.mofakira
 /**
  * UTF-16 indexed piece table backed by an implicit treap.
  *
- * Immutable source/add buffers are retained while edits update balanced tree
+ * The original source and append-only addition buffer are retained while edits update balanced tree
  * nodes. Insert/delete/split/lookup are expected O(log pieces); range
  * materialization is O(log pieces + returned characters). Offsets match
  * Android Editable/IME UTF-16 indexing. Public boundaries reject surrogate
@@ -22,13 +22,24 @@ internal class NativePieceTable(initialText: String = "") {
     }
 
     private val original = initialText
-    private val additions = ArrayList<String>()
+    private val additions = ArrayList<StringBuilder>()
     private var root: Node? = null
     private var priorityState = -7046029254386353131L
 
     val length: Int get() = root?.subtreeLength ?: 0
     val pieceCount: Int get() = root?.subtreePieces ?: 0
     internal val treeHeight: Int get() = height(root)
+
+    // Deleted/replaced ranges remain in append-only backing buffers until a
+    // compaction boundary. Compact only after stale backing exceeds both a
+    // useful absolute floor and the current logical document size.
+    val backingLength: Long
+        get() = original.length.toLong() + additions.sumOf { it.length.toLong() }
+
+    val shouldCompact: Boolean
+        get() = backingLength - length.toLong() > maxOf(64L * 1024L, length.toLong())
+
+    fun compact(): NativePieceTable = NativePieceTable(materialize())
 
     init {
         if (initialText.isNotEmpty()) root = node(BufferRef(-1, 0, initialText.length))
@@ -37,11 +48,19 @@ internal class NativePieceTable(initialText: String = "") {
     fun insert(offset: Int, text: String) {
         requireBoundary(offset)
         if (text.isEmpty()) return
-        val bufferIndex = additions.size
-        additions += text
+        // Appends share one immutable-by-prefix addition buffer. Existing
+        // offsets never move; repeated typing at the same edge can coalesce
+        // into a single piece instead of allocating one backing string per key.
+        val bufferIndex = additions.lastIndex.takeIf { it >= 0 } ?: run {
+            additions.add(StringBuilder())
+            0
+        }
+        val buffer = additions[bufferIndex]
+        val bufferStart = buffer.length
+        buffer.append(text)
         val (left, right) = split(root, offset)
         root = joinCoalescing(
-            joinCoalescing(left, node(BufferRef(bufferIndex, 0, text.length))),
+            joinCoalescing(left, node(BufferRef(bufferIndex, bufferStart, text.length))),
             right
         )
     }
@@ -259,6 +278,69 @@ internal class NativePieceTable(initialText: String = "") {
     private fun height(node: Node?): Int =
         if (node == null) 0 else 1 + maxOf(height(node.left), height(node.right))
 
-    private fun bufferFor(piece: BufferRef): String =
+    private fun bufferFor(piece: BufferRef): CharSequence =
         if (piece.addBuffer < 0) original else additions[piece.addBuffer]
 }
+
+
+/**
+ * Adapts Android TextWatcher deltas to the UTF-16 piece table.
+ *
+ * The EditText remains the IME/composition and rich-span owner. This adapter
+ * replays only changed ranges, rebases safely if an IME temporarily reports a
+ * split surrogate pair, and periodically compacts deleted backing data.
+ */
+internal class NativeEditableTextIndex(initialText: String = "") {
+    private var table = NativePieceTable(initialText)
+    var fallbackCount: Int = 0
+        private set
+
+    val length: Int get() = table.length
+    val pieceCount: Int get() = table.pieceCount
+    val backingLength: Long get() = table.backingLength
+
+    fun synchronize(text: CharSequence?) {
+        table = NativePieceTable(text?.toString().orEmpty())
+    }
+
+    fun onTextChanged(
+        text: CharSequence?,
+        start: Int,
+        before: Int,
+        count: Int
+    ) {
+        if (text == null) {
+            table = NativePieceTable()
+            return
+        }
+        try {
+            val insertedEnd = Math.addExact(start, count)
+            val removedEnd = Math.addExact(start, before)
+            require(start >= 0 && before >= 0 && count >= 0 && insertedEnd <= text.length)
+            table.replace(
+                start,
+                removedEnd,
+                text.subSequence(start, insertedEnd).toString()
+            )
+            check(table.length == text.length)
+            if (table.shouldCompact) table = table.compact()
+        } catch (_: Exception) {
+            // An IME can temporarily expose half of a composing surrogate pair.
+            // Rebase from the current Editable instead of poisoning later edits.
+            synchronize(text)
+            fallbackCount++
+        }
+    }
+
+    internal fun matches(liveText: CharSequence?): Boolean =
+        table.materialize().contentEquals(liveText ?: "")
+
+    /** Verifies the mirror against the live Editable before returning a save snapshot. */
+    fun materialize(liveText: CharSequence?): String {
+        val value = table.materialize()
+        if (liveText != null && value.contentEquals(liveText)) return value
+        synchronize(liveText)
+        return table.materialize()
+    }
+}
+

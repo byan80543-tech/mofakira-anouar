@@ -1,6 +1,7 @@
 package com.anwar.mofakira
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -133,5 +134,122 @@ class NativePieceTableTest {
         table.delete(3, 6)
         assertEquals("abcdef", table.materialize())
         assertEquals(1, table.pieceCount)
+    }
+
+    @Test
+    fun randomizedArabicEditsStayIdenticalToTheNativeEditableModel() {
+        val random = java.util.Random(0x4e41544956454cL)
+        val expected = StringBuilder()
+        val table = NativePieceTable()
+
+        fun boundaries(value: CharSequence): List<Int> {
+            val result = ArrayList<Int>(value.length + 1)
+            result += 0
+            for (index in 1 until value.length) {
+                if (!(Character.isHighSurrogate(value[index - 1]) &&
+                    Character.isLowSurrogate(value[index])
+                )) result += index
+            }
+            if (value.isNotEmpty()) result += value.length
+            return result
+        }
+
+        repeat(2_500) { step ->
+            val valid = boundaries(expected)
+            val start = valid[random.nextInt(valid.size)]
+            val endCandidates = valid.filter { it >= start }
+            val end = endCandidates[random.nextInt(endCandidates.size)]
+            when (step % 3) {
+                0 -> {
+                    val inserted = listOf("س", "😀", "أنوار", "🧡", "َ", "\\n")[random.nextInt(6)]
+                    expected.insert(start, inserted)
+                    table.insert(start, inserted)
+                }
+                1 -> {
+                    expected.delete(start, end)
+                    table.delete(start, end)
+                }
+                else -> {
+                    val inserted = listOf("ق", "📚", "قصيدة", "َ", "نص طويل")[random.nextInt(5)]
+                    expected.replace(start, end, inserted)
+                    table.replace(start, end, inserted)
+                }
+            }
+            assertEquals("Piece table mismatch after edit $step", expected.toString(), table.materialize())
+            assertEquals(expected.length, table.length)
+        }
+    }
+
+    @Test
+    fun compactsDeletedBackingDataWithoutChangingVisibleArabicText() {
+        val original = "أ".repeat(100_000) + "😀" + "ب".repeat(20_000)
+        val table = NativePieceTable(original)
+        val emojiStart = "أ".repeat(100_000).length
+        table.delete(0, emojiStart)
+        table.delete("😀".length, table.length)
+        assertEquals("😀", table.materialize())
+        assertTrue(table.shouldCompact)
+        val compacted = table.compact()
+        assertEquals("😀", compacted.materialize())
+        assertEquals(compacted.length.toLong(), compacted.backingLength)
+        assertFalse(compacted.shouldCompact)
+    }
+
+    @Test
+    fun editableIndexReplaysTextWatcherDeltasAndRebasesImeSurrogateComposition() {
+        val random = java.util.Random(0x4544495441424c45L)
+        val editable = StringBuilder()
+        val index = NativeEditableTextIndex()
+
+        fun boundaries(value: CharSequence): List<Int> {
+            val result = ArrayList<Int>(value.length + 1)
+            result += 0
+            for (offset in 1 until value.length) {
+                if (!(Character.isHighSurrogate(value[offset - 1]) &&
+                    Character.isLowSurrogate(value[offset])
+                )) result += offset
+            }
+            if (value.isNotEmpty()) result += value.length
+            return result
+        }
+
+        repeat(1_800) { step ->
+            val valid = boundaries(editable)
+            val start = valid[random.nextInt(valid.size)]
+            val end = valid.filter { it >= start }.let { it[random.nextInt(it.size)] }
+            when (step % 3) {
+                0 -> {
+                    val inserted = listOf("س", "😀", "أنوار", "🧡", "َ", "\\n")[random.nextInt(6)]
+                    editable.insert(start, inserted)
+                    index.onTextChanged(editable, start, 0, inserted.length)
+                }
+                1 -> {
+                    val removed = end - start
+                    editable.delete(start, end)
+                    index.onTextChanged(editable, start, removed, 0)
+                }
+                else -> {
+                    val inserted = listOf("ق", "📚", "قصيدة", "َ", "نص طويل")[random.nextInt(5)]
+                    val removed = end - start
+                    editable.replace(start, end, inserted)
+                    index.onTextChanged(editable, start, removed, inserted.length)
+                }
+            }
+            assertTrue("Editable index diverged after callback $step", index.matches(editable))
+            assertEquals("Unexpected IME rebase during a valid edit at callback $step", 0, index.fallbackCount)
+        }
+
+        // Simulate an IME composing only one half of an existing emoji pair.
+        // The index must safely rebase to the transient Editable, then resume
+        // incremental edits when the second half is restored.
+        val composing = StringBuilder("ب😀ص")
+        val imeIndex = NativeEditableTextIndex(composing.toString())
+        composing.delete(1, 2)
+        imeIndex.onTextChanged(composing, 1, 1, 0)
+        assertEquals(1, imeIndex.fallbackCount)
+        composing.insert(1, '\uD83D')
+        imeIndex.onTextChanged(composing, 1, 0, 1)
+        assertTrue(imeIndex.matches(composing))
+        assertEquals(1, imeIndex.fallbackCount)
     }
 }

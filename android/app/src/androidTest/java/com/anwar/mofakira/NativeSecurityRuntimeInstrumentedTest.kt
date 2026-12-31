@@ -31,8 +31,12 @@ class NativeSecurityRuntimeInstrumentedTest {
     @Test
     fun encryptedWritingDraftIsOpaqueAndTamperEvident() {
         val preferences = context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE)
+        runCatching { NativeWritingStore.exportSnapshot(context) }.getOrNull()?.let {
+            runCatching { NativeWritingStore.removeSnapshot(context, it) }
+        }
         preferences.edit().remove(WRITING_NAMESPACE).commit()
         NativeEncryptedFileStore.remove(context, WRITING_NAMESPACE)
+        var currentChunkId: String? = null
         val draftFile = java.io.File(
             java.io.File(context.filesDir, FILE_DIRECTORY),
             "$WRITING_NAMESPACE.enc"
@@ -69,20 +73,27 @@ class NativeSecurityRuntimeInstrumentedTest {
             assertEquals("cream", restored.paperStyle)
             assertEquals("poem", restored.workType)
 
-            assertTrue("The encrypted draft must be stored in its app-private file.", draftFile.exists())
+            assertTrue("The encrypted metadata pointer must be stored in its app-private file.", draftFile.exists())
             val firstEncryptedFile = draftFile.readBytes()
             assertTrue(firstEncryptedFile.size > 32)
             val firstFileAsText = String(firstEncryptedFile, Charsets.UTF_8)
-            assertFalse("Plaintext title must not be stored in the encrypted file.", firstFileAsText.contains(saved.title))
-            assertFalse("Plaintext content must not be stored in the encrypted file.", firstFileAsText.contains(saved.text))
+            assertFalse("Plaintext title must not be stored in the encrypted pointer.", firstFileAsText.contains(saved.title))
+            assertFalse("Plaintext content must not be stored in the encrypted pointer.", firstFileAsText.contains(saved.text))
+            val firstPortableSnapshot = requireNotNull(NativeWritingStore.exportSnapshot(context))
+            assertEquals(saved, NativeWritingStore.parseSnapshot(firstPortableSnapshot))
+            val firstPointer = requireNotNull(NativeEncryptedFileStore.readText(context, WRITING_NAMESPACE))
+            assertEquals("anwar-native-writing-chunked-draft", JSONObject(firstPointer).getString("format"))
+            assertFalse("The encrypted pointer must not duplicate the private text.", firstPointer.contains(saved.text))
 
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             val key = keyStore.getKey(FILE_KEY_ALIAS, null) as? SecretKey
             assertNotNull("The Android Keystore key must exist after the first encrypted write.", key)
             assertNull("The AES key must not be exportable as encoded key bytes.", key?.encoded)
 
-            // A second verified write rotates the first document into the encrypted recovery copy.
+            // A second verified write rotates the first authenticated pointer into the recovery copy.
             NativeWritingStore.save(context, "نسخة أحدث", "محتوى أحدث محفوظ محلياً")
+            val currentPointer = requireNotNull(NativeEncryptedFileStore.readText(context, WRITING_NAMESPACE))
+            currentChunkId = JSONObject(currentPointer).getJSONObject("storage").getString("id")
             val currentEncryptedFile = draftFile.readBytes()
             assertTrue(currentEncryptedFile.size > 32)
 
@@ -91,26 +102,41 @@ class NativeSecurityRuntimeInstrumentedTest {
             }
             draftFile.writeBytes(tamperedBytes)
 
-            val recovered = NativeEncryptedFileStore.read(
+            val pointerRecovery = NativeEncryptedFileStore.read(
                 context, WRITING_NAMESPACE, requireNotNull(key)
-            ) ?: throw IllegalStateException("The encrypted recovery copy should remain available.")
+            ) ?: throw IllegalStateException("The encrypted recovery pointer should remain available.")
             try {
-                assertTrue("A damaged primary must recover from the prior authenticated file.", recovered.recoveredFromBackup)
-                val recoveredDraft = NativeWritingStore.parseSnapshot(String(recovered.plaintext, Charsets.UTF_8))
-                assertEquals(saved.title, recoveredDraft.title)
-                assertEquals(saved.text, recoveredDraft.text)
+                assertTrue("A damaged primary pointer must recover from the prior authenticated pointer.", pointerRecovery.recoveredFromBackup)
+                assertEquals(
+                    "anwar-native-writing-chunked-draft",
+                    JSONObject(String(pointerRecovery.plaintext, Charsets.UTF_8)).getString("format")
+                )
             } finally {
-                recovered.plaintext.fill(0)
+                pointerRecovery.plaintext.fill(0)
             }
+
+            val recoveredDraft = NativeWritingStore.load(context)
+            assertTrue("A recovered writing draft must be marked read-only.", recoveredDraft.recoveredFromBackup)
+            assertEquals(saved.title, recoveredDraft.title)
+            assertEquals(saved.text, recoveredDraft.text)
+            assertEquals(formats, recoveredDraft.formats)
+            assertEquals(26, recoveredDraft.fontSizeSp)
+            assertEquals("serif", recoveredDraft.fontFamily)
+            assertEquals("cream", recoveredDraft.paperStyle)
+            assertEquals("poem", recoveredDraft.workType)
 
             assertThrows(Exception::class.java) {
                 NativeWritingStore.save(context, "محاولة استبدال", "بيانات جديدة")
             }
             assertTrue(
-                "A failed authenticated write must leave the damaged primary byte-for-byte unchanged.",
+                "A failed authenticated write must leave the damaged primary pointer byte-for-byte unchanged.",
                 tamperedBytes.contentEquals(draftFile.readBytes())
             )
         } finally {
+            runCatching { NativeWritingStore.exportSnapshot(context) }.getOrNull()?.let {
+                runCatching { NativeWritingStore.removeSnapshot(context, it) }
+            }
+            currentChunkId?.let { runCatching { NativeEncryptedChunkStore.remove(context, it) } }
             NativeEncryptedFileStore.remove(context, WRITING_NAMESPACE)
             preferences.edit().remove(WRITING_NAMESPACE).commit()
         }

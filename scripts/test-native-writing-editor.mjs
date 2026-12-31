@@ -36,6 +36,7 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeWritingRepository.kt")
 ]);
 
+const pieceTable = await read("android/app/src/main/java/com/anwar/mofakira/NativePieceTable.kt");
 const poetryInsertion = await read("android/app/src/main/java/com/anwar/mofakira/NativePoetryInsertion.kt");
 const systemEditText = await read("android/app/src/main/java/com/anwar/mofakira/AnwarLockedEditText.kt");
 
@@ -237,8 +238,47 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 assert.match(store, /native-writing-draft-v1/);
 assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/,
   "legacy drafts are read for one-time verified migration");
-assert.match(store, /writeStoredSnapshot\(context, encoded\)/,
-  "new drafts are stored in the active verified encrypted file store");
+assert.match(store, /saveChunkedDraft\(context, draft, chunkFaultInjector\)/,
+  "normal writing drafts commit through the authenticated chunked storage path");
+assert.match(activity, /bodyPieceTable\.onTextChanged\(text, start, before, count\)/,
+  "the advanced editor tracks actual UTF-16 text edits incrementally");
+assert.match(notebook, /val bodyPieceTable = NativeEditableTextIndex\(bodyInput\.text/,
+  "the primary encrypted notebook-card editor shares the piece-table edit path");
+assert.match(notebook, /bodyPieceTable\.onTextChanged\(s, start, before, count\)/);
+assert.match(notebook, /val body = materializeBodyText\(\)/,
+  "primary notebook saves materialize the indexed live text");
+assert.match(pieceTable, /internal class NativeEditableTextIndex/);
+assert.match(pieceTable, /if \(table\.shouldCompact\) table = table\.compact\(\)/);
+assert.match(pieceTable, /value\.contentEquals\(liveText\)/,
+  "the shared adapter verifies its indexed text against the live Editable before saving");
+assert.match(pieceTable, /var fallbackCount: Int = 0/);
+assert.match(pieceTable, /internal fun matches\(liveText: CharSequence\?\): Boolean/);
+
+
+assert.match(store, /NativeEncryptedChunkStore\.save\(/,
+  "the editor persists the body as independently authenticated encrypted chunks");
+assert.match(store, /CHUNKED_FORMAT/);
+assert.match(store, /encodeChunkPointer/);
+assert.match(store, /NativeEncryptedChunkStore\.readAll/);
+assert.match(store, /NativeEncryptedFileStore\.readBackupText/,
+  "the metadata rollback pointer retains the immediately previous chunk set");
+assert.match(store, /fun exportSnapshot\(context: Context\): String\?/);
+assert.match(store, /return encodeSnapshot\(draft\)/,
+  "AnouarX export remains a complete portable v1 document");
+assert.match(store, /parseStoredDraftWithRecovery\(context, state\)/,
+  "a damaged active chunk pointer may recover only from its authenticated previous pointer");
+assert.match(store, /recoveredFromBackup: Boolean = false/);
+assert.match(store, /private fun readStoredSnapshotState\(context: Context\)/);
+assert.match(store, /NativeEncryptedFileStore\.readBackupText\(context, NAMESPACE\)/);
+assert.match(fileStore, /fun read\(context: Context, name: String\): ReadResult\?/,
+  "the writing repository observes whether the encrypted envelope itself needed backup fallback");
+
+assert.match(store, /check\(!previousDraft\.recoveredFromBackup\)/,
+  "a recovered prior draft is never silently promoted by a normal save");
+assert.match(activity, /storageAvailable = !draft\.recoveredFromBackup/);
+assert.match(activity, /النسخة المشفّرة السابقة للقراءة فقط/);
+assert.match(store, /if \(usesRecoveryStore\(context\)\)[\s\S]*?writeStoredSnapshot\(context, encodeSnapshot\(draft\)\)/,
+  "the isolated safe-recovery store retains its separate encrypted snapshot format");
 assert.match(store, /private fun readStoredSnapshot\(context: Context\)/);
 assert.match(store, /fun beginSafeRecovery\(context: Context\)/,
   "load failure must expose an explicit, user-approved isolated recovery action");
