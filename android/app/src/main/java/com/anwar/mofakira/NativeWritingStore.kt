@@ -148,9 +148,6 @@ internal object NativeWritingStore {
         val state = readStoredSnapshotState(context)
         val snapshot = state.snapshot ?: return null
         val draft = parseStoredDraftWithRecovery(context, state)
-        if (draft.recoveredFromBackup) {
-            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
-        }
         return encodeSnapshot(draft)
     }
 
