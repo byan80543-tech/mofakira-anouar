@@ -52,6 +52,20 @@ class AndroidReleaseScopeTests(unittest.TestCase):
             APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
         )
 
+    def test_candidate_only_version_code_is_part_of_the_exact_nonpublishing_gradle_delta(self):
+        self.assertIn(
+            '+val r8CandidateVersionCode = providers.gradleProperty("r8CandidateVersionCode")',
+            APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
+        )
+        self.assertIn(
+            '+                output.versionCode.set(r8CandidateVersionCode)',
+            APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
+        )
+        self.assertIn(
+            '+            throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 97.")',
+            APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
+        )
+
     def test_any_unapproved_r8_candidate_gradle_change_fails_closed(self):
         changed = "\n".join(
             (*APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF, '+versionCode = 98')
