@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 const [manifest, gradle, adaptive, foreground, legacy, colors] = await Promise.all([
   read("android/app/src/main/AndroidManifest.xml"),
@@ -17,14 +17,14 @@ const parts = await Promise.all(
   Array.from({ length: 8 }, (_, index) =>
     readFile(
       new URL(
-        `../android/launcher-assets/ic_launcher_user_selected.webp.base64.part${String(index).padStart(2, "0")}`,
+        "../android/launcher-assets/ic_launcher_user_selected.webp.base64.part" + String(index).padStart(2, "0"),
         import.meta.url
       ),
       "ascii"
     )
   )
 );
-const encoded = parts.join("").replace(/\\s+/g, "");
+const encoded = parts.join("").replace(/\s+/g, "");
 const artwork = Buffer.from(encoded, "base64");
 
 assert.equal(artwork.length, 46028, "the exact approved artwork byte length must be preserved");
@@ -36,23 +36,23 @@ assert.equal(
 assert.equal(artwork.toString("ascii", 0, 4), "RIFF");
 assert.equal(artwork.toString("ascii", 8, 12), "WEBP");
 
-assert.match(manifest, /android:icon="@mipmap\\/ic_launcher"/);
-assert.match(manifest, /android:roundIcon="@mipmap\\/ic_launcher"/);
-assert.match(adaptive, /<background android:drawable="@color\\/anwar_icon_background"/);
-assert.match(adaptive, /<foreground android:drawable="@drawable\\/ic_launcher_foreground"/);
+assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/);
+assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
+assert.match(adaptive, /<background android:drawable="@color\/anwar_icon_background"/);
+assert.match(adaptive, /<foreground android:drawable="@drawable\/ic_launcher_foreground"/);
 assert.match(foreground, /android:width="72dp"/);
 assert.match(foreground, /android:height="72dp"/);
-assert.match(foreground, /android:src="@drawable\\/ic_launcher_user_selected"/);
+assert.match(foreground, /android:src="@drawable\/ic_launcher_user_selected"/);
 assert.match(legacy, /<layer-list/);
-assert.match(legacy, /android:drawable="@color\\/anwar_icon_background"/);
-assert.match(legacy, /android:src="@drawable\\/ic_launcher_user_selected"/);
-assert.match(colors, /<color name="anwar_icon_background">#0B1428<\\/color>/);
+assert.match(legacy, /android:drawable="@color\/anwar_icon_background"/);
+assert.match(legacy, /android:src="@drawable\/ic_launcher_user_selected"/);
+assert.match(colors, /<color name="anwar_icon_background">#0B1428<\/color>/);
 
-assert.match(gradle, /applicationId = "com\\.anwar\\.mofakira"/);
+assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /versionCode = 95/);
-assert.match(gradle, /versionName = "0\\.10\\.76"/);
-assert.match(gradle, /launcherArtworkBase64Parts = \\(0\\.\\.7\\)/);
+assert.match(gradle, /versionName = "0\.10\.76"/);
+assert.match(gradle, /launcherArtworkBase64Parts = \(0\.\.7\)/);
 assert.match(gradle, /expectedSha256 = "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418"/);
-assert.match(gradle, /dependsOn\\(prepareLauncherArtwork\\)/);
+assert.match(gradle, /dependsOn\(prepareLauncherArtwork\)/);
 
 console.log("PASS: exact approved English gold artwork, transparency-capable WebP bytes, adaptive safe-area placement, legacy icon, package identity, and release version.");
