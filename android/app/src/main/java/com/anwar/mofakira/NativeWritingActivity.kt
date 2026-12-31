@@ -609,6 +609,9 @@ class NativeWritingActivity : ComponentActivity() {
             val inserted = text.subSequence(start, insertedEnd).toString()
             bodyPieceTable.replace(start, removedEnd, inserted)
             check(bodyPieceTable.length == text.length)
+            if (bodyPieceTable.shouldCompact) {
+                bodyPieceTable = bodyPieceTable.compact()
+            }
         } catch (_: Exception) {
             // IMEs may temporarily deliver half of a surrogate pair while
             // composing. Rebase from the current Editable rather than letting
