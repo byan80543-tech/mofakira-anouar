@@ -87,7 +87,7 @@ android {
 }
 // Decode the approved transparent English gold icon into Android resources at build time.
 // The source is split into small ASCII Base64 parts so it remains lossless in Git text APIs.
-val launcherArtworkBase64Parts = (0..6).map { index ->
+val launcherArtworkBase64Parts = (0..3).map { index ->
     rootProject.projectDir.resolve(
         "launcher-assets/ic_launcher_user_selected.webp.base64.part%02d".format(index)
     )
