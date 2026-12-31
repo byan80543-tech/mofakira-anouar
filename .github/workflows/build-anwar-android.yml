@@ -508,7 +508,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-detect-r8-candidate-scope:
+  detect-r8-candidate-scope:
     name: Detect isolated R8 candidate changes on Golden
     if: github.event_name == 'push' && github.ref == 'refs/heads/stable/native-golden'
     runs-on: ubuntu-latest
