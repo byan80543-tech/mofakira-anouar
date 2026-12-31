@@ -54,9 +54,20 @@ build_one() {
   local build_log="$TEMP_ROOT/$(basename "$worktree").gradle.log"
   local attempt
   for attempt in 1 2 3 4; do
-    if gradle -p "$worktree/android" clean :app:assembleHardened \
-      --no-build-cache --no-configuration-cache --no-daemon --max-workers=2 --console=plain \
-      > "$build_log" 2>&1; then
+    if {
+      gradle -p "$worktree/android" clean \
+        --no-build-cache --no-configuration-cache --no-daemon --max-workers=2 --console=plain
+      gradle -p "$worktree/android" -PandroidTestBuildType=hardened :app:compileHardenedKotlin \
+        --no-build-cache --no-configuration-cache --no-daemon --max-workers=2 --console=plain
+      python3 -m unittest discover -s "$worktree/r8-witness-lab/tests" -v
+      python3 "$worktree/r8-witness-lab/tools/scan_bytecode_calls.py" \
+        --classes "$worktree/android/app/build/tmp/kotlin-classes/hardened" \
+        --classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
+        --output "$worktree/android/app/build/generated/r8-witness/hardened-assets/witness-bytecode-evidence.json" \
+        --report "$worktree/android/app/build/reports/r8-witness/golden-hardened-bytecode-evidence.json"
+      gradle -p "$worktree/android" -PandroidTestBuildType=hardened :app:assembleHardened \
+        --no-build-cache --no-configuration-cache --no-daemon --max-workers=2 --console=plain
+    } > "$build_log" 2>&1; then
       cat "$build_log"
       break
     fi
