@@ -88,7 +88,10 @@ SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle
   || fail "The CI Release candidate package identity or versionCode differs from Golden source."
 
 adb shell am force-stop "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
-adb shell monkey -p "$ANDROID_PACKAGE" 1
+START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/.NativeAppGateActivity" 2>&1)"
+printf '%s\\n' "$START_RESULT"
+grep -Fq "Status: ok" <<< "$START_RESULT" \\
+  || fail "The explicit Android launcher activity did not start successfully."
 sleep 5
 adb shell pidof "$ANDROID_PACKAGE" >/dev/null || {
   adb logcat -d -t 400 || true
