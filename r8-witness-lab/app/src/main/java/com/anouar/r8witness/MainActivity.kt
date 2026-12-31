@@ -8,6 +8,19 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class MainActivity : Activity() {
+    private val directCallEvidence = setOf(
+        SymbolKey(
+            "org.json.JSONObject",
+            "put",
+            "(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;"
+        ),
+        SymbolKey(
+            "com.anouar.r8witness.NativeBridge",
+            "echo",
+            "(Ljava/lang/String;)Ljava/lang/String;"
+        )
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -18,7 +31,7 @@ class MainActivity : Activity() {
             setPadding(24, 32, 24, 24)
         }
         val run = Button(this).apply {
-            text = "Run capture scenario"
+            text = "Run capture and reduction"
             setOnClickListener {
                 val scenario = "manual-smoke"
                 val reflection = ReflectionGateway.attempt(this@MainActivity, scenario)
@@ -28,7 +41,25 @@ class MainActivity : Activity() {
                     scenario
                 )
                 val native = JniGateway.echo(this@MainActivity, "native-ok", scenario)
-                status.text = "Reflection: $reflection\nSerialization: $serialized\nJNI: $native\n\nLog: ${RuntimeWitness.logFile(this@MainActivity).absolutePath}"
+
+                val pipeline = WitnessPipeline.inspect(
+                    context = this@MainActivity,
+                    scenario = scenario,
+                    catalog = CoverageCatalog(directBytecodeReferences = directCallEvidence)
+                )
+                val proposals = pipeline.reduction.proposedRules.joinToString("\n")
+                    .ifBlank { "No rule proposals." }
+                status.text = buildString {
+                    appendLine("Reflection: $reflection")
+                    appendLine("Serialization: $serialized")
+                    appendLine("JNI: $native")
+                    appendLine("Observed: ${pipeline.reduction.records.size}")
+                    appendLine("Uncovered: ${pipeline.reduction.uncoveredCount}")
+                    appendLine("Review gate: ${if (pipeline.gate.passed) "PASS" else "BLOCKED"}")
+                    appendLine(proposals)
+                    appendLine()
+                    append("Local log: ${RuntimeWitness.logFile(this@MainActivity).absolutePath}")
+                }
             }
         }
         setContentView(LinearLayout(this).apply {
