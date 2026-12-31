@@ -67,6 +67,9 @@ jobs:
             :app:compileReleaseKotlin \
             :app:compileReleaseJavaWithJavac
 
+      - name: Test fail-closed class-level Keep detection
+        run: python3 -m unittest discover -s r8-witness-lab/tests -v
+
       - name: Generate call-site evidence from compiled Release bytecode
         run: |
           python3 r8-witness-lab/tools/scan_bytecode_calls.py \
