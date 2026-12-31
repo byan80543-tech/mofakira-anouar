@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - r8-runtime-witness-lab
+      - r8-runtime-witness-bytecode
     paths:
       - "r8-witness-lab/**"
       - ".github/workflows/r8-witness-lab.yml"
   pull_request:
     branches:
       - stable/native-golden
+      - r8-runtime-witness-lab
     paths:
       - "r8-witness-lab/**"
       - ".github/workflows/r8-witness-lab.yml"
