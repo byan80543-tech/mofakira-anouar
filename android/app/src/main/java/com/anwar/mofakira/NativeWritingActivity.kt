@@ -129,8 +129,7 @@ class NativeWritingActivity : ComponentActivity() {
     private var revision = 0L
     // Incremental UTF-16 piece-table mirror for the native Editable. Android
     // remains the IME/rendering surface; saves materialize the verified mirror.
-    private var bodyPieceTable = NativePieceTable()
-    private var bodyPieceTableReady = false
+    private var bodyPieceTable = NativeEditableTextIndex()
     private var saveAfterCurrent = false
     private var discardAfterCurrentSave = false
     private var originalSessionDraft = NativeWritingDraft("عمل جديد", "", 0L)
@@ -583,8 +582,7 @@ class NativeWritingActivity : ComponentActivity() {
     }
 
     private fun synchronizeBodyPieceTable(text: CharSequence?) {
-        bodyPieceTable = NativePieceTable(text?.toString().orEmpty())
-        bodyPieceTableReady = true
+        bodyPieceTable.synchronize(text)
     }
 
     private fun updateBodyPieceTable(
@@ -593,41 +591,11 @@ class NativeWritingActivity : ComponentActivity() {
         before: Int,
         count: Int
     ) {
-        if (text == null) {
-            bodyPieceTableReady = false
-            return
-        }
-        if (!bodyPieceTableReady) {
-            synchronizeBodyPieceTable(text)
-            return
-        }
-        try {
-            require(start >= 0 && before >= 0 && count >= 0)
-            val insertedEnd = Math.addExact(start, count)
-            val removedEnd = Math.addExact(start, before)
-            require(insertedEnd <= text.length)
-            val inserted = text.subSequence(start, insertedEnd).toString()
-            bodyPieceTable.replace(start, removedEnd, inserted)
-            check(bodyPieceTable.length == text.length)
-            if (bodyPieceTable.shouldCompact) {
-                bodyPieceTable = bodyPieceTable.compact()
-            }
-        } catch (_: Exception) {
-            // IMEs may temporarily deliver half of a surrogate pair while
-            // composing. Rebase from the current Editable rather than letting
-            // a transient boundary error desynchronize subsequent edits.
-            runCatching { synchronizeBodyPieceTable(text) }
-                .onFailure { bodyPieceTableReady = false }
-        }
+        bodyPieceTable.onTextChanged(text, start, before, count)
     }
 
-    private fun materializeBodyTextForSave(): String {
-        val currentLength = bodyInput.text?.length ?: 0
-        if (!bodyPieceTableReady || bodyPieceTable.length != currentLength) {
-            synchronizeBodyPieceTable(bodyInput.text)
-        }
-        return bodyPieceTable.materialize()
-    }
+    private fun materializeBodyTextForSave(): String =
+        bodyPieceTable.materialize(bodyInput.text)
 
     private fun installTextWatchers() {
         titleInput.addTextChangedListener(object : TextWatcher {
