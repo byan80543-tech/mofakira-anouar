@@ -265,6 +265,11 @@ assert.match(store, /return encodeSnapshot\(draft\)/,
 assert.match(store, /parseStoredDraftWithRecovery\(context, state\)/,
   "a damaged active chunk pointer may recover only from its authenticated previous pointer");
 assert.match(store, /recoveredFromBackup: Boolean = false/);
+assert.match(store, /private fun readStoredSnapshotState\(context: Context\)/);
+assert.match(store, /NativeEncryptedFileStore\.readBackupText\(context, NAMESPACE\)/);
+assert.match(fileStore, /fun read\(context: Context, name: String\): ReadResult\?/,
+  "the writing repository observes whether the encrypted envelope itself needed backup fallback");
+
 assert.match(store, /check\(!previousDraft\.recoveredFromBackup\)/,
   "a recovered prior draft is never silently promoted by a normal save");
 assert.match(activity, /storageAvailable = !draft\.recoveredFromBackup/);
