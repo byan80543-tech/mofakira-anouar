@@ -64,6 +64,7 @@ build_one() {
       python3 "$worktree/r8-witness-lab/tools/scan_bytecode_calls.py" \
         --classes "$worktree/android/app/build/tmp/kotlin-classes/hardened" \
         --classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
+        --rules "$worktree/android/app/proguard-rules.pro" \
         --output "$worktree/android/app/build/generated/r8-witness/hardened-assets/witness-bytecode-evidence.json" \
         --report "$worktree/android/app/build/reports/r8-witness/golden-hardened-bytecode-evidence.json"
       gradle -p "$worktree/android" -PandroidTestBuildType=hardened :app:assembleHardened \
