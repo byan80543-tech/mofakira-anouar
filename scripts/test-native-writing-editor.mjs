@@ -251,6 +251,9 @@ assert.match(pieceTable, /internal class NativeEditableTextIndex/);
 assert.match(pieceTable, /if \(table\.shouldCompact\) table = table\.compact\(\)/);
 assert.match(pieceTable, /value\.contentEquals\(liveText\)/,
   "the shared adapter verifies its indexed text against the live Editable before saving");
+assert.match(pieceTable, /var fallbackCount: Int = 0/);
+assert.match(pieceTable, /internal fun matches\(liveText: CharSequence\?\): Boolean/);
+
 
 assert.match(store, /NativeEncryptedChunkStore\.save\(/,
   "the editor persists the body as independently authenticated encrypted chunks");
