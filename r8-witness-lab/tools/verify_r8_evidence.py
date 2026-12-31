@@ -96,15 +96,36 @@ def main() -> int:
     test_mapping_dir = build / "outputs" / "mapping" / "releaseAndroidTest"
     test_mapping_file = test_mapping_dir / "mapping.txt"
     test_usage_file = test_mapping_dir / "usage.txt"
+    test_seeds_file = test_mapping_dir / "seeds.txt"
+    test_configuration_file = test_mapping_dir / "configuration.txt"
     require(test_mapping_file.is_file() and test_mapping_file.stat().st_size > 0,
             "AndroidTest R8 mapping report exists")
-    require(test_usage_file.is_file(),
-            "AndroidTest R8 usage report exists")
+    require(test_seeds_file.is_file() and test_seeds_file.stat().st_size > 0,
+            "AndroidTest R8 seeds report exists")
+    require(test_configuration_file.is_file() and test_configuration_file.stat().st_size > 0,
+            "AndroidTest effective R8 configuration report exists")
     test_mapping = test_mapping_file.read_text(encoding="utf-8")
-    test_usage = test_usage_file.read_text(encoding="utf-8")
+    test_seeds = test_seeds_file.read_text(encoding="utf-8")
+    test_configuration = test_configuration_file.read_text(encoding="utf-8")
     test_class = "com.anouar.r8witness.RuntimeWitnessInstrumentationTest"
-    require(f"{test_class} -> {test_class}:" in test_mapping and test_class not in test_usage,
-            "R8 preserves the exact JUnit3 instrumentation test class and entrypoint name")
+    require(test_class in test_seeds,
+            "AndroidTest seeds report contains the exact JUnit3 entrypoint")
+    require(f"{test_class} -> {test_class}:" in test_mapping,
+            "R8 mapping preserves the exact JUnit3 instrumentation test class and entrypoint name")
+    if test_usage_file.is_file():
+        test_usage = test_usage_file.read_text(encoding="utf-8")
+        require(test_class not in test_usage,
+                "AndroidTest usage report does not list the required test entrypoint as removed")
+    else:
+        # AGP/R8 omits usage.txt when no test classes were removed. In this
+        # test-only variant, its effective configuration has explicit Keep-all
+        # rules, which is stronger evidence that the missing usage file is empty.
+        require(
+            "-keep class * {*;}" in test_configuration
+            and "-keep interface * {*;}" in test_configuration
+            and "-keep enum * {*;}" in test_configuration,
+            "AndroidTest configuration explicitly retains every class, interface, and enum when usage.txt is omitted"
+        )
 
     bytecode_report = build / "reports" / "r8-witness" / "bytecode-evidence.json"
     require(
