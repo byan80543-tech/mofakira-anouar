@@ -30,7 +30,8 @@ internal data class NativeWritingDraft(
     val fontFamily: String = "serif",
     val paperStyle: String = "plain",
     val workType: String = "auto",
-    val tables: List<NativeWritingTable> = emptyList()
+    val tables: List<NativeWritingTable> = emptyList(),
+    val recoveredFromBackup: Boolean = false
 )
 
 internal data class NativeWritingRecoveryStartResult(
@@ -124,17 +125,18 @@ internal object NativeWritingStore {
     }
 
     fun load(context: Context): NativeWritingDraft {
-        val stored = try {
-            readStoredSnapshot(context)
+        val state = try {
+            readStoredSnapshotState(context)
         } catch (error: Exception) {
             // Record only a fixed signal. The error message and private draft
             // content never enter the shadow ledger.
             NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
             throw error
-        } ?: return NativeWritingDraft("عمل جديد", "", 0L)
+        }
+        if (state.snapshot == null) return NativeWritingDraft("عمل جديد", "", 0L)
 
         return try {
-            parseStoredDraft(context, stored)
+            parseStoredDraftWithRecovery(context, state)
         } catch (error: Exception) {
             NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
             throw error
@@ -143,8 +145,13 @@ internal object NativeWritingStore {
 
     /** Returns a portable, validated v1 snapshot for AnouarX export. */
     fun exportSnapshot(context: Context): String? {
-        val stored = readStoredSnapshot(context) ?: return null
-        return encodeSnapshot(parseStoredDraft(context, stored))
+        val state = readStoredSnapshotState(context)
+        val snapshot = state.snapshot ?: return null
+        val draft = parseStoredDraftWithRecovery(context, state)
+        if (draft.recoveredFromBackup) {
+            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+        }
+        return encodeSnapshot(draft)
     }
 
 
@@ -173,23 +180,81 @@ internal object NativeWritingStore {
         chunkIds.forEach { NativeEncryptedChunkStore.remove(context, it) }
     }
 
-    private fun readStoredSnapshot(context: Context): String? {
+    private data class StoredSnapshotState(
+        val snapshot: String?,
+        val recoveredFromBackup: Boolean = false
+    )
+
+    private fun readStoredSnapshotState(context: Context): StoredSnapshotState {
         if (usesRecoveryStore(context)) {
-            return NativeWritingRecoveryStore.readSnapshot(context)
+            return StoredSnapshotState(NativeWritingRecoveryStore.readSnapshot(context))
         }
-        val fileSnapshot = NativeEncryptedFileStore.readText(context, NAMESPACE)
-        if (fileSnapshot != null) return fileSnapshot
-        val legacySnapshot = AnwarEncryptedStore.read(context, NAMESPACE) ?: return null
+        val fileState = NativeEncryptedFileStore.read(context, NAMESPACE)
+        if (fileState != null) {
+            return try {
+                StoredSnapshotState(
+                    String(fileState.plaintext, StandardCharsets.UTF_8),
+                    fileState.recoveredFromBackup
+                )
+            } finally {
+                fileState.plaintext.fill(0)
+            }
+        }
+        val legacySnapshot = AnwarEncryptedStore.read(context, NAMESPACE)
+            ?: return StoredSnapshotState(null)
         NativeEncryptedFileStore.writeText(context, NAMESPACE, legacySnapshot)
-        check(NativeEncryptedFileStore.readText(context, NAMESPACE) == legacySnapshot) {
-            "لم تتطابق مراجعة ترحيل مسودة الكتابة إلى التخزين المحلي الموسع."
+        val migrated = NativeEncryptedFileStore.read(context, NAMESPACE)
+            ?: throw IllegalStateException("لم نعثر على المسودة بعد ترحيل التخزين المحلي الموسع.")
+        try {
+            check(!migrated.recoveredFromBackup &&
+                String(migrated.plaintext, StandardCharsets.UTF_8) == legacySnapshot
+            ) { "لم تتطابق مراجعة ترحيل مسودة الكتابة إلى التخزين المحلي الموسع." }
+        } finally {
+            migrated.plaintext.fill(0)
         }
         // The verified encrypted file and its rolling backup now own the
         // current draft; remove only the exact legacy preference snapshot.
         if (AnwarEncryptedStore.read(context, NAMESPACE) == legacySnapshot) {
             AnwarEncryptedStore.remove(context, NAMESPACE)
         }
-        return legacySnapshot
+        return StoredSnapshotState(legacySnapshot)
+    }
+
+    private fun readStoredSnapshot(context: Context): String? =
+        readStoredSnapshotState(context).snapshot
+
+    /**
+     * A broken active chunk generation can coexist with a fully authenticated
+     * previous pointer. Expose that previous draft read-only; never let a save
+     * silently promote it over the damaged current generation.
+     */
+    private fun parseStoredDraftWithRecovery(
+        context: Context,
+        state: StoredSnapshotState
+    ): NativeWritingDraft {
+        val stored = state.snapshot
+            ?: throw IllegalStateException("لا توجد مسودة محفوظة.")
+        val current = try {
+            parseStoredDraft(context, stored)
+        } catch (currentError: Exception) {
+            if (usesRecoveryStore(context)) throw currentError
+            val previousPointer = runCatching {
+                NativeEncryptedFileStore.readBackupText(context, NAMESPACE)
+            }.getOrNull()?.takeIf { it != stored }
+                ?: throw currentError
+            val previousDraft = try {
+                parseStoredDraft(context, previousPointer)
+            } catch (_: Exception) {
+                throw currentError
+            }
+            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+            return previousDraft.copy(recoveredFromBackup = true)
+        }
+        if (state.recoveredFromBackup) {
+            NativeShadowLedger.record(context, NativeShadowSignal.VAULT_INTEGRITY_REJECTED)
+            return current.copy(recoveredFromBackup = true)
+        }
+        return current
     }
 
     /** Validates the portable v1 snapshot used by AnouarX and old releases. */
@@ -333,9 +398,13 @@ internal object NativeWritingStore {
             workType in NativeWritingClassifier.WORK_TYPES
         ) { "إعدادات صفحة الكتابة غير مدعومة." }
 
-        // Refuse to replace an unreadable or unsupported prior envelope.
-        // This keeps a damaged draft intact instead of treating it as empty.
-        load(context)
+        // Refuse to replace an unreadable, unsupported, or recovered prior
+        // envelope. A backup opened for inspection must remain read-only until
+        // the user exports it or performs an explicit rescue flow.
+        val previousDraft = load(context)
+        check(!previousDraft.recoveredFromBackup) {
+            "استُعيدت النسخة السابقة للقراءة فقط؛ أوقفنا الحفظ حتى لا نكتب فوق النسخة المتضررة."
+        }
         val updatedAt = updatedAtOverride ?: System.currentTimeMillis()
         require(updatedAt > 0L) { "وقت المسودة المحفوظة غير صالح." }
         val draft = NativeWritingDraft(
