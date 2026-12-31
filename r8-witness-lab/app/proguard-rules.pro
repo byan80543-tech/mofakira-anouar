@@ -1,5 +1,3 @@
-# Native methods require stable class and method names for JNI symbol lookup.
-# This narrow rule preserves only classes with native members and those member names.
--keepclasseswithmembernames,includedescriptorclasses class * {
-    native <methods>;
-}
+# Intentionally no app-specific preservation rules in the first R8 lab pass.
+# The hardened test uses only the default Android R8/JNI baseline. Inspect the
+# merged configuration.txt, mapping.txt, seeds.txt, and usage.txt as evidence.
