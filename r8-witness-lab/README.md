@@ -1,19 +1,36 @@
 # R8 Runtime Witness — isolated Android lab
 
-This directory is the independent MVP workspace. It is intentionally separate from the production Android application and does not alter `stable/native-golden`.
+This is a standalone Android application under the repository's isolated `r8-witness-lab/` directory. It has its own Gradle settings, application ID, dependencies, manifest, native library, and test target. It does not depend on the Golden Android app.
 
-## Frozen contract
+## Frozen v1 contract
 
-The only v1 record contract is in [witness-jsonl-v1.md](spec/witness-jsonl-v1.md), with its machine-readable schema in [witness-jsonl-v1.schema.json](spec/witness-jsonl-v1.schema.json). Do not add fields, statuses, or decision mechanisms to v1.
+- [witness-jsonl-v1.md](spec/witness-jsonl-v1.md)
+- [witness-jsonl-v1.schema.json](spec/witness-jsonl-v1.schema.json)
 
-## Current implementation state
+The runtime writer emits only `OBSERVED` records and only the six required v1 fields. It records identifiers and descriptors, never user payloads.
 
-- [x] Phase 1: frozen v1 schema and processing/acceptance contract.
-- [ ] Phase 2: standalone Android project.
-- [ ] Phase 3: runtime capture of exercised reflection, serialization, and JNI requests.
-- [ ] Phase 4: deterministic Reducer and narrow proposals.
-- [ ] Phase 5: explicit review gate; uncovered requests fail closed.
-- [ ] Phase 6: R8 minified release build and artifact reports.
-- [ ] Phase 7: three acceptance conditions pass together.
+## Implemented source — validation pending
 
-No phase is considered complete merely because a file or build task exists. Evidence must be attached to the relevant test run.
+- Standalone Android Gradle application with a separate package and no network permission.
+- Local append-only JSONL writer in app-private storage; each record is flushed and synced.
+- Runtime gateways for reflection, serialization, and JNI.
+- A resource-named reflection seed intentionally left without a keep rule so the hardened R8 run can expose the missing edge.
+- A native JNI library built with the Android NDK.
+- Instrumentation test that invokes all three gateways in the minified `hardened` variant and checks the exact JSONL field set.
+
+These source components are **not marked accepted** until the Android build and emulator instrumentation run pass in GitHub Actions and the R8 mapping/usage reports are retained.
+
+## Build and test
+
+Use JDK 17, Android SDK 36, NDK 27.2.12479018, and CMake 3.22.1.
+
+```bash
+gradle -p r8-witness-lab :app:assembleHardened
+gradle -p r8-witness-lab :app:connectedHardenedAndroidTest
+```
+
+The R8 mapping and usage reports are under `app/build/outputs/mapping/hardened/`.
+
+## Promotion policy
+
+The lab branch is the source of truth until each component has reproducible CI evidence. Only independently validated, production-safe pieces are proposed to `stable/native-golden`. Runtime capture in this lab is not yet a production integration.
