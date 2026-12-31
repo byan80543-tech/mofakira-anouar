@@ -55,6 +55,12 @@ assert.match(r8CandidateProguard, /-keep enum com\.anwar\.mofakira\.NativeRuntim
 assert.match(gradle, /testRelease.*src\/testHardened/);
 assert.ok(gradle.includes('if (releaseCandidateTestFilter.isNotEmpty()) {'));
 assert.ok(!gradle.includes('if (enableR8ReleaseCandidate && releaseCandidateTestFilter.isNotEmpty())'));
+assert.match(gradle, /r8CandidateVersionCode/);
+assert.match(gradle, /output\\.versionCode\\.set\\(r8CandidateVersionCode\\)/);
+assert.match(gradle, /versionCode = 97/);
+assert.match(r8Candidate, /CANDIDATE_VERSION_CODE=\\"\\$\\(\\(10#\\$SOURCE_VERSION_CODE \\+ 1\\)\\)\\"/);
+assert.match(r8Candidate, /-Pr8CandidateVersionCode=\\$CANDIDATE_VERSION_CODE/);
+assert.match(r8Candidate, /CANDIDATE_CODE\\" == \\"\\$CANDIDATE_VERSION_CODE/);
 assert.doesNotMatch(r8Candidate, /No class filter is supplied/);
 assert.match(gradle, /androidTestRelease.*src\/androidTestHardened/);
 assert.match(gradle, /buildNativeCoreForAndroid/);
