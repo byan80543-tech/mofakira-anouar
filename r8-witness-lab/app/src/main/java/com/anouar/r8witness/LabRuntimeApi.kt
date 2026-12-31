@@ -34,7 +34,6 @@ object LabRuntimeApi {
             context = context,
             scenario = scenario
         )
-        val reflectionRecord = firstPass.reduction.records.single { it.mechanism == "reflection" }
         val proposal = firstPass.reduction.proposedRules.singleOrNull()
             ?: error("Expected one narrow reflected-entrypoint proposal")
 
