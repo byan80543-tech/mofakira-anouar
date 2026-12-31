@@ -75,6 +75,7 @@ class NativeR8WitnessInstrumentedTest {
     @Test
     fun hardenedWitnessRejectsUnapprovedTargetsAndFreeFormScenarios() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        RuntimeWitness.clearForTest(context)
         assertThrows(IllegalArgumentException::class.java) {
             RuntimeWitness.record(
                 context = context,
