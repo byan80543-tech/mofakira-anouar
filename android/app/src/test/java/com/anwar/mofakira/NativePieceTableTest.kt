@@ -134,4 +134,48 @@ class NativePieceTableTest {
         assertEquals("abcdef", table.materialize())
         assertEquals(1, table.pieceCount)
     }
+
+    @Test
+    fun randomizedArabicEditsStayIdenticalToTheNativeEditableModel() {
+        val random = java.util.Random(0x4e41544956454cL)
+        val expected = StringBuilder()
+        val table = NativePieceTable()
+
+        fun boundaries(value: CharSequence): List<Int> {
+            val result = ArrayList<Int>(value.length + 1)
+            result += 0
+            for (index in 1 until value.length) {
+                if (!(Character.isHighSurrogate(value[index - 1]) &&
+                    Character.isLowSurrogate(value[index])
+                )) result += index
+            }
+            if (value.isNotEmpty()) result += value.length
+            return result
+        }
+
+        repeat(2_500) { step ->
+            val valid = boundaries(expected)
+            val start = valid[random.nextInt(valid.size)]
+            val endCandidates = valid.filter { it >= start }
+            val end = endCandidates[random.nextInt(endCandidates.size)]
+            when (step % 3) {
+                0 -> {
+                    val inserted = listOf("س", "😀", "أنوار", "🧡", "َ", "\\n")[random.nextInt(6)]
+                    expected.insert(start, inserted)
+                    table.insert(start, inserted)
+                }
+                1 -> {
+                    expected.delete(start, end)
+                    table.delete(start, end)
+                }
+                else -> {
+                    val inserted = listOf("ق", "📚", "قصيدة", "َ", "نص طويل")[random.nextInt(5)]
+                    expected.replace(start, end, inserted)
+                    table.replace(start, end, inserted)
+                }
+            }
+            assertEquals("Piece table mismatch after edit $step", expected.toString(), table.materialize())
+            assertEquals(expected.length, table.length)
+        }
+    }
 }
