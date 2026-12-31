@@ -41,16 +41,20 @@ def no_failures_no_skips(items: list[ET.Element]) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build-dir", type=Path, required=True)
+    parser.add_argument("--variant", choices=("hardened", "release"), default="hardened")
     args = parser.parse_args()
     build = args.build_dir
+    variant = args.variant
+    variant_title = "Golden hardened" if variant == "hardened" else "Golden signed Release candidate"
+    variant_lower = "hardened" if variant == "hardened" else "signed Release candidate"
 
-    mapping_dir = build / "outputs" / "mapping" / "hardened"
+    mapping_dir = build / "outputs" / "mapping" / variant
     reports = {
         name: mapping_dir / name
         for name in ("mapping.txt", "usage.txt", "seeds.txt", "configuration.txt")
     }
     for name, path in reports.items():
-        require(path.is_file() and path.stat().st_size > 0, f"Golden hardened R8 report exists: {name}")
+        require(path.is_file() and path.stat().st_size > 0, f"{variant_title} R8 report exists: {name}")
 
     mapping = reports["mapping.txt"].read_text(encoding="utf-8")
     usage = reports["usage.txt"].read_text(encoding="utf-8")
@@ -79,13 +83,13 @@ def main() -> int:
             "JNI coverage rule is present in the original version-controlled ProGuard baseline")
     normalized_configuration = " ".join(configuration.split())
     require(" ".join(preexisting_jni_rule.split()) in normalized_configuration,
-            "Effective hardened R8 configuration contains the exact pre-existing JNI keep rule")
+            f"Effective {variant_lower} R8 configuration contains the exact pre-existing JNI keep rule")
     require("androidx.annotation.Keep" in configuration,
-            "Effective hardened R8 configuration preserves the narrow test-only probe ABI")
+            f"Effective {variant_lower} R8 configuration preserves the narrow test-only probe ABI")
 
-    bytecode_report = build / "reports" / "r8-witness" / "golden-hardened-bytecode-evidence.json"
+    bytecode_report = build / "reports" / "r8-witness" / f"golden-{variant}-bytecode-evidence.json"
     require(bytecode_report.is_file() and bytecode_report.stat().st_size > 0,
-            "Golden hardened compiled-bytecode evidence report exists")
+            f"{variant_title} compiled-bytecode evidence report exists")
     bytecode = json.loads(bytecode_report.read_text(encoding="utf-8"))
     require(bytecode.get("format") == "r8-witness-bytecode-calls" and bytecode.get("version") == 1,
             "Golden scanner emitted the v1 bytecode evidence format")
@@ -139,7 +143,8 @@ def main() -> int:
             and reflection_key not in library_baseline and reflection_key not in verified_outside,
             "The resource-only reflection target has no fabricated direct, Keep, rule, baseline, or boundary coverage")
 
-    unit_reports = sorted((build / "test-results" / "testHardenedUnitTest").rglob("TEST-*.xml"))
+    unit_task = f"test{variant[0].upper()}{variant[1:]}UnitTest"
+    unit_reports = sorted((build / "test-results" / unit_task).rglob("TEST-*.xml"))
     unit_suites = suites(unit_reports)
     unit_names = {
         case.attrib.get("name", "")
@@ -147,13 +152,13 @@ def main() -> int:
         for case in suite.findall("testcase")
     }
     require(any("missingCoverageBecomesUncovered" in name for name in unit_names),
-            "Golden hardened Reducer test detects uncovered observations")
+            f"{variant_title} Reducer test detects uncovered observations")
     require(any("rejectsBroadKeepWithoutExplicitReview" in name for name in unit_names),
-            "Golden hardened Review Gate test blocks unreviewed broad rules")
+            f"{variant_title} Review Gate test blocks unreviewed broad rules")
     require(no_failures_no_skips(unit_suites),
-            "All Golden hardened JVM unit tests pass without skips")
+            f"All {variant_title} JVM unit tests pass without skips")
 
-    android_reports = sorted((build / "outputs" / "androidTest-results" / "connected" / "hardened").rglob("*.xml"))
+    android_reports = sorted((build / "outputs" / "androidTest-results" / "connected" / variant).rglob("*.xml"))
     android_suites = suites(android_reports)
     target_method = "hardenedGoldenUsesRealNotebookCodecAndRustJniAndDetectsRemovedReflection"
     target_cases = [
@@ -163,11 +168,26 @@ def main() -> int:
         if case.attrib.get("name", "").startswith(target_method)
     ]
     require(bool(target_cases),
-            "Golden hardened instrumentation executed the real codec / JNI / reflection scenario")
+            f"{variant_title} instrumentation executed the real codec / JNI / reflection scenario")
     require(no_failures_no_skips(android_suites),
-            "Golden hardened instrumentation passed with no failures, errors, or skips")
+            f"{variant_title} instrumentation passed with no failures, errors, or skips")
 
-    print("[PASS] Golden hardened R8 Runtime Witness acceptance passed.")
+    if variant == "release":
+        integrity_method = "releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard"
+        integrity_cases = [
+            case
+            for suite in android_suites
+            for case in suite.findall("testcase")
+            if case.attrib.get("name", "").startswith(integrity_method)
+        ]
+        require(bool(integrity_cases),
+                "Signed Release candidate executed the official runtime signing-pin guard test")
+        require(
+            all(not case.findall("failure") and not case.findall("error") for case in integrity_cases),
+            "Signed Release candidate runtime signing-pin guard passed"
+        )
+
+    print(f"[PASS] {variant_title} R8 Runtime Witness acceptance passed.")
     return 0
 
 
