@@ -64,7 +64,7 @@ object RuntimeWitness {
         }
     }
 
-    internal fun readLinesForTest(context: Context): List<String> {
+    fun readLines(context: Context): List<String> {
         val file = logFile(context)
         if (!file.isFile) return emptyList()
         return file.readLines(StandardCharsets.UTF_8).filter { it.isNotBlank() }
