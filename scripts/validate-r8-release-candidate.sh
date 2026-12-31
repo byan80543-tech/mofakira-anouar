@@ -25,9 +25,20 @@ APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
 [[ -x "$APKSIGNER" && -x "$AAPT" ]] || fail "Pinned Android Build Tools 36.0.0 are not installed."
 
+SOURCE_VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
+[[ "$SOURCE_VERSION_CODE" =~ ^[0-9]+$ ]] || fail "Could not read the official Golden versionCode."
+CANDIDATE_VERSION_CODE="$((10#$SOURCE_VERSION_CODE + 1))"
+GRADLE_CANDIDATE_ARGS=(
+  -PandroidTestBuildType=release
+  -PenableR8ReleaseCandidate=true
+  "-Pr8CandidateVersionCode=$CANDIDATE_VERSION_CODE"
+)
+
 # Build the exact Release build type with R8/resource shrinking enabled only
-# for this signed, non-published candidate invocation.
-gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true \
+# for this signed, non-published candidate invocation. The candidate-only
+# versionCode is one step above the public source so Android performs a real
+# forward update test; the official source version remains unchanged.
+gradle -p android "${GRADLE_CANDIDATE_ARGS[@]}" \
   :app:compileReleaseKotlin --no-daemon --console=plain
 
 python3 -m unittest discover -s r8-witness-lab/tests -v
@@ -40,7 +51,7 @@ python3 r8-witness-lab/tools/scan_bytecode_calls.py \
   --output "$BUILD_DIR/generated/r8-witness/release-assets/witness-bytecode-evidence.json" \
   --report "$BUILD_DIR/reports/r8-witness/golden-release-bytecode-evidence.json"
 
-gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true \
+gradle -p android "${GRADLE_CANDIDATE_ARGS[@]}" \
   :app:assembleRelease :app:testReleaseUnitTest :shared-core:jvmTest \
   --no-daemon --console=plain
 
@@ -100,7 +111,7 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 
-gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true \
+gradle -p android "${GRADLE_CANDIDATE_ARGS[@]}" \
   :app:tasks --all --console=plain | tee "$RUNNER_TEMP/r8-release-gradle-tasks.txt"
 grep -Fq "connectedReleaseAndroidTest" "$RUNNER_TEMP/r8-release-gradle-tasks.txt" \
   || fail "The signed Release candidate instrumentation task was not registered."
@@ -108,7 +119,7 @@ grep -Fq "connectedReleaseAndroidTest" "$RUNNER_TEMP/r8-release-gradle-tasks.txt
 # Release instrumentation is explicitly filtered to the R8 witness and
 # runtime-integrity ABI tests. White-box tests that bind internal app symbols
 # are validated separately; these focused tests must survive actual R8 obfuscation.
-gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true \
+gradle -p android "${GRADLE_CANDIDATE_ARGS[@]}" \
   -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeR8WitnessInstrumentedTest,com.anwar.mofakira.NativeReleaseIntegrityInstrumentedTest \
   :app:connectedReleaseAndroidTest --no-daemon --console=plain
 
@@ -131,9 +142,8 @@ EMBEDDED_CERT="$(sed -n 's/.*EXPECTED_SIGNING_CERT_SHA256 = "\([0-9a-fA-F]*\)".*
 BADGING="$("$AAPT" dump badging "$CANDIDATE_APK")"
 PACKAGE_NAME="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
 CANDIDATE_CODE="$(sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
-SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
-[[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$SOURCE_CODE" ]] \
-  || fail "The R8 candidate package identity or versionCode differs from the official Golden source."
+[[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$CANDIDATE_VERSION_CODE" ]] \
+  || fail "The R8 candidate package identity or candidate-only forward versionCode is incorrect."
 
 # Instrumentation installed the candidate already. Remove it before installing
 # the older public APK so Android can perform a genuine forward update test.
