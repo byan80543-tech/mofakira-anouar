@@ -281,3 +281,60 @@ internal class NativePieceTable(initialText: String = "") {
     private fun bufferFor(piece: BufferRef): CharSequence =
         if (piece.addBuffer < 0) original else additions[piece.addBuffer]
 }
+
+
+/**
+ * Adapts Android TextWatcher deltas to the UTF-16 piece table.
+ *
+ * The EditText remains the IME/composition and rich-span owner. This adapter
+ * replays only changed ranges, rebases safely if an IME temporarily reports a
+ * split surrogate pair, and periodically compacts deleted backing data.
+ */
+internal class NativeEditableTextIndex(initialText: String = "") {
+    private var table = NativePieceTable(initialText)
+
+    val length: Int get() = table.length
+    val pieceCount: Int get() = table.pieceCount
+    val backingLength: Long get() = table.backingLength
+
+    fun synchronize(text: CharSequence?) {
+        table = NativePieceTable(text?.toString().orEmpty())
+    }
+
+    fun onTextChanged(
+        text: CharSequence?,
+        start: Int,
+        before: Int,
+        count: Int
+    ) {
+        if (text == null) {
+            table = NativePieceTable()
+            return
+        }
+        try {
+            val insertedEnd = Math.addExact(start, count)
+            val removedEnd = Math.addExact(start, before)
+            require(start >= 0 && before >= 0 && count >= 0 && insertedEnd <= text.length)
+            table.replace(
+                start,
+                removedEnd,
+                text.subSequence(start, insertedEnd).toString()
+            )
+            check(table.length == text.length)
+            if (table.shouldCompact) table = table.compact()
+        } catch (_: Exception) {
+            // An IME can temporarily expose half of a composing surrogate pair.
+            // Rebase from the current Editable instead of poisoning later edits.
+            synchronize(text)
+        }
+    }
+
+    /** Verifies the mirror against the live Editable before returning a save snapshot. */
+    fun materialize(liveText: CharSequence?): String {
+        val value = table.materialize()
+        if (liveText != null && value.contentEquals(liveText)) return value
+        synchronize(liveText)
+        return table.materialize()
+    }
+}
+
