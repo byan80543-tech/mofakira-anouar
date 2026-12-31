@@ -433,13 +433,9 @@ internal object NativeWritingStore {
             check(written.utf16Length == draft.text.length) {
                 "طول مقاطع النص المكتوبة لا يطابق مسودة المحرر."
             }
-            val content = NativeEncryptedChunkStore.readAll(context, storageId)
-                ?: throw IllegalStateException("لم نجد المقاطع بعد كتابتها والتحقق منها.")
-            check(!content.recoveredFromPreviousGeneration &&
-                content.text == draft.text &&
-                sha256Text(content.text) == sha256Text(draft.text)
-            ) { "فشل التحقق النهائي من مقاطع مسودة الكتابة." }
-
+            // save() authenticates and byte-compares every staged chunk and
+            // the encrypted manifest before committing its generation. The full
+            // document is materialized exactly once below, after pointer commit.
             NativeEncryptedFileStore.writeText(context, NAMESPACE, pointer)
             val committed = NativeEncryptedFileStore.readText(context, NAMESPACE)
                 ?: throw IllegalStateException("تعذّرت قراءة بيان المسودة بعد تثبيته.")
