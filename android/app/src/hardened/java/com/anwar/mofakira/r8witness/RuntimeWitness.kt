@@ -25,12 +25,13 @@ object RuntimeWitness {
     private val sequence = AtomicLong(0)
     private val sessionId = UUID.randomUUID().toString().replace("-", "").take(12)
 
-    private val allowedMechanisms = setOf("reflection", "serialization", "jni")
-    private val classNamePattern =
-        Regex("^[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*$")
-    private val memberPattern = Regex("^[A-Za-z_$<>][A-Za-z0-9_$<>]{0,127}$")
-    private val descriptorPattern = Regex("^[()A-Za-z0-9_/$;\\[\\]]{1,512}$")
-    private val scenarioPattern = Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
+    private const val ACCEPTED_SCENARIO = "golden-r8-hardened"
+    private val allowedRequests = setOf(
+        "reflection|com.anwar.mofakira.r8witness.ReflectiveOnlyFixture|()V|run",
+        "serialization|org.json.JSONObject|(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;|put",
+        "jni|com.anwar.mofakira.NativeCoreBridge|()I|nativeAbiVersion",
+        "jni|com.anwar.mofakira.NativeCoreBridge|()I|nativeSelfTest"
+    )
 
     fun record(
         context: Context,
@@ -40,11 +41,10 @@ object RuntimeWitness {
         scenario: String,
         member: String
     ): String {
-        require(mechanism in allowedMechanisms) { "Unsupported witness mechanism" }
-        require(classNamePattern.matches(target)) { "Invalid witness class name" }
-        require(descriptorPattern.matches(descriptor)) { "Invalid JVM descriptor" }
-        require(memberPattern.matches(member)) { "Invalid witness member name" }
-        require(scenarioPattern.matches(scenario)) { "Scenario must be a bounded technical token" }
+        require(scenario == ACCEPTED_SCENARIO) { "Unapproved witness scenario" }
+        require("$mechanism|$target|$descriptor|$member" in allowedRequests) {
+            "Witness request is not part of the fixed Golden acceptance corpus"
+        }
 
         val json = JSONObject()
             .put("id", "$sessionId-${sequence.incrementAndGet()}")
