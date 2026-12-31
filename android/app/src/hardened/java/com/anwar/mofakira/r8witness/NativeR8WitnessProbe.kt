@@ -8,7 +8,6 @@ import com.anwar.mofakira.NativeNotebookNote
 import com.anwar.mofakira.NoteId
 import org.json.JSONArray
 import org.json.JSONObject
-import java.nio.charset.StandardCharsets
 
 /**
  * Stable test-only API for the separately minified Golden hardened variant.
