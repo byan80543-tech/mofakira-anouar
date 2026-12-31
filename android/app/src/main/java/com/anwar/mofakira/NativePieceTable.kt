@@ -292,6 +292,8 @@ internal class NativePieceTable(initialText: String = "") {
  */
 internal class NativeEditableTextIndex(initialText: String = "") {
     private var table = NativePieceTable(initialText)
+    var fallbackCount: Int = 0
+        private set
 
     val length: Int get() = table.length
     val pieceCount: Int get() = table.pieceCount
@@ -326,8 +328,12 @@ internal class NativeEditableTextIndex(initialText: String = "") {
             // An IME can temporarily expose half of a composing surrogate pair.
             // Rebase from the current Editable instead of poisoning later edits.
             synchronize(text)
+            fallbackCount++
         }
     }
+
+    internal fun matches(liveText: CharSequence?): Boolean =
+        table.materialize().contentEquals(liveText ?: "")
 
     /** Verifies the mirror against the live Editable before returning a save snapshot. */
     fun materialize(liveText: CharSequence?): String {
