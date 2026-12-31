@@ -15,7 +15,7 @@ The runtime writer emits `OBSERVED` records using the six required v1 fields and
 - Local append-only JSONL capture in app-private storage, with each record flushed and synced.
 - Reflection, serialization, and JNI capture gateways exercised by a minified Release instrumentation test.
 - A deterministic Reducer that validates JSONL strictly, classifies observations against approved rules, Keep Annotations, baselines, and direct-call evidence, and creates narrow proposals.
-- Direct-call evidence is generated from the actual compiled Release `.class` files with `javap -c`; the generated JSON asset is loaded by the runtime Pipeline. No direct-reference names are hardcoded in the live app.
+- Direct-call evidence is generated from the actual compiled Release `.class` files with `javap -v -c`; the generated JSON asset is loaded by the runtime Pipeline. Coverage is granted only when the scanner also verifies an `@Keep` annotation or an exact method signature in the Android SDK baseline. No direct-reference names are hardcoded in the live app.
 - A reflection-only target deliberately reached through a resource string, so its absence from direct-call evidence can be observed and classified as `UNCOVERED`.
 - Reflection proposals retain only the exact class and method because `-keepclassmembers` alone cannot preserve a class already removed by R8. This class-retaining directive remains blocked until a named human reviewer provides a specific justification.
 - A fail-closed Review Gate; the live app never creates a reviewer or self-approves a proposal.
