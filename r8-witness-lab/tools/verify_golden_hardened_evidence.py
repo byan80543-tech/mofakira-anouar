@@ -77,7 +77,8 @@ def main() -> int:
             "R8 mapping preserves the hardened witness API identity")
     require(preexisting_jni_rule in approved_source_rules,
             "JNI coverage rule is present in the original version-controlled ProGuard baseline")
-    require(preexisting_jni_rule in configuration,
+    normalized_configuration = " ".join(configuration.split())
+    require(" ".join(preexisting_jni_rule.split()) in normalized_configuration,
             "Effective hardened R8 configuration contains the exact pre-existing JNI keep rule")
     require("androidx.annotation.Keep" in configuration,
             "Effective hardened R8 configuration preserves the narrow test-only probe ABI")
