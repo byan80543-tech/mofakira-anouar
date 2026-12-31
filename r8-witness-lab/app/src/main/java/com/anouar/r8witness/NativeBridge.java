@@ -8,5 +8,6 @@ public final class NativeBridge {
         System.loadLibrary("witness_jni");
     }
 
+    @Keep
     public native String echo(String value);
 }
