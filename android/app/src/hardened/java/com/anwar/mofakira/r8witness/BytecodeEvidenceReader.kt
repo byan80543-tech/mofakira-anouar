@@ -19,6 +19,7 @@ object BytecodeEvidenceReader {
         require(document.getInt("classCount") > 0) { "No compiled classes in bytecode evidence" }
 
         val calls = readSymbols(document, "calls")
+        val approvedRules = readSymbols(document, "approvedRules")
         val keepAnnotations = readSymbols(document, "approvedKeepAnnotations")
         val libraryBaseline = readSymbols(document, "libraryBaseline")
         val directBytecode = readSymbols(document, "directBytecodeReferences")
@@ -28,6 +29,7 @@ object BytecodeEvidenceReader {
         require(calls.isNotEmpty()) { "Bytecode scan contains no direct method-call facts" }
 
         return CoverageCatalog(
+            approvedRules = approvedRules,
             approvedKeepAnnotations = keepAnnotations,
             libraryBaseline = libraryBaseline,
             directBytecodeReferences = directBytecode
