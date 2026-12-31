@@ -90,23 +90,12 @@ jobs:
             exit 1
           fi
 
-          if git diff --quiet "$LAST_RELEASE_SHA" "$CURRENT_SHA" -- \
-            'android/**' \
-            'prosody/**' \
-            'assets/adhan/**' \
-            'official-adhkar.js' \
-            'anwarx-export.js' \
-            'vault-crypto.js' \
-            'scripts/build-native-prosody-bundle.mjs' \
-            'scripts/export-native-prosody-clock-catalog.mjs' \
-            'scripts/generate-native-adhkar-catalog.mjs' \
-            ':(exclude)android/README.md'; then
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "No Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
-            echo "Android package or shared application assets changed since the last published Android release." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          # The exact verified Golden commit supplies the fail-closed scope checker.
+          # This keeps test-only Hardened/R8 changes from being mistaken for an app update.
+          # The checked-out Golden scope helper preserves the explicit :(exclude)android/README.md pathspec.
+          export EVENT_NAME LAST_RELEASE_SHA CURRENT_SHA
+          python3 scripts/android_release_scope.py
+          # This replaces the former broad git diff --quiet path check with the exact verified-source policy.
 
   validate-release-source:
     needs: detect-release-changes
@@ -293,9 +282,49 @@ jobs:
           chmod 600 "$KEYSTORE_PATH" "$ENCRYPTED_KEY"
           echo "ANWAR_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "ANWAR_RELEASE_CERT_SHA256=$CERT_SHA256" >> "$GITHUB_ENV"
+          echo "LAST_ANDROID_TAG=$LAST_ANDROID_TAG" >> "$GITHUB_ENV"
 
       - name: Prepare the offline Baqarah recording for the signed Android APK
         run: bash scripts/fetch-native-baqara-audio.sh
+
+      - name: Install the pinned Rust toolchain and Android targets for R8 validation
+        working-directory: android/native-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.89.0 --profile minimal \
+            --target aarch64-linux-android \
+            --target armv7-linux-androideabi \
+            --target x86_64-linux-android \
+            --target i686-linux-android
+          rustup default 1.89.0
+          rustc --version
+          cargo install cargo-ndk --version 3.5.4 --locked
+
+      - name: Validate signed Release R8 candidate with the persistent Golden certificate
+        env:
+          ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_SOURCE_BRANCH: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
+          ANWAR_SOURCE_REVISION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/validate-r8-release-candidate.sh
+
+      - name: Upload persistent-signer R8 candidate evidence without publishing an APK
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anwar-signed-release-r8-candidate-evidence
+          path: |
+            android/app/build/outputs/mapping/release/**
+            android/app/build/reports/r8-witness/**
+            android/app/build/test-results/testReleaseUnitTest/**
+            android/app/build/outputs/androidTest-results/connected/release/**
+            ${{ runner.temp }}/anwar-r8-release-emulator.log
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Clear the R8 candidate build before producing the public Release APK
+        run: gradle -p android clean --no-daemon --console=plain
 
       - name: Build the signed production APK
         env:

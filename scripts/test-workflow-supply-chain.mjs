@@ -118,6 +118,26 @@ assert.match(androidRelease, /ref: \$\{\{ github\.event_name == 'workflow_run' &
   'automatic publication must build the exact Android-verified source commit');
 assert.match(androidRelease, /--target "\$TARGET_COMMIT"/,
   'the published release tag must be attached to the exact verified source commit');
+const keyRestorePosition = androidRelease.indexOf('Restore or create the persistent encrypted release key');
+const audioPreparePosition = androidRelease.indexOf('Prepare the offline Baqarah recording for the signed Android APK');
+const rustSetupPosition = androidRelease.indexOf('Install the pinned Rust toolchain and Android targets for R8 validation');
+const persistentR8Position = androidRelease.indexOf('Validate signed Release R8 candidate with the persistent Golden certificate');
+const r8EvidencePosition = androidRelease.indexOf('Upload persistent-signer R8 candidate evidence without publishing an APK');
+const r8CleanPosition = androidRelease.indexOf('Clear the R8 candidate build before producing the public Release APK');
+const publicBuildPosition = androidRelease.indexOf('Build the signed production APK');
+assert.ok(keyRestorePosition >= 0 && keyRestorePosition < audioPreparePosition);
+assert.ok(audioPreparePosition < rustSetupPosition && rustSetupPosition < persistentR8Position && persistentR8Position < r8EvidencePosition);
+assert.ok(r8EvidencePosition < r8CleanPosition && r8CleanPosition < publicBuildPosition);
+const rustSetupBlock = androidRelease.slice(rustSetupPosition, persistentR8Position);
+assert.ok(rustSetupBlock.includes('cargo install cargo-ndk --version 3.5.4 --locked'));
+const signedR8Gate = androidRelease.slice(persistentR8Position, r8EvidencePosition);
+assert.ok(signedR8Gate.includes('ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}'));
+assert.ok(signedR8Gate.includes('run: bash scripts/validate-r8-release-candidate.sh'));
+const signedR8Evidence = androidRelease.slice(r8EvidencePosition, r8CleanPosition);
+assert.ok(signedR8Evidence.includes('anwar-signed-release-r8-candidate-evidence'));
+assert.ok(!signedR8Evidence.includes('app-release.apk'), 'the R8 candidate must never be uploaded as a release asset');
+assert.ok(androidRelease.includes('echo "LAST_ANDROID_TAG=$LAST_ANDROID_TAG" >> "$GITHUB_ENV"'));
+assert.match(androidRelease, /gradle -p android clean --no-daemon --console=plain/);
 assert.match(androidRelease, /gh api --paginate --slurp[\s\S]*?git diff --quiet/,
   'Android release must inspect published releases through the REST API before deciding whether Android inputs changed');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
@@ -133,18 +153,21 @@ for (const contract of [
 }
 assert.doesNotMatch(androidGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/,
   'Android Gradle must not build or package the website');
+const androidReleaseScope = fs.readFileSync(path.join(root, 'scripts/android_release_scope.py'), 'utf8');
+assert.ok(androidRelease.includes('python3 scripts/android_release_scope.py'),
+  'the release dispatcher must delegate to the exact-source scope helper');
 for (const releaseScope of [
-  "'android/**'", "'prosody/**'", "'assets/adhan/**'",
-  "'official-adhkar.js'", "'anwarx-export.js'", "'vault-crypto.js'",
-  "'scripts/build-native-prosody-bundle.mjs'",
-  "'scripts/generate-native-adhkar-catalog.mjs'"
+  '"android/**"', '"prosody/**"', '"assets/adhan/**"',
+  '"official-adhkar.js"', '"anwarx-export.js"', '"vault-crypto.js"',
+  '"scripts/build-native-prosody-bundle.mjs"',
+  '"scripts/generate-native-adhkar-catalog.mjs"'
 ]) {
-  assert.ok(androidRelease.includes(releaseScope),
-    'Android release change detection must watch the required native input: ' + releaseScope);
+  assert.ok(androidReleaseScope.includes(releaseScope),
+    'Android release scope helper must watch the required native input: ' + releaseScope);
 }
 for (const websiteScope of ["'*.html'", "'*.css'", "'*.webmanifest'", "'workers/**'", "'functions/**'", "'vendor/**'"]) {
-  assert.ok(!androidRelease.includes(websiteScope),
-    'Android release change detection must not be coupled to website files: ' + websiteScope);
+  assert.ok(!androidReleaseScope.includes(websiteScope),
+    'Android release scope helper must not be coupled to website files: ' + websiteScope);
 }
 const nativeSeparationTest = fs.readFileSync(path.join(root, 'scripts/test-android-native-separation.mjs'), 'utf8');
 assert.match(nativeSeparationTest, /createConnectedInstanceAsync/);
