@@ -237,8 +237,20 @@ assert.match(classifierTests, /explicitTextAndIdeaTypesOverridePoemLookingConten
 assert.match(store, /native-writing-draft-v1/);
 assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/,
   "legacy drafts are read for one-time verified migration");
-assert.match(store, /writeStoredSnapshot\(context, encoded\)/,
-  "new drafts are stored in the active verified encrypted file store");
+assert.match(store, /saveChunkedDraft\(context, draft, chunkFaultInjector\)/,
+  "normal writing drafts commit through the authenticated chunked storage path");
+assert.match(store, /NativeEncryptedChunkStore\.save\(/,
+  "the editor persists the body as independently authenticated encrypted chunks");
+assert.match(store, /CHUNKED_FORMAT/);
+assert.match(store, /encodeChunkPointer/);
+assert.match(store, /NativeEncryptedChunkStore\.readAll/);
+assert.match(store, /NativeEncryptedFileStore\.readBackupText/,
+  "the metadata rollback pointer retains the immediately previous chunk set");
+assert.match(store, /fun exportSnapshot\(context: Context\): String\?/);
+assert.match(store, /return encodeSnapshot\(parseStoredDraft\(context, stored\)\)/,
+  "AnouarX export remains a complete portable v1 document");
+assert.match(store, /if \(usesRecoveryStore\(context\)\)[\s\S]*?writeStoredSnapshot\(context, encodeSnapshot\(draft\)\)/,
+  "the isolated safe-recovery store retains its separate encrypted snapshot format");
 assert.match(store, /private fun readStoredSnapshot\(context: Context\)/);
 assert.match(store, /fun beginSafeRecovery\(context: Context\)/,
   "load failure must expose an explicit, user-approved isolated recovery action");
