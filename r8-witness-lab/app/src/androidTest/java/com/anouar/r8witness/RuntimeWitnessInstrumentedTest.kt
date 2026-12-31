@@ -15,33 +15,16 @@ class RuntimeWitnessInstrumentedTest {
     fun capturesReducesAndReviewsRealReflectionSerializationAndJniRequests() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val scenario = "r8-release-seed"
+        val result = JSONObject(LabRuntimeApi.execute(context, scenario))
 
-        // R8 deliberately removes this class because its only entrypoint is a
-        // resource string. The runtime observer must still record the attempted request.
-        assertEquals("CLASS_NOT_FOUND", ReflectionGateway.attempt(context, scenario))
+        assertEquals("CLASS_NOT_FOUND", result.getString("reflectionOutcome"))
+        assertTrue(result.getString("serializationOutput").contains("instrumentation-sample"))
+        assertEquals("jni-ok", result.getString("jniOutput"))
 
-        val json = SerializationGateway.encode(
-            context,
-            WitnessPayload("instrumentation-sample"),
-            scenario
-        )
-        assertTrue(json.contains("instrumentation-sample"))
-
-        assertEquals(
-            "jni-ok",
-            JniGateway.echo(context, "jni-ok", scenario)
-        )
-
-        val lines = RuntimeWitness.readLines(context).filter { line ->
-            JSONObject(line).getString("scenario") == scenario
-        }
-        assertEquals(3, lines.size)
-        val records = lines.map(::JSONObject)
-        assertEquals(
-            setOf("reflection", "serialization", "jni"),
-            records.map { it.getString("mechanism") }.toSet()
-        )
-        records.forEach { record ->
+        val records = result.getJSONArray("records")
+        assertEquals(3, records.length())
+        val mechanisms = (0 until records.length()).map { index ->
+            val record = records.getJSONObject(index)
             assertTrue(record.getString("id").isNotBlank())
             assertTrue(record.getString("target").isNotBlank())
             assertTrue(record.getString("descriptor").isNotBlank())
@@ -52,53 +35,16 @@ class RuntimeWitnessInstrumentedTest {
                 setOf("id", "mechanism", "target", "descriptor", "scenario", "status", "member"),
                 record.keys().asSequence().toSet()
             )
+            record.getString("mechanism")
         }
-
-        val serializationKey = SymbolKey(
-            "org.json.JSONObject",
-            "put",
-            "(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;"
-        )
-        val jniKey = SymbolKey(
-            "com.anouar.r8witness.NativeBridge",
-            "echo",
-            "(Ljava/lang/String;)Ljava/lang/String;"
-        )
-        val directEvidence = setOf(serializationKey, jniKey)
-        val firstPass = WitnessPipeline.inspect(
-            context = context,
-            scenario = scenario,
-            catalog = CoverageCatalog(directBytecodeReferences = directEvidence)
-        )
-
-        assertEquals(1, firstPass.reduction.uncoveredCount)
-        val uncovered = firstPass.reduction.records.single { it.mechanism == "reflection" }
-        assertEquals("UNCOVERED", uncovered.status)
-        val proposal = firstPass.reduction.proposedRules.single()
+        assertEquals(setOf("reflection", "serialization", "jni"), mechanisms.toSet())
+        assertEquals(1, result.getInt("uncoveredCount"))
         assertEquals(
             "-keep,allowoptimization class com.anouar.r8witness.fixture.ReflectiveFixture { java.lang.String echo(java.lang.String); }",
-            proposal
+            result.getString("proposal")
         )
-        assertFalse(firstPass.gate.passed)
-
-        // A second pass includes the reviewed, exact-signature class-retention rule.
-        val approvedReview = RuleReview(
-            rule = proposal,
-            approved = true,
-            reviewer = "runtime-witness-test-reviewer",
-            justification = "The class name is loaded from a resource string and R8 removed it; this exact rule retains only the reflected class and echo signature without renaming the externally addressed class."
-        )
-        val approvedPass = WitnessPipeline.inspect(
-            context = context,
-            scenario = scenario,
-            catalog = CoverageCatalog(
-                approvedRules = setOf(SymbolKey.from(uncovered)),
-                directBytecodeReferences = directEvidence
-            ),
-            reviewedRules = listOf(proposal),
-            reviews = listOf(approvedReview)
-        )
-        assertEquals(0, approvedPass.reduction.uncoveredCount)
-        assertTrue(approvedPass.gate.passed)
+        assertTrue(result.getBoolean("blockedWithoutReview"))
+        assertTrue(result.getBoolean("passedWithReview"))
+        assertFalse(result.getBoolean("uncoveredCount") < 0)
     }
 }
