@@ -186,6 +186,8 @@ jobs:
         run: node scripts/test-native-in-app-keyboard.mjs
       - name: Validate native Compose launcher and production navigation
         run: node scripts/test-native-compose-entry.mjs
+      - name: Verify exact approved English gold launcher artwork and Android icon layers
+        run: node scripts/test-native-launcher-icon.mjs
       - name: Verify native clock data matches all sixteen canonical meters
         run: node --test scripts/test-native-prosody-clock-catalog.mjs
       - name: Validate the native clock independently from website pages
