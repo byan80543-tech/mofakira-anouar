@@ -62,6 +62,13 @@ internal object NativeEncryptedFileStore {
         }
     }
 
+    /** Reads the active file and exposes whether authenticated fallback was required. */
+    fun read(context: Context, name: String): ReadResult? {
+        validateName(name)
+        if (!hasFiles(context, name)) return null
+        return read(context, name, getOrCreateKey(context))
+    }
+
     fun read(context: Context, name: String, key: SecretKey): ReadResult? {
         validateName(name)
         val primary = documentFile(context, name)
