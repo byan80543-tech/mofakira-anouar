@@ -85,7 +85,7 @@ PACKAGE_NAME="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | he
 CANDIDATE_CODE="$(sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
 LAUNCHER_ACTIVITY="$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
 [[ -n "$LAUNCHER_ACTIVITY" ]] || fail "The minified Release APK has no MAIN/LAUNCHER activity in its packaged manifest."
-[[ "$LAUNCHER_ACTIVITY" == "$ANDROID_PACKAGE.NativeAppGateActivity" ]] || fail "The Release APK exposes an unexpected launcher activity: \${LAUNCHER_ACTIVITY:-none}."
+[[ "$LAUNCHER_ACTIVITY" == "$ANDROID_PACKAGE.NativeAppGateActivity" ]] || fail "The Release APK exposes an unexpected launcher activity: ${LAUNCHER_ACTIVITY:-none}."
 SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
 [[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$SOURCE_CODE" ]] \
   || fail "The CI Release candidate package identity or versionCode differs from Golden source."
