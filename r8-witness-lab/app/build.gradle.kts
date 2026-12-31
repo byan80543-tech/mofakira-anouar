@@ -41,6 +41,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Keep only the exact JUnit3 test entrypoint in the separately shrunk test APK.
+            testProguardFiles += file("proguard-test-rules.pro")
         }
     }
 
