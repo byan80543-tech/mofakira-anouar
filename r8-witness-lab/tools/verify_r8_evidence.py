@@ -177,9 +177,8 @@ def main() -> int:
     ]
     require(bool(instrumented), "Release instrumentation executed the real Reflection / Serialization / JNI scenario")
     require(
-        all(int(suite.attrib.get("failures", "0")) == 0 and int(suite.attrib.get("errors", "0")) == 0
-            for suite in android_suites),
-        "All Release instrumentation tests passed"
+        bool(android_suites) and all(suite_passed(suite) for suite in android_suites),
+        "All Release instrumentation tests passed with no failures, errors, or skips"
     )
 
     print("[PASS] R8 evidence Judge accepted all three lab acceptance dimensions.")
