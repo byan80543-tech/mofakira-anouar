@@ -43,12 +43,13 @@ android {
         versionName = "0.10.78"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Apply the CI-provided Release-only instrumentation filter through the
-        // Android Gradle DSL. A plain -P property is not forwarded to AndroidJUnitRunner.
+        // Apply any explicit CI instrumentation filter through the Android
+        // Gradle DSL for focused Hardened and signed Release candidate runs.
+        // A plain -P property is not forwarded to AndroidJUnitRunner.
         val releaseCandidateTestFilter = providers.gradleProperty(
             "android.testInstrumentationRunnerArguments.class"
         ).orNull?.trim().orEmpty()
-        if (enableR8ReleaseCandidate && releaseCandidateTestFilter.isNotEmpty()) {
+        if (releaseCandidateTestFilter.isNotEmpty()) {
             testInstrumentationRunnerArguments["class"] = releaseCandidateTestFilter
         }
     }
