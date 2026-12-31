@@ -239,6 +239,16 @@ assert.match(store, /AnwarEncryptedStore\.read\(context, NAMESPACE\)/,
   "legacy drafts are read for one-time verified migration");
 assert.match(store, /saveChunkedDraft\(context, draft, chunkFaultInjector\)/,
   "normal writing drafts commit through the authenticated chunked storage path");
+assert.match(activity, /bodyPieceTable\.replace\(start, removedEnd, inserted\)/,
+  "the advanced editor tracks actual UTF-16 text edits incrementally");
+assert.match(activity, /bodyPieceTable\.shouldCompact/);
+assert.match(notebook, /var bodyPieceTable = NativePieceTable\(bodyInput\.text/,
+  "the primary encrypted notebook-card editor shares the piece-table edit path");
+assert.match(notebook, /bodyPieceTable\.replace\(/);
+assert.match(notebook, /val body = materializeBodyText\(\)/,
+  "primary notebook saves materialize the indexed live text");
+assert.match(notebook, /bodyPieceTable\.shouldCompact/);
+
 assert.match(store, /NativeEncryptedChunkStore\.save\(/,
   "the editor persists the body as independently authenticated encrypted chunks");
 assert.match(store, /CHUNKED_FORMAT/);
