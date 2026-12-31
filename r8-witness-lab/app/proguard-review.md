@@ -1,7 +1,21 @@
 # R8 rule-review policy for the isolated lab
 
-The first hardened runtime pass intentionally supplies **no app-specific keep rule**. It relies on the Android plugin's default R8 configuration for native methods, which must be visible in the generated effective `configuration.txt` and verified against the runtime JNI test.
+The first Release pass supplies **no app-specific preservation rules**. It relies on the Android plugin's default configuration for native methods; the resulting effective `configuration.txt`, `seeds.txt`, `mapping.txt`, and `usage.txt` are retained as evidence.
 
-Any project-added rule proposed by the Reducer is reviewed separately. A narrow exact-signature `-keepclassmembers` proposal may be considered through the normal approval path. A directive broader than `-keepclassmembers` requires an exact rule entry, a named reviewer, and a specific written justification. A generated suggestion is never an approval.
+## Narrow proposals
 
-The broad-rule approval case in `ReviewGateTest` is a test fixture proving the gate's logic; it is not a production approval and must not be copied into the Golden app.
+For a direct-call target where bytecode proves the class remains reachable, the Reducer may propose an exact-signature `-keepclassmembers` rule.
+
+For a class loaded by a resource string or another runtime-only name, `-keepclassmembers` is insufficient: it does not preserve a class that R8 removes. The Reducer therefore proposes the narrowest class-retaining rule containing only the requested class and exact method signature:
+
+```
+-keep,allowoptimization class package.Target { java.lang.String method(java.lang.String); }
+```
+
+This directive is broader than `-keepclassmembers` and is **never auto-approved**. It requires:
+- a named human reviewer;
+- a specific written justification linked to the observed runtime request;
+- a second Reducer pass using that exact rule as approved evidence;
+- a successful Release build and runtime regression test.
+
+No generated rule is written into the active R8 configuration. The test fixture's approval is only a verification of the gate logic, not a production approval and not a Golden-app rule.
