@@ -14,8 +14,10 @@ The runtime writer emits only `OBSERVED` records and only the six required v1 fi
 - Standalone Android Gradle application with a separate package and no network permission.
 - Local append-only JSONL writer in app-private storage; each record is flushed and synced.
 - Runtime gateways for reflection, serialization, and JNI.
+- A deterministic Reducer that validates JSONL strictly, classifies requests from four independent approved-evidence channels, and proposes only exact-signature `-keepclassmembers` rules.
 - A resource-named reflection seed intentionally left without a keep rule so the hardened R8 run can expose the missing edge.
 - A native JNI library built with the Android NDK.
+- JVM tests for coverage classification, fail-closed JSONL parsing, and narrow proposal output.
 - Instrumentation test that invokes all three gateways in the minified `hardened` variant and checks the exact JSONL field set.
 
 These source components are **not marked accepted** until the Android build and emulator instrumentation run pass in GitHub Actions and the R8 mapping/usage reports are retained.
