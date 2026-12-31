@@ -103,31 +103,6 @@ def main() -> int:
     )
 
     bytecode_report = build / "reports" / "r8-witness" / "bytecode-evidence.json"
-    require(bytecode_report.is_file() and bytecode_report.stat().st_size > 0,
-            "Bytecode call-site evidence report exists")
-    bytecode = json.loads(bytecode_report.read_text(encoding="utf-8"))
-    require(bytecode.get("format") == "r8-witness-bytecode-calls" and bytecode.get("version") == 1,
-            "Bytecode call-site evidence uses the v1 report envelope")
-    bytecode_calls = {
-        (item.get("target"), item.get("member"), item.get("descriptor"))
-        for item in bytecode.get("calls", [])
-    }
-    require(
-        ("org.json.JSONObject", "put", "(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;")
-        in bytecode_calls,
-        "Bytecode scanner found the actual JSONObject.put call-site"
-    )
-    require(
-        ("com.anouar.r8witness.NativeBridge", "echo", "(Ljava/lang/String;)Ljava/lang/String;")
-        in bytecode_calls,
-        "Bytecode scanner found the actual JNI echo call-site"
-    )
-    require(
-        not any(target == reflection_target and member == "echo" for target, member, _ in bytecode_calls),
-        "Bytecode scanner did not fabricate a direct call to the resource-only reflective target"
-    )
-
-    bytecode_report = build / "reports" / "r8-witness" / "bytecode-evidence.json"
     require(
         bytecode_report.is_file() and bytecode_report.stat().st_size > 0,
         "Compiled-bytecode call-site evidence report exists"
