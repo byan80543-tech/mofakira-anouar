@@ -234,15 +234,21 @@ class NativePieceTableTest {
                     index.onTextChanged(editable, start, removed, inserted.length)
                 }
             }
-            assertEquals("Editable index diverged after callback $step", editable.toString(), index.materialize(editable))
+            assertTrue("Editable index diverged after callback $step", index.matches(editable))
+            assertEquals("Unexpected IME rebase during a valid edit at callback $step", 0, index.fallbackCount)
         }
 
-        val composing = StringBuilder("ب")
+        // Simulate an IME composing only one half of an existing emoji pair.
+        // The index must safely rebase to the transient Editable, then resume
+        // incremental edits when the second half is restored.
+        val composing = StringBuilder("ب😀ص")
         val imeIndex = NativeEditableTextIndex(composing.toString())
+        composing.delete(1, 2)
+        imeIndex.onTextChanged(composing, 1, 1, 0)
+        assertEquals(1, imeIndex.fallbackCount)
         composing.insert(1, '\uD83D')
         imeIndex.onTextChanged(composing, 1, 0, 1)
-        composing.insert(2, '\uDE00')
-        imeIndex.onTextChanged(composing, 2, 0, 1)
-        assertEquals(composing.toString(), imeIndex.materialize(composing))
+        assertTrue(imeIndex.matches(composing))
+        assertEquals(1, imeIndex.fallbackCount)
     }
 }
