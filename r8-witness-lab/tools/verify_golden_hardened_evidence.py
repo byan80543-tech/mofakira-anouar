@@ -173,7 +173,7 @@ def main() -> int:
             f"{variant_title} instrumentation passed with no failures, errors, or skips")
 
     if variant == "release":
-        integrity_method = "releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard"
+        integrity_method = "releaseCandidateUsesEmbeddedSigningPinAndProductionRuntimeGuard"
         integrity_cases = [
             case
             for suite in android_suites
