@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract exact method-call references from compiled JVM class files using javap."""
+"""Extract exact call-sites and independently approved R8 coverage from Release bytecode."""
 from __future__ import annotations
 
 import argparse
@@ -29,6 +29,26 @@ def class_names(roots: list[Path]) -> list[tuple[Path, str]]:
     return results
 
 
+def method_signatures(javap_output: str) -> set[tuple[str, str]]:
+    """Return (member, JVM descriptor) pairs declared by one javap class listing."""
+    found: set[tuple[str, str]] = set()
+    current_member: str | None = None
+    for line in javap_output.splitlines():
+        signature = line.strip()
+        if signature.endswith(";") and "(" in signature and not signature.startswith(
+            ("descriptor:", "Code:", "LineNumberTable", "LocalVariableTable")
+        ):
+            before_args = signature.split("(", 1)[0].strip()
+            current_member = before_args.split()[-1] if before_args else None
+            continue
+        if current_member and signature.startswith("descriptor:"):
+            descriptor = signature.split(":", 1)[1].strip()
+            if descriptor.startswith("("):
+                found.add((current_member, descriptor))
+            current_member = None
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--classes", action="append", type=Path, required=True)
@@ -44,6 +64,7 @@ def main() -> int:
     classpath = ":".join(classpath_entries)
 
     calls: set[tuple[str, str, str, str]] = set()
+    keep_classes: set[str] = set()
     errors: list[str] = []
     classes = class_names(roots)
     if not classes:
@@ -51,12 +72,16 @@ def main() -> int:
 
     for _class_file, binary_name in classes:
         proc = subprocess.run(
-            ["javap", "-classpath", classpath, "-c", "-p", binary_name],
+            ["javap", "-classpath", classpath, "-v", "-c", "-p", binary_name],
             check=False, capture_output=True, text=True
         )
         if proc.returncode != 0:
             errors.append(f"{binary_name}: {proc.stderr.strip()}")
             continue
+
+        # A CLASS-retained @Keep annotation is visible in javap's verbose output.
+        if "androidx.annotation.Keep" in proc.stdout:
+            keep_classes.add(binary_name)
 
         current_member = "<unknown>"
         for line in proc.stdout.splitlines():
@@ -74,7 +99,8 @@ def main() -> int:
             if "." not in symbol:
                 continue
             owner, member = symbol.rsplit(".", 1)
-            owner = owner.replace("/", ".")
+            owner = owner.replace("/", ".").rstrip('"')
+            member = member.strip('"')
             descriptor = match.group("descriptor").strip()
             if not owner or not member or not descriptor.startswith("("):
                 continue
@@ -85,16 +111,52 @@ def main() -> int:
     if not calls:
         raise SystemExit("[FAIL] No bytecode method-call references were extracted.")
 
-    ordered = [
+    observed_symbols = {(target, member, descriptor) for target, member, descriptor, _ in calls}
+
+    # A direct invoke instruction is evidence of a call-site, not by itself an R8
+    # preservation guarantee. Only explicit @Keep annotations and methods verified
+    # in the Android framework baseline contribute to COVERED.
+    approved_keep = {
+        (target, member, descriptor)
+        for target, member, descriptor in observed_symbols
+        if target in keep_classes
+    }
+
+    android_jars = [Path(entry) for entry in args.classpath if entry.endswith(".jar")]
+    library_baseline: set[tuple[str, str, str]] = set()
+    for target in sorted({target for target, _, _ in observed_symbols if target not in {name for _, name in classes}}):
+        for android_jar in android_jars:
+            proc = subprocess.run(
+                ["javap", "-classpath", str(android_jar), "-s", "-p", target],
+                check=False, capture_output=True, text=True
+            )
+            if proc.returncode == 0:
+                declared = method_signatures(proc.stdout)
+                for call_target, member, descriptor in observed_symbols:
+                    if call_target == target and (member, descriptor) in declared:
+                        library_baseline.add((call_target, member, descriptor))
+                break
+
+    ordered_calls = [
         {"target": target, "member": member, "descriptor": descriptor, "caller": caller}
         for target, member, descriptor, caller in sorted(calls)
     ]
+
+    def serialize_keys(items: set[tuple[str, str, str]]) -> list[dict[str, str]]:
+        return [
+            {"target": target, "member": member, "descriptor": descriptor}
+            for target, member, descriptor in sorted(items)
+        ]
+
     document = {
         "format": "r8-witness-bytecode-calls",
         "version": 1,
-        "source": "javap -c over compiled Release application class files",
+        "source": "javap -v -c over compiled Release application class files",
         "classCount": len(classes),
-        "calls": ordered,
+        "calls": ordered_calls,
+        "approvedKeepAnnotations": serialize_keys(approved_keep),
+        "libraryBaseline": serialize_keys(library_baseline),
+        "directBytecodeReferences": [],
     }
     serialized = json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     for output in (args.output, args.report):
@@ -102,7 +164,9 @@ def main() -> int:
         output.write_text(serialized, encoding="utf-8")
 
     print(f"[PASS] Scanned {len(classes)} compiled application classes.")
-    print(f"[PASS] Extracted {len(ordered)} exact method-call references.")
+    print(f"[PASS] Extracted {len(ordered_calls)} exact method-call references.")
+    print(f"[PASS] Verified {len(approved_keep)} Keep-annotated call(s).")
+    print(f"[PASS] Verified {len(library_baseline)} Android SDK baseline call(s).")
     print(f"[PASS] Wrote app evidence asset: {args.output}")
     print(f"[PASS] Wrote CI evidence report: {args.report}")
     return 0
