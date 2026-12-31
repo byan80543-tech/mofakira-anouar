@@ -301,6 +301,7 @@ jobs:
         shell: bash
         env:
           ANWAR_RELEASE_PASSWORD: ${{ secrets.ANWAR_RELEASE_PASSWORD }}
+          ANWAR_SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/validate-r8-release-candidate.sh
 
