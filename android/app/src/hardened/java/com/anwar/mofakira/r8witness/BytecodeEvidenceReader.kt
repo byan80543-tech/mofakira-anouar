@@ -23,6 +23,7 @@ object BytecodeEvidenceReader {
         val keepAnnotations = readSymbols(document, "approvedKeepAnnotations")
         val libraryBaseline = readSymbols(document, "libraryBaseline")
         val directBytecode = readSymbols(document, "directBytecodeReferences")
+        val verifiedOutsideR8Surface = readSymbols(document, "verifiedOutsideR8Surface")
 
         // Refuse an empty scan; a successful app build must not silently get an
         // empty catalog and pretend that the proof inputs were present.
@@ -32,7 +33,8 @@ object BytecodeEvidenceReader {
             approvedRules = approvedRules,
             approvedKeepAnnotations = keepAnnotations,
             libraryBaseline = libraryBaseline,
-            directBytecodeReferences = directBytecode
+            directBytecodeReferences = directBytecode,
+            verifiedOutsideR8Surface = verifiedOutsideR8Surface
         )
     }
 
