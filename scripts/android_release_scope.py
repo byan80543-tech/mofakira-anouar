@@ -40,6 +40,54 @@ APPROVED_HARDENED_GRADLE_DIFF = (
     "+)",
 )
 
+# Exact CI-only switch that adds the isolated R8 witness to the real Release
+# build type for a signed, non-published candidate. Its default is false, so
+# this diff does not change the production APK or trigger a public app update.
+APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF = (
+    "+",
+    "+// The official Release profile remains unminified by default. CI may set this",
+    "+// explicit flag to run a signed, non-published R8 candidate using the exact",
+    "+// Release build type, application ID, version, and runtime certificate pin.",
+    '+val enableR8ReleaseCandidate = providers.gradleProperty("enableR8ReleaseCandidate")',
+    "+    .map { value ->",
+    "+        value.toBooleanStrictOrNull()",
+    '+            ?: throw GradleException("enableR8ReleaseCandidate must be true or false.")',
+    "+    }",
+    "+    .orElse(false)",
+    "+    .get()",
+    "+",
+    "+            // Only the protected CI candidate sets this flag. Normal Release",
+    "+            // publishing remains unchanged until the candidate is explicitly approved.",
+    "+            isMinifyEnabled = enableR8ReleaseCandidate",
+    "+            isShrinkResources = enableR8ReleaseCandidate",
+    "+",
+    "+// The signed Release candidate borrows only the hardened witness/probe sources.",
+    "+// This source-set wiring exists only when CI explicitly enables the candidate;",
+    "+// ordinary Release builds never package the witness, fixture, host activity, or",
+    "+// generated evidence, and their R8/resource-shrinking defaults remain unchanged.",
+    "+if (enableR8ReleaseCandidate) {",
+    '+    android.sourceSets.getByName("release").apply {',
+    '+        java.srcDir("src/hardened/java")',
+    '+        res.srcDir("src/hardened/res")',
+    '+        manifest.srcFile("src/hardened/AndroidManifest.xml")',
+    "+        jniLibs.srcDir(nativeCoreJniLibs)",
+    '+        assets.srcDir(layout.buildDirectory.dir("generated/r8-witness/release-assets"))',
+    "+    }",
+    '+    android.sourceSets.getByName("testRelease").java.srcDir("src/testHardened/java")',
+    '+    android.sourceSets.getByName("androidTestRelease").java.srcDir("src/androidTestHardened/java")',
+    "+}",
+    "+",
+    "+        if (enableR8ReleaseCandidate) {",
+    "+            dependsOn(buildNativeCoreForAndroid)",
+    "+        }",
+    "+",
+    "+    if (enableR8ReleaseCandidate) {",
+    '+        beforeVariants(selector().withBuildType("release")) { variantBuilder ->',
+    "+            variantBuilder.enableAndroidTest = true",
+    "+        }",
+    "+    }",
+)
+
 
 def changed_content_lines(diff: str) -> tuple[str, ...]:
     """Return only added/removed content lines, excluding diff file headers."""
@@ -66,7 +114,10 @@ def has_android_release_impact(
     gradle_changes = changed_content_lines(gradle_diff)
     for path in changed_files:
         if path == "android/app/build.gradle.kts":
-            if gradle_changes == APPROVED_HARDENED_GRADLE_DIFF:
+            if gradle_changes in (
+                APPROVED_HARDENED_GRADLE_DIFF,
+                APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
+            ):
                 continue
             return True
         if is_test_only_path(path):
