@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 CALL_RE = re.compile(
-    r"// (?:InterfaceMethod|Method) (?P<symbol>[^:]+):(?P<descriptor>\\([^)]*\\)\\S+)\\s*$"
+    r"// (?:InterfaceMethod|Method) (?P<symbol>[^:]+):(?P<descriptor>\([^)]*\)\S+)\s*$"
 )
 
 
@@ -49,7 +49,7 @@ def main() -> int:
     if not classes:
         raise SystemExit("[FAIL] No compiled application class files were found.")
 
-    for class_file, binary_name in classes:
+    for _class_file, binary_name in classes:
         proc = subprocess.run(
             ["javap", "-classpath", classpath, "-c", "-p", binary_name],
             check=False, capture_output=True, text=True
@@ -60,9 +60,13 @@ def main() -> int:
 
         current_member = "<unknown>"
         for line in proc.stdout.splitlines():
-            match_member = re.match(r"\\s*(?:public|protected|private|static|final|native|synchronized|abstract|\\w).*?\\s([A-Za-z_$<>][A-Za-z0-9_$<>]*)\\([^;]*\\);?$", line)
-            if match_member and not line.lstrip().startswith(("descriptor:", "Code:", "LineNumberTable")):
-                current_member = match_member.group(1)
+            signature = line.strip()
+            if signature.endswith(";") and "(" in signature and not signature.startswith(
+                ("descriptor:", "Code:", "LineNumberTable", "LocalVariableTable")
+            ):
+                before_args = signature.split("(", 1)[0].strip()
+                current_member = before_args.split()[-1] if before_args else current_member
+
             match = CALL_RE.search(line)
             if not match:
                 continue
@@ -77,7 +81,7 @@ def main() -> int:
             calls.add((owner, member, descriptor, binary_name + "#" + current_member))
 
     if errors:
-        raise SystemExit("[FAIL] javap could not inspect every compiled class:\\n" + "\\n".join(errors))
+        raise SystemExit("[FAIL] javap could not inspect every compiled class:\n" + "\n".join(errors))
     if not calls:
         raise SystemExit("[FAIL] No bytecode method-call references were extracted.")
 
@@ -92,7 +96,7 @@ def main() -> int:
         "classCount": len(classes),
         "calls": ordered,
     }
-    serialized = json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2) + "\\n"
+    serialized = json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     for output in (args.output, args.report):
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(serialized, encoding="utf-8")
