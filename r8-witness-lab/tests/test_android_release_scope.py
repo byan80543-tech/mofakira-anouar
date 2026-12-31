@@ -37,12 +37,12 @@ class AndroidReleaseScopeTests(unittest.TestCase):
         self.assertFalse(
             has_android_release_impact(
                 ["android/app/build.gradle.kts"],
-                "\\n".join(APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF),
+                "\n".join(APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF),
             )
         )
 
     def test_any_unapproved_r8_candidate_gradle_change_fails_closed(self):
-        changed = "\\n".join(
+        changed = "\n".join(
             (*APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF, '+versionCode = 98')
         )
         self.assertTrue(
