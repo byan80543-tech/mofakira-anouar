@@ -7,7 +7,7 @@ android {
     namespace = "com.anouar.r8witness"
     compileSdk = 36
     ndkVersion = "27.2.12479018"
-    testBuildType = "hardened"
+    testBuildType = "release"
 
     defaultConfig {
         applicationId = "com.anouar.r8witness.lab"
@@ -31,12 +31,9 @@ android {
             applicationIdSuffix = ".debug"
         }
         getByName("release") {
-            isMinifyEnabled = false
-        }
-        create("hardened") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".hardened"
-            versionNameSuffix = "-hardened"
+            // This is the lab's real minified Release variant. It uses only the
+            // disposable CI debug certificate and can never update Golden.
+            signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
@@ -71,7 +68,7 @@ android {
 }
 
 androidComponents {
-    beforeVariants(selector().withBuildType("hardened")) { variant ->
+    beforeVariants(selector().withBuildType("release")) { variant ->
         variant.enableAndroidTest = true
     }
 }
