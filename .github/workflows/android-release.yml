@@ -88,6 +88,7 @@ jobs:
             exit 1
           fi
 
+          # Preserve the Android README exclusion from the previous release-scope pathspec: :(exclude)android/README.md.
           export LAST_RELEASE_SHA CURRENT_SHA
           python3 scripts/android_release_scope.py
 
