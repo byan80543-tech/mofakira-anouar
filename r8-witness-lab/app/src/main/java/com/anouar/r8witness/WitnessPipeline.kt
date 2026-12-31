@@ -30,9 +30,7 @@ object WitnessPipeline {
         }
 
         // Missing or malformed evidence fails closed in BytecodeEvidenceReader.
-        val evidenceCatalog = catalog ?: CoverageCatalog(
-            directBytecodeReferences = BytecodeEvidenceReader.read(context)
-        )
+        val evidenceCatalog = catalog ?: BytecodeEvidenceReader.read(context)
         val reduction = WitnessReducer.reduce(
             scenarioLines.joinToString("\n"),
             evidenceCatalog
