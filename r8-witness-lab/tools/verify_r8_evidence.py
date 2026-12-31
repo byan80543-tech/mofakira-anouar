@@ -173,7 +173,7 @@ def main() -> int:
         case
         for suite in android_suites
         for case in suite.findall("testcase")
-        if case.attrib.get("name") == "capturesReducesAndReviewsRealReflectionSerializationAndJniRequests"
+        if case.attrib.get("name", "").startswith("testCapturesReducesAndReviewsRealReflectionSerializationAndJniRequests")
     ]
     require(bool(instrumented), "Release instrumentation executed the real Reflection / Serialization / JNI scenario")
     require(
