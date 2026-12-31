@@ -111,8 +111,17 @@ assert.match(androidRelease, /needs:\s*(?:detect-release-changes|\n\s*-\s*detect
   'signed Android release must depend on exact source-change detection');
 assert.match(androidRelease, /workflow_run\.head_sha \|\| github\.sha/,
   'Android release must build the exact commit whose native CI succeeded');
-assert.match(androidRelease, /gh release list[\s\S]*?git diff --quiet/,
-  'Android release must avoid duplicate releases when no Android inputs changed');
+assert.match(androidRelease, /gh release list[\s\S]*?git merge-base --is-ancestor[\s\S]*?python3 scripts\/android_release_scope\.py/,
+  'Android release must gate exact source ancestry and delegate payload detection to the tested scope classifier');
+const androidReleaseScope = fs.readFileSync(path.join(root, 'scripts/android_release_scope.py'), 'utf8');
+assert.match(androidReleaseScope, /"diff", "--name-only", base, current, "--", \*PRODUCTION_SCOPE_PATHS/,
+  'Android release scope must compare the published tag with the verified source commit');
+assert.match(androidReleaseScope, /:\(exclude\)android\/README\.md/,
+  'documentation-only Android README edits must remain excluded');
+assert.match(androidReleaseScope, /TEST_ONLY_PREFIXES[\s\S]*?android\/app\/src\/hardened\/[\s\S]*?android\/app\/src\/testHardened\/[\s\S]*?android\/app\/src\/androidTestHardened\/[\s\S]*?r8-witness-lab\//,
+  'the release classifier must isolate hardened witness and test-only source sets');
+assert.match(androidReleaseScope, /APPROVED_HARDENED_GRADLE_DIFF/,
+  'the classifier must restrict the Gradle exception to the exact hardened asset registration');
 const androidGradle = fs.readFileSync(path.join(root, 'android/app/build.gradle.kts'), 'utf8');
 for (const contract of [
   'tasks.register<Sync>("syncNativeProsodySources")',
@@ -127,13 +136,14 @@ for (const contract of [
 assert.doesNotMatch(androidGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/,
   'Android Gradle must not build or package the website');
 for (const releaseScope of [
-  "'android/**'", "'prosody/**'", "'assets/adhan/**'",
-  "'official-adhkar.js'", "'anwarx-export.js'", "'vault-crypto.js'",
-  "'scripts/build-native-prosody-bundle.mjs'",
-  "'scripts/generate-native-adhkar-catalog.mjs'"
+  '"android/**"', '"prosody/**"', '"assets/adhan/**"',
+  '"official-adhkar.js"', '"anwarx-export.js"', '"vault-crypto.js"',
+  '"scripts/build-native-prosody-bundle.mjs"',
+  '"scripts/export-native-prosody-clock-catalog.mjs"',
+  '"scripts/generate-native-adhkar-catalog.mjs"'
 ]) {
-  assert.ok(androidRelease.includes(releaseScope),
-    'Android release change detection must watch the required native input: ' + releaseScope);
+  assert.ok(androidReleaseScope.includes(releaseScope),
+    'Android release classifier must watch the required native input: ' + releaseScope);
 }
 for (const websiteScope of ["'*.html'", "'*.css'", "'*.webmanifest'", "'workers/**'", "'functions/**'", "'vendor/**'"]) {
   assert.ok(!androidRelease.includes(websiteScope),
