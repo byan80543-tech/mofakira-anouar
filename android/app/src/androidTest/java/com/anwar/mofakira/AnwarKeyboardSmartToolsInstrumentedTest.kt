@@ -234,11 +234,12 @@ class AnwarKeyboardSmartToolsInstrumentedTest {
                 "Automatic scrolling should complete its forward and reverse samples.",
                 movementFinished.await(8, TimeUnit.SECONDS)
             )
-            val positions = movement.get()
-            assertNotNull("The UI thread must return both scroll positions.", positions)
+            val positions = requireNotNull(movement.get()) {
+                "The UI thread must return both scroll positions."
+            }
             assertTrue(
                 "The upward-reading command must advance the document without a finger swipe.",
-                positions!!.first > 0
+                positions.first > 0
             )
             assertTrue(
                 "The reverse command must return toward the beginning of the document.",
