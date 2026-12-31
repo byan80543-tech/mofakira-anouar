@@ -709,25 +709,28 @@ class NativeWritingActivity : ComponentActivity() {
         originalSessionDraft = draft
         revision = writingViewModel.currentRevision()
         dirty = false
-        storageAvailable = true
+        storageAvailable = !draft.recoveredFromBackup
         lastSaveError = null
         loading = false
         saving = false
         val recoveryNotice = pendingRecoveryNotice
         pendingRecoveryNotice = null
-        setStatus(
-            recoveryNotice ?: if (isNotebookHandoff())
+        val statusMessage = when {
+            draft.recoveredFromBackup ->
+                "تعذّر التحقق من أحدث نسخة؛ عرضنا النسخة المشفّرة السابقة للقراءة فقط. صدّرها إلى AnouarX قبل أي محاولة استرداد، ولم نكتب فوق الأصل."
+            recoveryNotice != null -> recoveryNotice
+            isNotebookHandoff() ->
                 "مركز الأدوات مرتبط بالعمل المفتوح؛ لن تُستبدل مسودة الكتابة العامة."
-            else if (draft.updatedAt > 0L && draft.text.isNotBlank())
+            draft.updatedAt > 0L && draft.text.isNotBlank() ->
                 "استُعيدت آخر كتابة محفوظة."
-            else
-                "صفحة بيضاء جاهزة للكتابة."
-        )
+            else -> "صفحة بيضاء جاهزة للكتابة."
+        }
+        setStatus(statusMessage)
         updateSensitiveLock()
         bodyInput.isEnabled = storageAvailable
         titleInput.isEnabled = storageAvailable
         updateProsodyAvailability()
-        if (draftIsBlank()) bodyInput.requestFocus()
+        if (storageAvailable && draftIsBlank()) bodyInput.requestFocus()
         hideStatusAfterDelay()
         if (storageAvailable && openToolCenterAfterLoad) {
             openToolCenterAfterLoad = false
