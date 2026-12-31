@@ -26,7 +26,7 @@ assert.doesNotMatch(android, /gh release list/,
   'release discovery must not silently treat an unavailable CLI listing as a first release');
 assert.match(android, /gh api \"repos\/\$GITHUB_REPOSITORY\/releases\/tags\/\$LAST_ANDROID_TAG\"/,
   'the selected release metadata must be read directly before restoring its key');
-assert.match(android, /jq -r '\\.assets\\[\\]\\.name'/,
+assert.match(android, /jq -r '\.assets\[\]\.name'/,
   'the persistent encrypted signing asset must be verified from the selected release');
 assert.doesNotMatch(android, /gh release view|gh release list/,
   'release discovery and asset validation must not rely on the failing CLI list/view path');
