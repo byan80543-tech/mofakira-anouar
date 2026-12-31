@@ -136,4 +136,39 @@ object NativeR8WitnessProbe {
             .put("gateBlockers", JSONArray(reduction.gate.blockers))
             .toString()
     }
+    /**
+     * Test-only privacy probe. The AndroidTest APK calls this stable @Keep API
+     * rather than linking directly to internal R8-renamable witness classes.
+     */
+    @JvmStatic
+    fun rejectsUnapprovedInputs(context: Context): Boolean {
+        RuntimeWitness.clearForTest(context)
+
+        val arbitraryTargetRejected = runCatching {
+            RuntimeWitness.record(
+                context = context,
+                mechanism = "reflection",
+                target = "com.example.UserSuppliedTitle",
+                descriptor = "()V",
+                scenario = "golden-r8-hardened",
+                member = "run"
+            )
+        }.isFailure
+
+        val freeFormScenarioRejected = runCatching {
+            RuntimeWitness.record(
+                context = context,
+                mechanism = "reflection",
+                target = "com.anwar.mofakira.r8witness.ReflectiveOnlyFixture",
+                descriptor = "()V",
+                scenario = "user-supplied-title",
+                member = "run"
+            )
+        }.isFailure
+
+        return arbitraryTargetRejected &&
+            freeFormScenarioRejected &&
+            RuntimeWitness.readLines(context).isEmpty()
+    }
+
 }
