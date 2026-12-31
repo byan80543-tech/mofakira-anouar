@@ -2040,6 +2040,50 @@ class NativeNotebookActivity : FragmentActivity() {
             background = if (selectedPaper == "plain") null else paperBackground(selectedPaper, 12)
             contentDescription = "مساحة الكتابة الحرة"
         }
+        // Keep the primary card editor and the advanced writer on the same
+        // UTF-16 piece-table edit model. Android Editable remains responsible
+        // for IME composition, selection and rich-text spans.
+        var bodyPieceTable = NativePieceTable(bodyInput.text?.toString().orEmpty())
+        bodyInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val liveText = s ?: run {
+                    bodyPieceTable = NativePieceTable()
+                    return
+                }
+                try {
+                    val insertedEnd = Math.addExact(start, count)
+                    val removedEnd = Math.addExact(start, before)
+                    require(start >= 0 && before >= 0 && count >= 0 && insertedEnd <= liveText.length)
+                    bodyPieceTable.replace(
+                        start,
+                        removedEnd,
+                        liveText.subSequence(start, insertedEnd).toString()
+                    )
+                    check(bodyPieceTable.length == liveText.length)
+                    if (bodyPieceTable.shouldCompact) {
+                        bodyPieceTable = bodyPieceTable.compact()
+                    }
+                } catch (_: Exception) {
+                    // A composing IME may temporarily expose half a surrogate
+                    // pair. Rebase from Android's live Editable rather than
+                    // letting a partial boundary corrupt later edits.
+                    bodyPieceTable = NativePieceTable(liveText.toString())
+                }
+            }
+
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+
+        fun materializeBodyText(): String {
+            val liveText = bodyInput.text
+            if (bodyPieceTable.length != liveText.length) {
+                bodyPieceTable = NativePieceTable(liveText.toString())
+            }
+            return bodyPieceTable.materialize()
+        }
+
         inAppKeyboard.attachManually(titleInput, bodyInput)
         inAppKeyboard.attachCompactManually(tagsInput)
         titleInput.setOnClickListener { inAppKeyboard.toggleFor(titleInput) }
@@ -2264,7 +2308,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 return
             }
             val title = titleInput.text.toString().trim()
-            val body = bodyInput.text.toString().replace("\r\n", "\n").trimEnd()
+            val body = materializeBodyText().replace("\r\n", "\n").trimEnd()
             if (body.isBlank()) {
                 bodyInput.error = "اكتب المحتوى أولًا"
                 bodyInput.requestFocus()
@@ -2352,7 +2396,7 @@ class NativeNotebookActivity : FragmentActivity() {
         editorProsodyRuntime = NativeProsodyRuntime(this).also { it.attach() }
 
         fun analyzeCurrentWork() {
-            val source = bodyInput.text?.toString().orEmpty().trim()
+            val source = materializeBodyText().trim()
             val context = NativeWritingClassifier.resolve(source, selectedType)
             if (!context.canAnalyzeProsody) {
                 Toast.makeText(this, context.explanation, Toast.LENGTH_LONG).show()
