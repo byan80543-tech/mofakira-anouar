@@ -202,6 +202,19 @@ jobs:
         run: gradle -p android :app:bundleNativeProsodyEngine
       - name: Verify native Android separation from website UI and assets
         run: node scripts/test-android-native-separation.mjs
+      - name: Verify witness changes do not touch production main sources or R8 rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_REF="${GITHUB_BASE_REF:-stable/native-golden}"
+          git fetch --no-tags origin "$BASE_REF"
+          if ! git diff --quiet "FETCH_HEAD...HEAD" -- \
+            android/app/src/main \
+            android/app/proguard-rules.pro; then
+            echo "::error::The R8 witness hardened-only PR must not modify Android main sources or production ProGuard rules."
+            git diff --stat "FETCH_HEAD...HEAD" -- android/app/src/main android/app/proguard-rules.pro
+            exit 1
+          fi
       - name: Compile hardened variant bytecode for the R8 witness
         run: gradle -p android -PandroidTestBuildType=hardened :app:compileHardenedKotlin
       - name: Test fail-closed class-level Keep detection
