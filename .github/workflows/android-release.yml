@@ -315,7 +315,6 @@ jobs:
             android/app/build/reports/r8-witness/**
             android/app/build/test-results/testReleaseUnitTest/**
             android/app/build/outputs/androidTest-results/connected/release/**
-            ${{ runner.temp }}/r8-release-candidate-attestation.txt
             ${{ runner.temp }}/anwar-r8-release-emulator.log
           if-no-files-found: warn
           retention-days: 90
