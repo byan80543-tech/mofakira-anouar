@@ -71,7 +71,7 @@ class NativeR8WitnessInstrumentedTest {
         assertTrue(result.getJSONArray("gateBlockers").length() > 0)
     }
     @Test
-    fun releaseCandidateUsesOfficialSigningPinAndProductionRuntimeGuard() {
+    fun releaseCandidateUsesEmbeddedSigningPinAndProductionRuntimeGuard() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val status = NativeRuntimeIntegrityGuard.verify(context).name
 
