@@ -92,6 +92,7 @@ jobs:
 
           # The exact verified Golden commit supplies the fail-closed scope checker.
           # This keeps test-only Hardened/R8 changes from being mistaken for an app update.
+          # The checked-out Golden scope helper preserves the explicit :(exclude)android/README.md pathspec.
           export EVENT_NAME LAST_RELEASE_SHA CURRENT_SHA
           python3 scripts/android_release_scope.py
 
