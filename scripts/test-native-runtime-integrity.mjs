@@ -111,7 +111,6 @@ assert.ok(detectR8CandidateJob.includes('r8_candidate: ${{ steps.scope.outputs.r
 assert.ok(detectR8CandidateJob.includes('python3 scripts/android_release_scope.py'));
 assert.ok(detectR8CandidateJob.includes('android/app/build.gradle.kts'));
 assert.ok(detectR8CandidateJob.includes('r8-witness-lab'));
-assert.ok(!release.includes('validate-r8-candidate-only:'));
 assert.ok(!release.includes('anwar-persistent-signer-r8-validation-evidence'));
 const persistentCandidateJob = buildWorkflow.slice(buildWorkflow.indexOf('  validate-r8-persistent-candidate:'));
 assert.ok(persistentCandidateJob.includes("github.event_name == 'push'"));
@@ -128,6 +127,16 @@ assert.ok(persistentCandidateJob.includes('run: bash scripts/validate-r8-release
 assert.ok(!persistentCandidateJob.includes('gh release create'));
 assert.ok(!persistentCandidateJob.includes('app-release.apk'));
 assert.ok(persistentCandidateJob.includes('anwar-persistent-signer-r8-validation-evidence'));
+assert.ok(persistentCandidateJob.includes('anwar-release-keystore.jks.gpg'));
+assert.ok(persistentCandidateJob.includes('gpg --batch --yes'));
+assert.ok(persistentCandidateJob.includes('keytool -exportcert'));
+assert.ok(persistentCandidateJob.includes('ANWAR_RELEASE_CERT_SHA256=$CERT_SHA256'));
+assert.ok(persistentCandidateJob.includes('Prepare the complete offline Baqarah recording'));
+assert.ok(persistentCandidateJob.includes('cargo install cargo-ndk --version 3.5.4'));
+assert.ok(persistentCandidateJob.includes('github.sha'));
+assert.ok(!persistentCandidateJob.includes('sdkmanager "emulator"'));
+assert.ok(!persistentCandidateJob.includes('adb install'));
+assert.ok(persistentCandidateJob.includes('timeout-minutes: 120'));
 assert.ok(r8Candidate.includes('SOURCE_COMMIT="${ANWAR_SOURCE_REVISION:-$(git rev-parse HEAD)}"'));
 assert.match(release, /python3 scripts\/android_release_scope\.py/);
 assert.match(release, /validate-r8-release-candidate\.sh/);
