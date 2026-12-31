@@ -112,6 +112,7 @@ jobs:
           path: |
             r8-witness-lab/app/build/outputs/apk/**
             r8-witness-lab/app/build/outputs/mapping/release/**
+            r8-witness-lab/app/build/outputs/mapping/releaseAndroidTest/**
             r8-witness-lab/app/build/outputs/androidTest-results/**
             r8-witness-lab/app/build/test-results/**
             r8-witness-lab/app/build/reports/androidTests/**
