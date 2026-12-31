@@ -7,7 +7,7 @@ This is a standalone Android application under the repository's isolated `r8-wit
 - [witness-jsonl-v1.md](spec/witness-jsonl-v1.md)
 - [witness-jsonl-v1.schema.json](spec/witness-jsonl-v1.schema.json)
 
-The runtime writer emits only `OBSERVED` records and only the six required v1 fields. It records identifiers and descriptors, never user payloads.
+The runtime writer emits `OBSERVED` records using the six required v1 fields and the optional `member` field. It records identifiers and descriptors, never user payloads.
 
 ## Implemented source — validation pending
 
@@ -27,11 +27,11 @@ These source components are **not marked accepted** until the Android build and 
 Use JDK 17, Android SDK 36, NDK 27.2.12479018, and CMake 3.22.1.
 
 ```bash
-gradle -p r8-witness-lab :app:assembleHardened
-gradle -p r8-witness-lab :app:connectedHardenedAndroidTest
+gradle -p r8-witness-lab :app:assembleRelease
+gradle -p r8-witness-lab :app:connectedReleaseAndroidTest
 ```
 
-The R8 mapping and usage reports are under `app/build/outputs/mapping/Release/`.
+The R8 mapping and usage reports are under `app/build/outputs/mapping/release/`.
 
 ## Promotion policy
 
