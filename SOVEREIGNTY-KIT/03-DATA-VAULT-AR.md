@@ -91,6 +91,7 @@
 - envelope JSON fields: `format`, `version`, `iv`, `ciphertext`.
 - IV: 12 بايت؛ tag: 128 بت؛ أقصى plaintext للnamespace: 2 MiB.
 - الكتابة تتضمن commit ثم read-back verification، مع rollback عند الفشل.
+- فك التشفير المعتمد على AES-GCM يستخدم `Cipher.update()` ثم `Cipher.doFinal()` صراحة؛ لا تُستخدم `CipherInputStream` لأن فشل وسم المصادقة يجب أن يصل إلى المستدعي قبل إرجاع أي plaintext.
 - ترحيل القيم القديمة يزيل النص الصريح فقط بعد نجاح التشفير والتحقق من القيمة الجديدة.
 
 ## 5. إعدادات الصلاة والأذان
