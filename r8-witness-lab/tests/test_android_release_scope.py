@@ -9,6 +9,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from android_release_scope import (  # noqa: E402
     APPROVED_HARDENED_GRADLE_DIFF,
+    APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
     has_android_release_impact,
 )
 
@@ -30,6 +31,22 @@ class AndroidReleaseScopeTests(unittest.TestCase):
                 ["android/app/build.gradle.kts"],
                 "\n".join(APPROVED_HARDENED_GRADLE_DIFF),
             )
+        )
+
+    def test_exact_signed_release_r8_candidate_gradle_delta_does_not_trigger_a_public_update(self):
+        self.assertFalse(
+            has_android_release_impact(
+                ["android/app/build.gradle.kts"],
+                "\\n".join(APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF),
+            )
+        )
+
+    def test_any_unapproved_r8_candidate_gradle_change_fails_closed(self):
+        changed = "\\n".join(
+            (*APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF, '+versionCode = 98')
+        )
+        self.assertTrue(
+            has_android_release_impact(["android/app/build.gradle.kts"], changed)
         )
 
     def test_any_unapproved_gradle_change_fails_closed(self):
