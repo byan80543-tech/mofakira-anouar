@@ -53,6 +53,8 @@ assert.match(gradle, /proguard-r8-release-candidate\.pro/);
 assert.match(r8CandidateProguard, /-keep class com\.anwar\.mofakira\.NativeRuntimeIntegrityGuard \{ \*; \}/);
 assert.match(r8CandidateProguard, /-keep enum com\.anwar\.mofakira\.NativeRuntimeIntegrityStatus \{ \*; \}/);
 assert.match(gradle, /testRelease.*src\/testHardened/);
+assert.match(gradle, /if \\(releaseCandidateTestFilter\\.isNotEmpty\\(\\)\\) \\{\\s*testInstrumentationRunnerArguments\\["class"\\] = releaseCandidateTestFilter/);
+assert.doesNotMatch(gradle, /enableR8ReleaseCandidate \\&\\& releaseCandidateTestFilter/);
 assert.match(gradle, /androidTestRelease.*src\/androidTestHardened/);
 assert.match(gradle, /buildNativeCoreForAndroid/);
 assert.match(gradle, /buildConfigField.*EXPECTED_SIGNING_CERT_SHA256.*releaseCertificateSha256/);
