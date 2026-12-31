@@ -134,7 +134,7 @@ for (const contract of [
 assert.doesNotMatch(androidGradle, /androidx\.webkit|syncAnwarWebAssets|buildCanonicalPagesArtifact|build-cloudflare-pages\.sh|ANWAR_PAGES_DIST_DIR|src\/main\/assets\/www/,
   'Android Gradle must not build or package the website');
 const androidReleaseScope = fs.readFileSync(path.join(root, 'scripts/android_release_scope.py'), 'utf8');
-assert.match(androidRelease, /python3 scripts\\/android_release_scope\\.py/,
+assert.ok(androidRelease.includes('python3 scripts/android_release_scope.py'),
   'the release dispatcher must delegate to the exact-source scope helper');
 for (const releaseScope of [
   '"android/**"', '"prosody/**"', '"assets/adhan/**"',
