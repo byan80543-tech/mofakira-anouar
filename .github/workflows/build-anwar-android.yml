@@ -211,6 +211,7 @@ jobs:
           python3 r8-witness-lab/tools/scan_bytecode_calls.py \
             --classes android/app/build/tmp/kotlin-classes/hardened \
             --classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
+            --rules android/app/proguard-rules.pro \
             --output android/app/build/generated/r8-witness/hardened-assets/witness-bytecode-evidence.json \
             --report android/app/build/reports/r8-witness/golden-hardened-bytecode-evidence.json
       - name: Build debug APK and run unit tests
