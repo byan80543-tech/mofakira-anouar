@@ -260,8 +260,15 @@ assert.match(store, /NativeEncryptedChunkStore\.readAll/);
 assert.match(store, /NativeEncryptedFileStore\.readBackupText/,
   "the metadata rollback pointer retains the immediately previous chunk set");
 assert.match(store, /fun exportSnapshot\(context: Context\): String\?/);
-assert.match(store, /return encodeSnapshot\(parseStoredDraft\(context, stored\)\)/,
+assert.match(store, /return encodeSnapshot\(draft\)/,
   "AnouarX export remains a complete portable v1 document");
+assert.match(store, /parseStoredDraftWithRecovery\(context, state\)/,
+  "a damaged active chunk pointer may recover only from its authenticated previous pointer");
+assert.match(store, /recoveredFromBackup: Boolean = false/);
+assert.match(store, /check\(!previousDraft\.recoveredFromBackup\)/,
+  "a recovered prior draft is never silently promoted by a normal save");
+assert.match(activity, /storageAvailable = !draft\.recoveredFromBackup/);
+assert.match(activity, /النسخة المشفّرة السابقة للقراءة فقط/);
 assert.match(store, /if \(usesRecoveryStore\(context\)\)[\s\S]*?writeStoredSnapshot\(context, encodeSnapshot\(draft\)\)/,
   "the isolated safe-recovery store retains its separate encrypted snapshot format");
 assert.match(store, /private fun readStoredSnapshot\(context: Context\)/);
