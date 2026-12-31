@@ -32,7 +32,7 @@ class MainActivity : Activity() {
                     appendLine("Observed: ${records.length()}")
                     appendLine("Uncovered: ${result.getInt("uncoveredCount")}")
                     appendLine("Gate without review: ${if (result.getBoolean("blockedWithoutReview")) "BLOCKED" else "PASS"}")
-                    appendLine("Gate with approved review: ${if (result.getBoolean("passedWithReview")) "PASS" else "BLOCKED"}")
+                    appendLine("Gate status: ${if (result.getBoolean("blockedWithoutReview")) "BLOCKED — human review required" else "PASS"}")
                     appendLine("Proposal: ${result.getString("proposal")}")
                     appendLine()
                     append("Local log: ${RuntimeWitness.logFile(this@MainActivity).absolutePath}")
