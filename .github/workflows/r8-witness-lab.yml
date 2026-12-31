@@ -97,7 +97,6 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
           disable-linux-hw-accel: true
           script: gradle --no-daemon -p r8-witness-lab :app:connectedReleaseAndroidTest
 
