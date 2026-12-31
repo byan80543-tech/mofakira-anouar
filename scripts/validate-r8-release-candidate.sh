@@ -21,6 +21,9 @@ fail() {
 [[ "${ANWAR_RELEASE_CERT_SHA256:-}" =~ ^[0-9a-f]{64}$ ]] || fail "The persistent Android release certificate pin is unavailable."
 [[ -s "${ANWAR_RELEASE_KEYSTORE_PATH:-}" ]] || fail "The restored persistent Android release keystore is unavailable."
 
+SOURCE_COMMIT="${ANWAR_SOURCE_REVISION:-${GITHUB_SHA:-}}"
+[[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || fail "The exact verified source commit is unavailable for the R8 attestation."
+
 APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
 [[ -x "$APKSIGNER" && -x "$AAPT" ]] || fail "Pinned Android Build Tools 36.0.0 are not installed."
@@ -189,7 +192,7 @@ adb shell dumpsys package "$ANDROID_PACKAGE" | grep -F "versionCode=$CANDIDATE_C
 
 mkdir -p "$(dirname "$ATTESTATION")"
 {
-  printf 'source_commit=%s\n' "$GITHUB_SHA"
+  printf 'source_commit=%s\n' "$SOURCE_COMMIT"
   printf 'package=%s\n' "$PACKAGE_NAME"
   printf 'version_code=%s\n' "$CANDIDATE_CODE"
   printf 'signer_sha256=%s\n' "$CANDIDATE_CERT"
