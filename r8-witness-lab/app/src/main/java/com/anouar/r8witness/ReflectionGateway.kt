@@ -16,7 +16,8 @@ object ReflectionGateway {
             mechanism = "reflection",
             target = className,
             descriptor = DESCRIPTOR,
-            scenario = scenario
+            scenario = scenario,
+            member = "echo"
         )
 
         return try {
