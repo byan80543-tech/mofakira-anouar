@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/byan80543-tech/mofakira-anouar/blob/r8-runtime-witness-lab/r8-witness-lab/spec/witness-jsonl-v1.schema.json",
+  "title": "R8 Runtime Witness JSONL v1 record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "mechanism", "target", "descriptor", "scenario", "status"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "mechanism": { "type": "string", "minLength": 1 },
+    "target": { "type": "string", "minLength": 1 },
+    "descriptor": { "type": "string", "minLength": 1 },
+    "scenario": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "enum": ["OBSERVED", "COVERED", "UNCOVERED"] },
+    "member": { "type": "string" },
+    "reason": { "type": "string" },
+    "contract": { "type": "string" },
+    "source": { "type": "string" }
+  }
+}
