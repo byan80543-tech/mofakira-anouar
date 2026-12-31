@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -106,11 +109,11 @@ val prepareLauncherArtwork = tasks.register("prepareLauncherArtwork") {
             part.readText(Charsets.US_ASCII).filterNot { it.isWhitespace() }
         }
         val bytes = try {
-            java.util.Base64.getDecoder().decode(encoded)
+            Base64.getDecoder().decode(encoded)
         } catch (error: IllegalArgumentException) {
             throw GradleException("The approved launcher artwork source is not valid Base64.", error)
         }
-        val sha256 = java.security.MessageDigest.getInstance("SHA-256")
+        val sha256 = MessageDigest.getInstance("SHA-256")
             .digest(bytes)
             .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
         val expectedSha256 = "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418"
