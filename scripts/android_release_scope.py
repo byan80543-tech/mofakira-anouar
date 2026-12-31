@@ -75,7 +75,6 @@ APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF = (
     '+    android.sourceSets.getByName("testRelease").java.srcDir("src/testHardened/java")',
     '+    android.sourceSets.getByName("androidTestRelease").java.srcDir("src/androidTestHardened/java")',
     "+}",
-    "+",
     "+        if (enableR8ReleaseCandidate) {",
     "+            dependsOn(buildNativeCoreForAndroid)",
     "+        }",
