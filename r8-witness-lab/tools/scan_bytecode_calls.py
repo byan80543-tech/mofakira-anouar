@@ -79,18 +79,19 @@ def main() -> int:
             errors.append(f"{binary_name}: {proc.stderr.strip()}")
             continue
 
-        # A CLASS-retained @Keep annotation is visible in javap's verbose output.
-        if "androidx.annotation.Keep" in proc.stdout:
+        # Only a class-level @Keep annotation authorizes all members of the class.
+        # Method-level annotations do not silently widen to the containing class.
+        class_footer = proc.stdout.rsplit("\\n}", 1)[-1]
+        if "androidx.annotation.Keep" in class_footer:
             keep_classes.add(binary_name)
 
         current_member = "<unknown>"
         for line in proc.stdout.splitlines():
             signature = line.strip()
-            if signature.endswith(";") and "(" in signature and not signature.startswith(
-                ("descriptor:", "Code:", "LineNumberTable", "LocalVariableTable")
-            ):
+            if signature.startswith(("public ", "protected ", "private ")) and signature.endswith(";") and "(" in signature:
                 before_args = signature.split("(", 1)[0].strip()
-                current_member = before_args.split()[-1] if before_args else current_member
+                tokens = before_args.split()
+                current_member = tokens[-1].rsplit(".", 1)[-1] if tokens else current_member
 
             match = CALL_RE.search(line)
             if not match:
