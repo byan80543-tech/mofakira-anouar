@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="r8_witness_reflective_target" translatable="false">com.anwar.mofakira.r8witness.ReflectiveOnlyFixture</string>
+</resources>
