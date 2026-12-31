@@ -12,7 +12,8 @@ object JniGateway {
             mechanism = "jni",
             target = TARGET,
             descriptor = DESCRIPTOR,
-            scenario = scenario
+            scenario = scenario,
+            member = "echo"
         )
         return NativeBridge().echo(value)
     }
