@@ -2,14 +2,13 @@
 set -euo pipefail
 
 REPOSITORY="byan80543-tech/mofakira-anouar"
-EXPECTED_BRANCH="refs/heads/stable/native-golden"
 ANDROID_PACKAGE="com.anwar.mofakira"
 BUILD_DIR="android/app/build"
 CANDIDATE_APK="$BUILD_DIR/outputs/apk/release/app-release.apk"
 ATTESTATION="$BUILD_DIR/reports/r8-witness/r8-release-candidate-attestation.txt"
 EMULATOR_NAME="anwar-r8-release-api35"
-AVD_HOME="$RUNNER_TEMP/anwar-r8-avd"
-EMULATOR_LOG="$RUNNER_TEMP/anwar-r8-release-emulator.log"
+AVD_HOME="${RUNNER_TEMP:-/tmp}/anwar-r8-avd"
+EMULATOR_LOG="${RUNNER_TEMP:-/tmp}/anwar-r8-release-emulator.log"
 
 fail() {
   echo "::error::$*" >&2
@@ -18,9 +17,9 @@ fail() {
 
 [[ "$GITHUB_REPOSITORY" == "$REPOSITORY" ]] || fail "R8 candidate validation is restricted to the official repository."
 [[ "$ANWAR_SOURCE_BRANCH" == "stable/native-golden" ]] || fail "R8 candidate validation is restricted to stable/native-golden."
-[[ -n "$ANWAR_RELEASE_PASSWORD" ]] || fail "The persistent Android release signing secret is unavailable."
-[[ "$ANWAR_RELEASE_CERT_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "The persistent Android release certificate pin is unavailable."
-[[ -s "$ANWAR_RELEASE_KEYSTORE_PATH" ]] || fail "The restored persistent Android release keystore is unavailable."
+[[ -n "${ANWAR_RELEASE_PASSWORD:-}" ]] || fail "The persistent Android release signing secret is unavailable."
+[[ "${ANWAR_RELEASE_CERT_SHA256:-}" =~ ^[0-9a-f]{64}$ ]] || fail "The persistent Android release certificate pin is unavailable."
+[[ -s "${ANWAR_RELEASE_KEYSTORE_PATH:-}" ]] || fail "The restored persistent Android release keystore is unavailable."
 
 APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
@@ -139,7 +138,7 @@ SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle
 adb uninstall "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
 
 PREVIOUS_APK=""
-if [[ -n "$LAST_ANDROID_TAG" ]]; then
+if [[ -n "${LAST_ANDROID_TAG:-}" ]]; then
   mkdir -p "$RUNNER_TEMP/r8-previous-release"
   gh release download "$LAST_ANDROID_TAG" --repo "$REPOSITORY" \
     --pattern "mofakira-anwar-release.apk" --dir "$RUNNER_TEMP/r8-previous-release"
