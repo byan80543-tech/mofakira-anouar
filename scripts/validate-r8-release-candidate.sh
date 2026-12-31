@@ -145,6 +145,8 @@ EMBEDDED_CERT="$(sed -n 's/.*EXPECTED_SIGNING_CERT_SHA256 = "\([0-9a-fA-F]*\)".*
 BADGING="$("$AAPT" dump badging "$CANDIDATE_APK")"
 PACKAGE_NAME="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
 CANDIDATE_CODE="$(sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
+LAUNCHER_ACTIVITY="$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" <<< "$BADGING" | head -n 1)"
+[[ "$LAUNCHER_ACTIVITY" == "$ANDROID_PACKAGE.NativeAppGateActivity" ]] || fail "The minified R8 candidate APK has no expected MAIN/LAUNCHER entry."
 [[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$CANDIDATE_VERSION_CODE" ]] \
   || fail "The R8 candidate package identity or candidate-only forward versionCode is incorrect."
 
@@ -165,13 +167,19 @@ if [[ -n "${LAST_ANDROID_TAG:-}" ]]; then
   PREVIOUS_BADGING="$("$AAPT" dump badging "$PREVIOUS_APK")"
   PREVIOUS_PACKAGE="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$PREVIOUS_BADGING" | head -n 1)"
   PREVIOUS_CODE="$(sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p" <<< "$PREVIOUS_BADGING" | head -n 1)"
+  PREVIOUS_LAUNCHER_ACTIVITY="$(sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" <<< "$PREVIOUS_BADGING" | head -n 1)"
+  [[ "$PREVIOUS_LAUNCHER_ACTIVITY" == "$ANDROID_PACKAGE.NativeAppGateActivity" ]] || fail "The previously published APK has no expected MAIN/LAUNCHER entry."
   [[ "$PREVIOUS_CERT" == "$ANWAR_RELEASE_CERT_SHA256" && "$PREVIOUS_PACKAGE" == "$ANDROID_PACKAGE" ]] \
     || fail "The previously published APK does not match the official package and signing identity."
   (( 10#$CANDIDATE_CODE > 10#$PREVIOUS_CODE )) \
     || fail "The signed R8 candidate is not a forward update over the published APK."
 
   adb install "$PREVIOUS_APK"
-  adb shell monkey -p "$ANDROID_PACKAGE" 1
+  PREVIOUS_START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/$PREVIOUS_LAUNCHER_ACTIVITY" 2>&1)"
+  printf '%s\n' "$PREVIOUS_START_RESULT"
+  if ! grep -Fq "Status: ok" <<< "$PREVIOUS_START_RESULT"; then
+    fail "The previously published Golden launcher did not start successfully."
+  fi
   sleep 5
   adb shell pidof "$ANDROID_PACKAGE" >/dev/null \
     || fail "The previously published Golden APK did not stay running after launch."
@@ -181,7 +189,11 @@ else
 fi
 
 adb shell am force-stop "$ANDROID_PACKAGE"
-adb shell monkey -p "$ANDROID_PACKAGE" 1
+CANDIDATE_START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1)"
+printf '%s\n' "$CANDIDATE_START_RESULT"
+if ! grep -Fq "Status: ok" <<< "$CANDIDATE_START_RESULT"; then
+  fail "The signed R8 candidate launcher did not start successfully."
+fi
 sleep 5
 adb shell pidof "$ANDROID_PACKAGE" >/dev/null || {
   adb logcat -d -t 400 || true
