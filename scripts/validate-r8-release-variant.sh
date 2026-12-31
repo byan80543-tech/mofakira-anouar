@@ -62,7 +62,12 @@ gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true
   :app:assembleRelease :app:testReleaseUnitTest :shared-core:jvmTest \
   --no-daemon --console=plain
 
+# Release instrumentation is intentionally limited to the R8 witness and
+# runtime-integrity ABI tests. The wider hardened suite contains white-box
+# tests that link internal class/member names directly; those are run on the
+# hardened variant, while this candidate must validate R8-obfuscated Release.
 gradle -p android -PandroidTestBuildType=release -PenableR8ReleaseCandidate=true \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.anwar.mofakira.NativeR8WitnessInstrumentedTest,com.anwar.mofakira.NativeReleaseIntegrityInstrumentedTest \
   :app:connectedReleaseAndroidTest --no-daemon --console=plain
 
 python3 r8-witness-lab/tools/verify_golden_hardened_evidence.py \
