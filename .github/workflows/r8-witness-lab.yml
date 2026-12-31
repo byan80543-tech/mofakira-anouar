@@ -22,9 +22,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  hardened-android:
+  release-android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -35,26 +38,28 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK, NDK, and CMake
+      - name: Use the preinstalled Android SDK
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          echo "$ANDROID_HOME/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" --install \
+            "platform-tools" "emulator" "platforms;android-36" \
+            "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
 
-      - name: Build the minified hardened APK and test APK
+      - name: Build the minified Release APK and test APK
         run: |
           gradle --no-daemon -p r8-witness-lab \
             :app:assembleRelease \
             :app:assembleReleaseAndroidTest \
             :app:testReleaseUnitTest
 
-      - name: Run hardened instrumentation on an emulator
+      - name: Run Release instrumentation on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
