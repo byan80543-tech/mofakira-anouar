@@ -1,11 +1,13 @@
 package com.anwar.mofakira
 
+import android.content.Intent
 import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -14,9 +16,17 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NativePoetryInsertionInstrumentedTest {
+    private fun launchPausedClock(): ActivityScenario<NativeProsodyClockActivity> {
+        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = Intent(targetContext, NativeProsodyClockActivity::class.java).apply {
+            putExtra(NativeProsodyClockActivity.EXTRA_PAUSE_AUTO_ADVANCE_FOR_TEST, true)
+        }
+        return ActivityScenario.launch(intent)
+    }
+
     @Test
     fun verseReplacesTheSavedCaretRangeAfterToolbarTakesFocus() {
-        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val scenario = launchPausedClock()
         try {
             scenario.onActivity { activity ->
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
@@ -73,7 +83,7 @@ class NativePoetryInsertionInstrumentedTest {
 
     @Test
     fun savedCollapsedCaretSurvivesFocusLossAndInsertsAtItsOriginalPosition() {
-        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val scenario = launchPausedClock()
         try {
             scenario.onActivity { activity ->
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
@@ -114,7 +124,7 @@ class NativePoetryInsertionInstrumentedTest {
 
     @Test
     fun inlineComposerReplacesTheEditorAtItsPositionAndExpandsBothOneLineFields() {
-        val scenario = ActivityScenario.launch(NativeProsodyClockActivity::class.java)
+        val scenario = launchPausedClock()
         try {
             scenario.onActivity { activity ->
                 val page = android.widget.LinearLayout(activity).apply {

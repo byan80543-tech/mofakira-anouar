@@ -78,7 +78,7 @@ sudo chmod 666 /dev/kvm
 [[ -r /dev/kvm && -w /dev/kvm ]] || fail "The runner cannot access /dev/kvm for Android x86_64 emulation."
 
 "$ANDROID_HOME/emulator/emulator" -avd "$EMULATOR_NAME" \
-  -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect \
+  -no-window -no-audio -no-boot-anim -gpu software \
   -no-snapshot -wipe-data -memory 3072 -cores 2 -accel auto \
   > "$EMULATOR_LOG" 2>&1 &
 EMULATOR_PID=$!
