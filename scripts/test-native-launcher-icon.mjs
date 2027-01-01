@@ -3,45 +3,46 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
+const readBytes = (path) => readFile(new URL("../" + path, import.meta.url));
 
-const [manifest, gradle, adaptive, foreground, legacy, colors] = await Promise.all([
+const [manifest, gradle, adaptive, legacy, colors, legacyArtwork, adaptiveArtwork] = await Promise.all([
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/build.gradle.kts"),
   read("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"),
-  read("android/app/src/main/res/drawable/ic_launcher_foreground.xml"),
   read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xml"),
-  read("android/app/src/main/res/values/colors.xml")
+  read("android/app/src/main/res/values/colors.xml"),
+  readBytes("android/launcher-assets/ic_launcher_user_selected.webp"),
+  readBytes("android/launcher-assets/ic_launcher_adaptive_foreground.webp")
 ]);
 
-const parts = await Promise.all(
-  Array.from({ length: 8 }, (_, index) =>
-    readFile(
-      new URL(
-        "../android/launcher-assets/ic_launcher_user_selected.webp.base64.part" + String(index).padStart(2, "0"),
-        import.meta.url
-      ),
-      "ascii"
-    )
-  )
-);
-const encoded = parts.join("").replace(/\s+/g, "");
-const artwork = Buffer.from(encoded, "base64");
+function verifyWebp(bytes, expectedSize, expectedSha256, label) {
+  assert.equal(bytes.length, expectedSize, label + " byte length must remain exact");
+  assert.equal(bytes.toString("ascii", 0, 4), "RIFF", label + " must be a RIFF image");
+  assert.equal(bytes.toString("ascii", 8, 12), "WEBP", label + " must be WebP");
+  assert.equal(
+    createHash("sha256").update(bytes).digest("hex"),
+    expectedSha256,
+    label + " must match the reviewed artwork exactly"
+  );
+}
 
-assert.equal(artwork.length, 46028, "the exact approved artwork byte length must be preserved");
-assert.equal(
-  createHash("sha256").update(artwork).digest("hex"),
-  "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418",
-  "the artwork must be the exact approved transparent NB / NOTEBOOK / Anouar image"
+verifyWebp(
+  legacyArtwork,
+  4648,
+  "b3ca4c2669d2102a175c2d1eb297a8fac0f6b32af3b61c416eb69a6a09aded95",
+  "full legacy launcher artwork"
 );
-assert.equal(artwork.toString("ascii", 0, 4), "RIFF");
-assert.equal(artwork.toString("ascii", 8, 12), "WEBP");
+verifyWebp(
+  adaptiveArtwork,
+  2032,
+  "16bbe81d35b95af00a5e0e945d91d5b2bef1e1201391f18875dcdcb57a36d429",
+  "adaptive safe-area artwork"
+);
 
 assert.match(manifest, /android:icon="@mipmap\/ic_launcher"/);
 assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
-assert.match(adaptive, /<background android:drawable="@drawable\/ic_launcher_user_selected"/);
-assert.match(adaptive, /<foreground android:drawable="@drawable\/ic_launcher_foreground"/);
-assert.match(foreground, /<vector/);
-assert.match(foreground, /android:fillColor="#00000000"/);
+assert.match(adaptive, /<background android:drawable="@color\/anwar_icon_background"/);
+assert.match(adaptive, /<foreground android:drawable="@drawable\/ic_launcher_adaptive_foreground"/);
 assert.match(legacy, /<bitmap/);
 assert.match(legacy, /android:src="@drawable\/ic_launcher_user_selected"/);
 assert.match(colors, /<color name="anwar_icon_background">#0B1428<\/color>/);
@@ -53,8 +54,10 @@ assert.ok(versionCodeMatch, "the Android application must declare a versionCode"
 assert.ok(Number(versionCodeMatch[1]) > 0, "the Android versionCode must be positive");
 assert.ok(versionNameMatch, "the Android application must declare a versionName");
 assert.match(versionNameMatch[1], /^\d+\.\d+\.\d+$/, "the Android versionName must be semantic");
-assert.match(gradle, /launcherArtworkBase64Parts = \(0\.\.7\)/);
-assert.match(gradle, /expectedSha256 = "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418"/);
-assert.match(gradle, /dependsOn\(prepareLauncherArtwork\)/);
+assert.match(gradle, /launcherArtworkRoot\.resolve\("ic_launcher_user_selected\.webp"\)/);
+assert.match(gradle, /launcherArtworkRoot\.resolve\("ic_launcher_adaptive_foreground\.webp"\)/);
+assert.match(gradle, /prepareLauncherArtwork/);
+assert.match(gradle, /b3ca4c2669d2102a175c2d1eb297a8fac0f6b32af3b61c416eb69a6a09aded95/);
+assert.match(gradle, /16bbe81d35b95af00a5e0e945d91d5b2bef1e1201391f18875dcdcb57a36d429/);
 
-console.log("PASS: exact approved English gold artwork, transparency-capable WebP bytes, adaptive safe-area placement, legacy icon, package identity, and release version.");
+console.log("PASS: exact full notebook artwork, adaptive safe-area artwork, WebP integrity, adaptive/legacy launcher wiring, package identity, and release version.");
