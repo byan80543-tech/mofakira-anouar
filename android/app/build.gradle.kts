@@ -123,6 +123,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // AndroidJUnitRunner shares the target process class loader. Keep its
+            // otherwise-unused runtime dependencies only in this isolated test app.
+            proguardFiles(rootProject.file("proguard-rules-hardened-test-runtime.pro"))
             // The hardened instrumentation APK is independently minified.
             // Apply the runner-only rules here as well as on Release so
             // AndroidX Test's runtime tracing dependency survives test-APK R8.
