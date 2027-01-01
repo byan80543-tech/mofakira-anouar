@@ -15,6 +15,7 @@ on:
       - "scripts/generate-native-adhkar-catalog.mjs"
       - "scripts/test-*.mjs"
       - "scripts/test-android-*.mjs"
+      - "scripts/validate-r8-release-candidate.sh"
       - ".github/workflows/build-anwar-android.yml"
       - ".github/workflows/android-release.yml"
   push:
@@ -31,6 +32,7 @@ on:
       - "scripts/generate-native-adhkar-catalog.mjs"
       - "scripts/test-*.mjs"
       - "scripts/test-android-*.mjs"
+      - "scripts/validate-r8-release-candidate.sh"
       - ".github/workflows/build-anwar-android.yml"
       - ".github/workflows/android-release.yml"
 permissions:

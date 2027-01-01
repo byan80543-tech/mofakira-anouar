@@ -190,6 +190,8 @@ assert.ok(r8Candidate.includes('PREVIOUS_LAUNCHER_ACTIVITY="$(sed -n "'));
 assert.ok(r8Candidate.includes('adb shell am start -n "$ANDROID_PACKAGE/$PREVIOUS_LAUNCHER_ACTIVITY"'));
 assert.ok(r8Candidate.includes('adb shell am start -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY"'));
 assert.doesNotMatch(r8Candidate, /adb shell am start -W/);
+assert.ok(r8Candidate.includes("sdkmanager --licenses <<< \"$(printf 'y\\n%.0s' {1..100})\""));
+assert.doesNotMatch(r8Candidate, /yes\s*\|\s*sdkmanager --licenses/);
 assert.ok(r8Candidate.includes("PREVIOUS_START_STATUS=$?"));
 assert.ok(r8Candidate.includes("CANDIDATE_START_STATUS=$?"));
 assert.ok(r8Candidate.includes('adb shell pidof "$ANDROID_PACKAGE"'));
