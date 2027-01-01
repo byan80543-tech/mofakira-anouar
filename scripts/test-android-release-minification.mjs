@@ -35,7 +35,7 @@ assert.match(releaseBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-te
 const hardenedBlock = gradle.slice(hardenedStart, gradle.indexOf("\n        }", hardenedStart));
 assert.match(hardenedBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-test-rules\.pro"\)/,
   "The minified hardened instrumentation APK must retain AndroidX Test runner dependencies.");
-assert.match(hardenedBlock, /proguardFiles\(rootProject\.file\("proguard-rules-hardened-test-runtime\.pro"\)\)/,
+assert.match(hardenedBlock, /proguardFiles\(file\("proguard-rules-hardened-test-runtime\.pro"\)\)/,
   "The hardened target APK must preserve runtime dependencies loaded by AndroidJUnitRunner.");
 assert.doesNotMatch(releaseBlock, /proguard-rules-hardened-test-runtime\.pro/,
   "Hardened instrumentation runtime rules must never enter the public Release APK.");
