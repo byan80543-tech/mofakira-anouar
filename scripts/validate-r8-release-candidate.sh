@@ -175,10 +175,15 @@ if [[ -n "${LAST_ANDROID_TAG:-}" ]]; then
     || fail "The signed R8 candidate is not a forward update over the published APK."
 
   adb install "$PREVIOUS_APK"
-  PREVIOUS_START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/$PREVIOUS_LAUNCHER_ACTIVITY" 2>&1)"
+  # NativeAppGateActivity is a transient router; use an asynchronous start and
+  # verify the application process after the route has completed.
+  set +e
+  PREVIOUS_START_RESULT="$(adb shell am start -n "$ANDROID_PACKAGE/$PREVIOUS_LAUNCHER_ACTIVITY" 2>&1)"
+  PREVIOUS_START_STATUS=$?
+  set -e
   printf '%s\n' "$PREVIOUS_START_RESULT"
-  if ! grep -Fq "Status: ok" <<< "$PREVIOUS_START_RESULT"; then
-    fail "The previously published Golden launcher did not start successfully."
+  if [[ "$PREVIOUS_START_STATUS" -ne 0 ]] || grep -Eq "Error type|^Error:|Permission Denial|SecurityException|does not exist" <<< "$PREVIOUS_START_RESULT"; then
+    fail "The previously published Golden launcher could not be dispatched (adb exit=$PREVIOUS_START_STATUS)."
   fi
   sleep 5
   adb shell pidof "$ANDROID_PACKAGE" >/dev/null \
@@ -189,10 +194,15 @@ else
 fi
 
 adb shell am force-stop "$ANDROID_PACKAGE"
-CANDIDATE_START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1)"
+# NativeAppGateActivity immediately forwards to NativeNotebookActivity and
+# finishes itself, so -W would wait on the transient router rather than the app.
+set +e
+CANDIDATE_START_RESULT="$(adb shell am start -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1)"
+CANDIDATE_START_STATUS=$?
+set -e
 printf '%s\n' "$CANDIDATE_START_RESULT"
-if ! grep -Fq "Status: ok" <<< "$CANDIDATE_START_RESULT"; then
-  fail "The signed R8 candidate launcher did not start successfully."
+if [[ "$CANDIDATE_START_STATUS" -ne 0 ]] || grep -Eq "Error type|^Error:|Permission Denial|SecurityException|does not exist" <<< "$CANDIDATE_START_RESULT"; then
+  fail "The signed R8 candidate launcher could not be dispatched (adb exit=$CANDIDATE_START_STATUS)."
 fi
 sleep 5
 adb shell pidof "$ANDROID_PACKAGE" >/dev/null || {
