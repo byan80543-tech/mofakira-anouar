@@ -43,8 +43,8 @@ assert.match(hardenedBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-t
   "The minified hardened instrumentation APK must retain AndroidX Test runner dependencies.");
 assert.match(hardenedBlock, /proguardFiles\(file\("proguard-rules-hardened-test-runtime\.pro"\)\)/,
   "The hardened target APK must preserve runtime dependencies loaded by AndroidJUnitRunner.");
-assert.doesNotMatch(releaseBlock, /proguard-rules-hardened-test-runtime\.pro/,
-  "Hardened instrumentation runtime rules must never enter the public Release APK.");
+assert.ok(!appRules.includes("proguard-rules-hardened-test-runtime.pro"),
+  "Hardened instrumentation runtime rules must never be added to the production app ProGuard rules.");
 assert.match(hardenedRuntimeRules, /-keep class kotlin\.\*\* \{ \*; \}/,
   "The isolated hardened target must preserve Kotlin runtime classes used by AndroidX Test.");
 assert.match(hardenedRuntimeRules, /-keep class androidx\.tracing\.\*\* \{ \*; \}/,
