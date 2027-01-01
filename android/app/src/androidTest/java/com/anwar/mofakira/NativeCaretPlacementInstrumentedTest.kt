@@ -81,7 +81,7 @@ class NativeCaretPlacementInstrumentedTest {
                 assertTrue("The editor must accept focus before selection and paste.", field.requestFocus())
 
                 field.setText("هذا نص تجريبي")
-                field.setSelection(4, 7)
+                field.setSelection(4, 6)
                 val connection = field.onCreateInputConnection(EditorInfo())
                 assertNotNull("Android must create an InputConnection for the focused editor.", connection)
                 connection?.commitText("مُشَكَّل", 1)
