@@ -8,8 +8,10 @@ import com.anwar.mofakira.playback.NativeMediaCatalog
 import com.anwar.mofakira.playback.NativeMediaRedirectPolicy
 import com.anwar.mofakira.playback.OfflineQuranCatalog
 import com.anwar.mofakira.playback.OfflineQuranPlaybackPolicy
+import com.anwar.mofakira.playback.RecordingRightsStatus
 import java.io.File
 import java.net.URL
+import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,13 +28,12 @@ class NativeMediaCatalogSecurityInstrumentedTest {
     fun bundledQuranMetadataAndFixedRadioLabelRemainAvailableOffline() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val reciters = OfflineQuranCatalog.load(context)
-        assertTrue(reciters.isNotEmpty())
+        assertEquals(1, reciters.size)
         assertEquals("abdelrahman-benmoussa", reciters.first().id)
-        assertTrue("No recording may become playable without documented rights",
-            reciters.filter { it.rightsStatus == com.anwar.mofakira.playback.RecordingRightsStatus.APPROVED }
-                .all { reciter -> reciter.rightsEvidence.isNotBlank() && reciter.tracks.all {
-                    it.license.isNotBlank() && it.rightsEvidence.isNotBlank()
-                } })
+        assertEquals("عبد الرحمن بن موسى", reciters.first().name)
+        assertEquals("MA", reciters.first().countryCode)
+        assertEquals(RecordingRightsStatus.APPROVED, reciters.first().rightsStatus)
+        assertTrue(reciters.first().rightsEvidence.isNotBlank())
 
         val stations = NativeMediaCatalog.offlineStations()
         assertEquals(1, stations.size)
@@ -117,10 +118,7 @@ class NativeMediaCatalogSecurityInstrumentedTest {
                 "MediaItem must retain its local configuration URI",
                 bundledItem.localConfiguration != null
             )
-            assertEquals(
-                "file",
-                bundledItem.localConfiguration?.uri?.scheme
-            )
+            assertEquals("file", bundledItem.localConfiguration?.uri?.scheme)
             assertTrue(
                 "Rejected bundled MediaItem: id=${bundledItem.mediaId}, uri=${bundledItem.localConfiguration?.uri}, uriAllowed=${OfflineQuranPlaybackPolicy.isAllowed(bundledItem.localConfiguration?.uri?.toString().orEmpty(), context)}",
                 OfflineQuranPlaybackPolicy.isAllowedMediaItem(bundledItem, context)
@@ -151,10 +149,30 @@ class NativeMediaCatalogSecurityInstrumentedTest {
     }
 
     @Test
-    fun bundledCatalogHasNoUnverifiedAudioEntries() {
+    fun everyBundledQuranTrackIsRightsApprovedAndMatchesItsSha256() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val reciters = OfflineQuranCatalog.load(context)
-        assertTrue(reciters.all { it.tracks.isEmpty() })
-        assertTrue(reciters.all { it.rightsEvidence.isBlank() })
+        assertTrue(reciters.isNotEmpty())
+        reciters.forEach { reciter ->
+            reciter.tracks.forEach { track ->
+                assertEquals(RecordingRightsStatus.APPROVED, reciter.rightsStatus)
+                assertTrue("Missing reciter rights evidence: ${reciter.id}", reciter.rightsEvidence.isNotBlank())
+                assertTrue("Missing track license: ${track.id}", track.license.isNotBlank())
+                assertTrue("Missing track rights evidence: ${track.id}", track.rightsEvidence.isNotBlank())
+                assertTrue("Unsafe bundled asset path: ${track.assetPath}",
+                    OfflineQuranCatalog.isSafeBundledAudioPath(track.assetPath))
+                val digest = MessageDigest.getInstance("SHA-256")
+                context.assets.open(track.assetPath).use { input ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                }
+                val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+                assertEquals("Bundled audio hash mismatch for ${track.id}", track.sha256, actualSha256)
+            }
+        }
     }
 }

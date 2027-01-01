@@ -360,17 +360,10 @@ class NativeAudioActivity : Activity() {
             }
             if (approved.isEmpty()) null else reciter to approved
         }
-        if (playableReciters.isEmpty()) {
-            contentArea.addView(text(
-                "ستظهر التلاوات هنا عند تضمين التسجيلات المعتمدة داخل حزمة المفكرة.",
-                12f, muted, top = 10, bottom = 10
-            ))
-            return
-        }
+        if (playableReciters.isEmpty()) return
 
         val selectedId = selectedOfflineReciterId
         if (selectedId == null) {
-            contentArea.addView(sectionTitle("المحفوظ محلياً داخل التطبيق"))
             addAudioCardGrid(
                 items = playableReciters,
                 label = { it.first.name },
