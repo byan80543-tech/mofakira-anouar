@@ -7,7 +7,31 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 
-from scan_bytecode_calls import has_class_keep_annotation, parse_approved_keep_all_classes  # noqa: E402
+from concurrent.futures import ThreadPoolExecutor
+
+from scan_bytecode_calls import (  # noqa: E402
+    has_class_keep_annotation,
+    ordered_parallel_map,
+    parse_approved_keep_all_classes,
+)
+
+
+class ParallelScannerExecutionTests(unittest.TestCase):
+    def test_parallel_batches_preserve_sorted_input_order(self) -> None:
+        def delayed_identity(value: int) -> int:
+            import time
+            time.sleep((4 - value) * 0.002)
+            return value
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            results = list(ordered_parallel_map(executor, delayed_identity, range(5), batch_size=2))
+
+        self.assertEqual([0, 1, 2, 3, 4], results)
+
+    def test_parallel_batch_size_must_be_positive(self) -> None:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            with self.assertRaises(ValueError):
+                list(ordered_parallel_map(executor, lambda value: value, [1], batch_size=0))
 
 
 class ClassKeepDetectionTests(unittest.TestCase):
