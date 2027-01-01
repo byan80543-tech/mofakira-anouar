@@ -31,6 +31,12 @@ assert.doesNotMatch(releaseBlock, /isMinifyEnabled\s*=\s*enableR8ReleaseCandidat
   "R8 must not depend on a candidate-only CI flag.");
 assert.match(releaseBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-test-rules\.pro"\)/,
   "Instrumentation-specific preservation rules must remain scoped to the test APK.");
+const releaseCandidateBlock = releaseBlock.slice(releaseBlock.indexOf("if (enableR8ReleaseCandidate)"));
+assert.match(releaseCandidateBlock, /proguardFiles\(file\("proguard-rules-hardened-test-runtime\.pro"\)\)/,
+  "The signed R8 Release candidate must preserve AndroidJUnitRunner runtime classes.");
+assert.doesNotMatch(releaseBlock.slice(0, releaseBlock.indexOf("if (enableR8ReleaseCandidate)")),
+  /proguard-rules-hardened-test-runtime\.pro/,
+  "The AndroidJUnitRunner runtime rules must not apply to ordinary public Release builds.");
 
 const hardenedBlock = gradle.slice(hardenedStart, gradle.indexOf("\n        }", hardenedStart));
 assert.match(hardenedBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-test-rules\.pro"\)/,
