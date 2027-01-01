@@ -8,7 +8,7 @@ const read = (path) => readFile(resolve(root, path), "utf8");
 
 const [
   manifest, app, ledger, prayerVault, prayerSettings, scheduler, receiver,
-  deliveryPolicy, playback, boot, worker, media, anouarX, standaloneManifest, mediaTest,
+  deliveryPolicy, playback, boot, worker, media, updateManager, anouarX, standaloneManifest, mediaTest,
   prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest, securityDoc,
   clockStore, clockActivity, clockStoreTest, tasbih
 ] = await Promise.all([
@@ -24,6 +24,7 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/alarm/BootReceiver.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/alarm/PrayerRefreshWorker.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/playback/NativeMediaService.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/AppUpdateManager.kt"),
   read("android/anouarx-standalone/src/main/java/com/anwar/anwarx/AnouarXActivity.kt"),
   read("android/anouarx-standalone/src/main/AndroidManifest.xml"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeShadowLedgerInstrumentedTest.kt"),
@@ -138,6 +139,13 @@ assert.match(media, /AnwarEncryptedStore\.write/);
 assert.match(media, /AnwarEncryptedStore\.remove/);
 assert.doesNotMatch(media, /getSharedPreferences\(PREFS/);
 
+
+// Verify the APK's own signer before allowing the Android installer to open.
+assert.match(updateManager, /GET_SIGNING_CERTIFICATES/);
+assert.match(updateManager, /GET_SIGNATURES/);
+assert.match(updateManager, /archiveInfo\\.signingInfo\\?\\.apkContentsSigners/);
+assert.match(updateManager, /NativeRuntimeIntegrityGuard\\.matchesFingerprint/);
+assert.match(updateManager, /BuildConfig\\.EXPECTED_SIGNING_CERT_SHA256/);
 // The separately installed AnouarX file entry validates content URI shape,
 // wrapper format, envelope cryptography and payload before accepting bytes.
 assert.match(standaloneManifest, /android:name=".AnouarXActivity"[\s\S]*?android:exported="true"/);

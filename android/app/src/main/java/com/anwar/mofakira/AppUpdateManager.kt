@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -515,8 +516,16 @@ internal class AppUpdateManager(
                     throw SecurityException("APK SHA-256 mismatch")
                 }
 
-                val archiveInfo = activity.packageManager.getPackageArchiveInfo(destination.absolutePath, 0)
-                    ?: throw SecurityException("Downloaded file is not a readable Android package")
+                @Suppress("DEPRECATION")
+                val signingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                } else {
+                    PackageManager.GET_SIGNATURES
+                }
+                val archiveInfo = activity.packageManager.getPackageArchiveInfo(
+                    destination.absolutePath,
+                    signingFlags
+                ) ?: throw SecurityException("Downloaded file is not a readable Android package")
                 @Suppress("DEPRECATION")
                 val archiveVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     archiveInfo.longVersionCode
@@ -526,6 +535,29 @@ internal class AppUpdateManager(
                 if (archiveInfo.packageName != PRODUCTION_PACKAGE || archiveVersion != targetCode) {
                     destination.delete()
                     throw SecurityException("APK package identity or version does not match the update manifest")
+                }
+
+                @Suppress("DEPRECATION")
+                val archiveSignatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    archiveInfo.signingInfo?.apkContentsSigners
+                } else {
+                    archiveInfo.signatures
+                }
+                val archiveFingerprints = archiveSignatures
+                    ?.map { signature ->
+                        NativeRuntimeIntegrityGuard.fingerprint(signature.toByteArray())
+                    }
+                    ?.toSet()
+                    .orEmpty()
+                if (!NativeRuntimeIntegrityGuard.matchesFingerprint(
+                        BuildConfig.EXPECTED_SIGNING_CERT_SHA256,
+                        archiveFingerprints
+                    )
+                ) {
+                    destination.delete()
+                    throw SecurityException(
+                        "APK signing certificate does not match the embedded Golden certificate pin"
+                    )
                 }
                 destination
             }.getOrNull()
