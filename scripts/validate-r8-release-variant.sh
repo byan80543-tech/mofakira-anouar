@@ -110,14 +110,16 @@ grep -Fq "package:" <<< "$INSTALLED_APK_PATH" \
   || fail "Android Package Manager cannot resolve the explicitly installed Release candidate."
 
 adb shell am force-stop "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
-# Do not let errexit discard the am-start response: its diagnostics distinguish
-# an install/manifest/permission error from a process crash after launch.
+# The launcher is a transient router: onCreate starts NativeNotebookActivity and
+# immediately finishes. Do not use am start -W, which waits for that transient
+# Activity to resume rather than validating the routed application process.
+# Capture the immediate start result, then verify the process remains alive below.
 set +e
-START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1)"
+START_RESULT="$(adb shell am start -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1)"
 START_STATUS=$?
 set -e
 printf '%s\n' "$START_RESULT"
-if [[ "$START_STATUS" -ne 0 ]] || ! grep -Fq "Status: ok" <<< "$START_RESULT"; then
+if [[ "$START_STATUS" -ne 0 ]] || grep -Eq "Error type|^Error:|Permission Denial|SecurityException|does not exist" <<< "$START_RESULT"; then
   echo "::error::Explicit launcher start failed (adb exit=$START_STATUS)." >&2
   echo "::group::Installed package and launcher resolution" >&2
   adb shell pm path "$ANDROID_PACKAGE" 2>&1 || true
