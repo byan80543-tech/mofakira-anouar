@@ -93,6 +93,22 @@ SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle
 [[ "$PACKAGE_NAME" == "$ANDROID_PACKAGE" && "$CANDIDATE_CODE" == "$SOURCE_CODE" ]] \
   || fail "The CI Release candidate package identity or versionCode differs from Golden source."
 
+# connectedAndroidTest owns its install lifecycle and must not be treated as
+# the source of truth for the package state after the instrumentation task.
+# Reinstall the exact candidate APK explicitly before testing its launcher.
+set +e
+INSTALL_RESULT="$(adb install -r "$CANDIDATE_APK" 2>&1)"
+INSTALL_STATUS=$?
+set -e
+printf '%s\n' "$INSTALL_RESULT"
+if [[ "$INSTALL_STATUS" -ne 0 ]] || ! grep -Fq "Success" <<< "$INSTALL_RESULT"; then
+  fail "Could not explicitly install the signed Release candidate after instrumentation (adb exit=$INSTALL_STATUS)."
+fi
+INSTALLED_APK_PATH="$(adb shell pm path "$ANDROID_PACKAGE" 2>&1)"
+printf '%s\n' "$INSTALLED_APK_PATH"
+grep -Fq "package:" <<< "$INSTALLED_APK_PATH" \
+  || fail "Android Package Manager cannot resolve the explicitly installed Release candidate."
+
 adb shell am force-stop "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
 # Do not let errexit discard the am-start response: its diagnostics distinguish
 # an install/manifest/permission error from a process crash after launch.
