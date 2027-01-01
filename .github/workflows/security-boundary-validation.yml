@@ -2,9 +2,9 @@ name: Security boundary validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, stable/native-golden]
   push:
-    branches: [main]
+    branches: [main, stable/native-golden]
   workflow_dispatch:
 
 permissions:
