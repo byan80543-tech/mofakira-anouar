@@ -1,8 +1,8 @@
 # CI and Supply-Chain Security Baseline
 
-**Baseline date:** 30 November 2026  
+**Baseline date:** 1 January 2027  
 **Repository:** `byan80543-tech/mofakira-anouar`  
-**Production web target:** `https://mofakira-anouar.pages.dev/mofakira-anouar/`
+**Current web target:** `https://byan80543-tech.github.io/mofakira-anouar/`
 
 ## Changes in this hardening pass
 
@@ -12,8 +12,10 @@
 - Generated PNG icons and the approved adhan file are uploaded as a temporary CI artifact, restored in the read-only validation job, and compared against the committed release inputs.
 - Pillow is pinned to 13.0.0 for reproducible icon generation.
 - Playwright is pinned to 1.65.1 for browser-based security tests.
-- Android release signing and TWA signing workflows are restricted to the canonical repository's `main` branch.
-- Editing the Android release workflow alone does not trigger APK publication; production APK release is an explicit main-branch dispatch or a change to release inputs, preventing a CI-only merge from unexpectedly publishing a new APK.
+- The Android release publisher accepts only a successful `Build Anwar Android Companion` workflow run from the same canonical repository on `stable/native-golden`, and validates ancestry against the latest published Android release before building/publishing.
+- The production Android release job restores the persistent signer, verifies the APK certificate against the embedded signing pin, compares it with the currently published APK signer, and refuses reused or non-increasing version codes.
+- `CodeQL security analysis`, `Quality checks`, and `Security boundary validation` now run on pushes to both `main` and `stable/native-golden`; their pull-request triggers also cover both branches.
+- The Android CodeQL job provisions the pinned Android NDK, Rust toolchain, and `cargo-ndk` required by the native JNI build before compiling Android/Kotlin sources.
 - The media staging workflow is restricted to the expected same-repository branch and main as its base.
 - `scripts/test-workflow-supply-chain.mjs` checks action immutability, checkout credential handling, least-privilege boundaries, and production workflow guards.
 
@@ -37,22 +39,32 @@ The pins are intentionally updated as a reviewed set. When changing an action, v
 
 ## Production controls retained
 
-- Cloudflare Pages deployment remains limited to a successful trusted Quality run on `main`, or a manual dispatch from `main`.
-- API Gateway deployment remains disabled unless the repository owner sets `ANWAR_API_GATEWAY_PRODUCTION_READY=true`; this pass does not bypass that explicit approval gate.
+- Web deployment and Android package release are separate pipelines. The Android release publisher is tied to the successful same-repository Android build on `stable/native-golden`; the publisher validates source ancestry, package identity, signing certificate, update metadata, and monotonically increasing version codes.
+- API Gateway deployment remains disabled unless the repository owner sets `ANWAR_API_GATEWAY_PRODUCTION_READY=true`; this baseline does not bypass that approval gate.
 - Production live-security checks continue to run only against the exact successful production deployment.
-- User notes, vault plaintext, passwords, and vault keys are not added to CI logs or artifacts. The generated-assets artifact contains only public static assets.
+- User notes, vault plaintext, app-vault keys, and passwords are not added to CI logs or ordinary build artifacts. The public encrypted Android release-signing backup is a separate, documented exception requiring private-storage migration (see above).
 
-## Remaining repository setting that must be configured outside this workflow change
+## Branch protection state verified on 1 January 2027
 
-The active main-branch ruleset (ID `27608771`) requires pull requests and blocks deletion/non-fast-forward updates, but the retrieved configuration has **no required status checks** and allows zero approvals. This is not fixable by changing a file in the repository; the available GitHub repository connection exposes ruleset reads but not ruleset mutation.
+- The active ruleset `27608771` is named `main` and targets only the default branch. It blocks deletion and non-fast-forward updates, requires a pull request, and requires these checks: `static-validation`, `Analyze JavaScript and Python`, and `deployment-trust-boundary`.
+- The main ruleset currently permits zero approving reviews and does not require the branch to be up to date (`strict_required_status_checks_policy=false`).
+- The official `stable/native-golden` branch was returned by GitHub with `protected=false`; no active ruleset currently targets it. Workflow triggers running on the branch are not a substitute for required status checks or protection against direct pushes.
 
-Before considering the branch gate complete, configure the main ruleset to require successful checks at minimum:
+Before treating Golden's branch gate as complete, create a separate active ruleset for `refs/heads/stable/native-golden`. Require at least:
 
-- `Quality checks / static-validation`
-- `CodeQL security analysis / Analyze JavaScript and Python`
-- `Security boundary validation / deployment-trust-boundary`
+- `static-validation`
+- `Analyze JavaScript and Python`
+- `Analyze Android Java and Kotlin`
+- `deployment-trust-boundary`
 
-Require the branch to be up to date before merging, and keep force-push/deletion blocked. A one-review requirement is a separate governance choice; for a single-maintainer project it may be impractical, but status checks should not be optional.
+Also require the branch to be up to date and block force pushes and deletion. A review requirement can remain zero for a single-maintainer workflow if necessary, but the status checks should be mandatory. Confirm the exact check names in GitHub's ruleset UI after their first successful runs.
+
+This repository integration can read GitHub rulesets but does not expose ruleset creation or mutation, so this setting must be applied in GitHub repository Settings → Rules → Rulesets.
+
+## Remaining signing-backup exposure
+
+The Android Release currently publishes `anwar-release-keystore.jks.gpg` as a public encrypted Release asset so the next signed build can restore the persistent signing key. The asset is ciphertext, not the plaintext keystore, and its GPG encryption uses AES-256; however, public ciphertext permits offline passphrase guessing. Migrate this backup to a private, access-controlled secret/storage location and test restoration before removing the existing asset. Do not delete the only working backup before that migration is verified.
+
 
 ## Scope and limitations
 
