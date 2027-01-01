@@ -35,13 +35,13 @@ assert.match(releaseBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-te
 const hardenedBlock = gradle.slice(hardenedStart, gradle.indexOf("\n        }", hardenedStart));
 assert.match(hardenedBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-test-rules\.pro"\)/,
   "The minified hardened instrumentation APK must retain AndroidX Test runner dependencies.");
-assert.match(hardenedBlock, /proguardFiles\\(rootProject\\.file\\("proguard-rules-hardened-test-runtime\\.pro"\\)\\)/,
+assert.match(hardenedBlock, /proguardFiles\(rootProject\.file\("proguard-rules-hardened-test-runtime\.pro"\)\)/,
   "The hardened target APK must preserve runtime dependencies loaded by AndroidJUnitRunner.");
-assert.doesNotMatch(releaseBlock, /proguard-rules-hardened-test-runtime\\.pro/,
+assert.doesNotMatch(releaseBlock, /proguard-rules-hardened-test-runtime\.pro/,
   "Hardened instrumentation runtime rules must never enter the public Release APK.");
-assert.match(hardenedRuntimeRules, /-keep class kotlin\\.\\*\\* \\{ \\*; \\}/,
+assert.match(hardenedRuntimeRules, /-keep class kotlin\.\*\* \{ \*; \}/,
   "The isolated hardened target must preserve Kotlin runtime classes used by AndroidX Test.");
-assert.match(hardenedRuntimeRules, /-keep class androidx\\.tracing\\.\\*\\* \\{ \\*; \\}/,
+assert.match(hardenedRuntimeRules, /-keep class androidx\.tracing\.\*\* \{ \*; \}/,
   "The isolated hardened target must preserve AndroidX tracing loaded by AndroidJUnitRunner.");
 assert.match(gradle, /androidTestImplementation\("androidx\.tracing:tracing:1\.2\.0"\)/,
   "AndroidX Test Runner tracing must be available to the instrumentation APK.");
