@@ -94,10 +94,24 @@ SOURCE_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle
   || fail "The CI Release candidate package identity or versionCode differs from Golden source."
 
 adb shell am force-stop "$ANDROID_PACKAGE" >/dev/null 2>&1 || true
+# Do not let errexit discard the am-start response: its diagnostics distinguish
+# an install/manifest/permission error from a process crash after launch.
+set +e
 START_RESULT="$(adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1)"
+START_STATUS=$?
+set -e
 printf '%s\n' "$START_RESULT"
-if ! grep -Fq "Status: ok" <<< "$START_RESULT"; then
-  fail "The explicit Android launcher activity did not start successfully."
+if [[ "$START_STATUS" -ne 0 ]] || ! grep -Fq "Status: ok" <<< "$START_RESULT"; then
+  echo "::error::Explicit launcher start failed (adb exit=$START_STATUS)." >&2
+  echo "::group::Installed package and launcher resolution" >&2
+  adb shell pm path "$ANDROID_PACKAGE" 2>&1 || true
+  adb shell cmd package resolve-activity --brief "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY" 2>&1 || true
+  adb shell dumpsys package "$ANDROID_PACKAGE" 2>&1 | grep -E "versionCode=|NativeAppGateActivity|enabled=|stopped=" | head -n 60 || true
+  echo "::endgroup::" >&2
+  echo "::group::Android launch and crash diagnostics" >&2
+  adb logcat -d -t 700 2>&1 | grep -Ei "FATAL EXCEPTION|AndroidRuntime|ActivityTaskManager|ActivityManager|Permission Denial|not exported|Unable to start|ClassNotFoundException|NoClassDefFoundError|does not exist" | tail -n 160 || true
+  echo "::endgroup::" >&2
+  fail "The explicit Android launcher activity did not start successfully; see the preserved ADB and logcat diagnostics."
 fi
 sleep 5
 adb shell pidof "$ANDROID_PACKAGE" >/dev/null || {
