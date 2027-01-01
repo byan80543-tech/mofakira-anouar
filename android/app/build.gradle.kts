@@ -123,6 +123,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // The hardened instrumentation APK is independently minified.
+            // Apply the runner-only rules here as well as on Release so
+            // AndroidX Test's runtime tracing dependency survives test-APK R8.
+            testProguardFiles += file("proguard-android-test-rules.pro")
         }
     }
     compileOptions {
