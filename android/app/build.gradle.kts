@@ -105,6 +105,9 @@ android {
                 // The separate instrumentation APK calls this exact ABI by name.
                 // Keep it only for the signed candidate, never for a normal public Release.
                 proguardFiles(rootProject.file("../r8-witness-lab/proguard-r8-release-candidate.pro"))
+                // AndroidJUnitRunner loads tracing from the target process during
+                // Release instrumentation. Preserve it only in this non-published candidate.
+                proguardFiles(file("proguard-rules-hardened-test-runtime.pro"))
             }
             testProguardFiles += file("proguard-android-test-rules.pro")
         }
