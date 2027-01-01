@@ -14,7 +14,6 @@ const fallbackIcon = read("android/app/src/main/res/mipmap-anydpi/ic_launcher.xm
 const colors = read("android/app/src/main/res/values/colors.xml");
 const retiredIconArtworkPath = new URL("../android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.webp", import.meta.url);
 const selectedArtworkBytes = fs.readFileSync(new URL("../android/launcher-assets/ic_launcher_user_selected.webp", import.meta.url));
-const adaptiveArtworkBytes = fs.readFileSync(new URL("../android/launcher-assets/ic_launcher_adaptive_foreground.webp", import.meta.url));
 const androidGradle = read("android/app/build.gradle.kts");
 // The approved artwork remains the launcher icon, not a duplicate hero inside the home.
 assert.ok(!home.includes("painterResource(R.drawable.ic_launcher_artwork)"));
@@ -50,20 +49,17 @@ assert.doesNotMatch(adaptiveIcon, /<monochrome/, "the approved full notebook art
 assert.match(adaptiveIcon, /<background android:drawable="@color\/anwar_icon_background"\s*\/>/,
   "the adaptive icon uses the stable deep-navy background layer");
 assert.match(adaptiveIcon, /<foreground android:drawable="@drawable\/ic_launcher_adaptive_foreground"\s*\/>/,
-  "the adaptive foreground uses the separately scaled safe-area artwork");
+  "the adaptive foreground uses the shared safe-area composition");
 assert.match(fallbackIcon, /<bitmap[\s\S]*?android:src="@drawable\/ic_launcher_user_selected"/,
   "legacy launchers use the full selected artwork");
 assert.match(colors, /<color name="anwar_icon_background">#0B1428<\/color>/);
 assert.match(colors, /#D7B05D/);
 assert.ok(!fs.existsSync(retiredIconArtworkPath), "the superseded pen-led launcher artwork is removed");
-function verifyLauncherArtwork(bytes, length, sha, label) {
-  assert.equal(bytes.length, length, label + " byte length is exact");
-  assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
-  assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
-  assert.equal(createHash("sha256").update(bytes).digest("hex"), sha, label + " hash is exact");
-}
-verifyLauncherArtwork(selectedArtworkBytes, 4648, "b3ca4c2669d2102a175c2d1eb297a8fac0f6b32af3b61c416eb69a6a09aded95", "full notebook artwork");
-verifyLauncherArtwork(adaptiveArtworkBytes, 2032, "16bbe81d35b95af00a5e0e945d91d5b2bef1e1201391f18875dcdcb57a36d429", "adaptive safe-area artwork");
+assert.equal(selectedArtworkBytes.length, 1742, "the full safe-area artwork byte length is exact");
+assert.equal(selectedArtworkBytes.toString("ascii", 0, 4), "RIFF");
+assert.equal(selectedArtworkBytes.toString("ascii", 8, 12), "WEBP");
+assert.equal(createHash("sha256").update(selectedArtworkBytes).digest("hex"), "5d71f189d032035b9ac197e2f3c3767caab37ff5e72cf251e1888e576a8c1c2b",
+  "the complete notebook artwork fits the adaptive safe area and matches the reviewed asset");
 const versionCode = Number(androidGradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
 const versionName = androidGradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
 assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0,

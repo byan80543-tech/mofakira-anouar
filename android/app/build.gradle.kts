@@ -144,10 +144,9 @@ android {
         }
     }
 }
-// Validate and stage the exact full-notebook artwork supplied for the Golden launcher.
+// Verify one common full-notebook composition that fits Android's adaptive safe area.
 val launcherArtworkRoot = rootProject.projectDir.resolve("launcher-assets")
-val legacyLauncherArtwork = launcherArtworkRoot.resolve("ic_launcher_user_selected.webp")
-val adaptiveLauncherArtwork = launcherArtworkRoot.resolve("ic_launcher_adaptive_foreground.webp")
+val launcherArtwork = launcherArtworkRoot.resolve("ic_launcher_user_selected.webp")
 val launcherArtworkResources = layout.buildDirectory.dir("generated/launcher-artwork-res")
 val legacyLauncherOutput = launcherArtworkResources.map {
     it.file("drawable-nodpi/ic_launcher_user_selected.webp")
@@ -157,39 +156,29 @@ val adaptiveLauncherOutput = launcherArtworkResources.map {
 }
 val prepareLauncherArtwork = tasks.register("prepareLauncherArtwork") {
     group = "build"
-    description = "Verify and stage the full, adaptive-safe Golden launcher artwork."
-    inputs.files(legacyLauncherArtwork, adaptiveLauncherArtwork)
+    description = "Verify and stage the complete notebook artwork within Android's adaptive safe area."
+    inputs.file(launcherArtwork)
     outputs.files(legacyLauncherOutput, adaptiveLauncherOutput)
     doLast {
-        fun verifyArtwork(file: java.io.File, expectedSize: Int, expectedSha256: String) {
-            if (!file.isFile) throw GradleException("Missing approved launcher artwork: ${file.name}")
-            val bytes = file.readBytes()
-            val sha256 = MessageDigest.getInstance("SHA-256")
-                .digest(bytes)
-                .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-            val isWebp = bytes.size == expectedSize &&
-                bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RIFF" &&
-                bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII) == "WEBP"
-            if (!isWebp || sha256 != expectedSha256) {
-                throw GradleException("Launcher artwork integrity check failed: ${file.name}")
-            }
+        if (!launcherArtwork.isFile) {
+            throw GradleException("Missing approved launcher artwork: ${launcherArtwork.name}")
         }
-        verifyArtwork(
-            legacyLauncherArtwork,
-            4648,
-            "b3ca4c2669d2102a175c2d1eb297a8fac0f6b32af3b61c416eb69a6a09aded95"
-        )
-        verifyArtwork(
-            adaptiveLauncherArtwork,
-            2032,
-            "16bbe81d35b95af00a5e0e945d91d5b2bef1e1201391f18875dcdcb57a36d429"
-        )
+        val bytes = launcherArtwork.readBytes()
+        val sha256 = MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+        val isWebp = bytes.size == 1742 &&
+            bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RIFF" &&
+            bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII) == "WEBP"
+        if (!isWebp || sha256 != "5d71f189d032035b9ac197e2f3c3767caab37ff5e72cf251e1888e576a8c1c2b") {
+            throw GradleException("Launcher artwork failed its exact-size, WebP-signature, or SHA-256 integrity check.")
+        }
         val legacyOutput = legacyLauncherOutput.get().asFile
         val adaptiveOutput = adaptiveLauncherOutput.get().asFile
         legacyOutput.parentFile.mkdirs()
         adaptiveOutput.parentFile.mkdirs()
-        legacyOutput.writeBytes(legacyLauncherArtwork.readBytes())
-        adaptiveOutput.writeBytes(adaptiveLauncherArtwork.readBytes())
+        legacyOutput.writeBytes(bytes)
+        adaptiveOutput.writeBytes(bytes)
     }
 }
 
