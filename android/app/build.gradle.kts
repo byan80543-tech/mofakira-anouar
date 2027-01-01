@@ -1,5 +1,4 @@
 import java.security.MessageDigest
-import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -145,46 +144,41 @@ android {
         }
     }
 }
-// Decode the exact approved NB / NOTEBOOK / Anouar transparent artwork into Android resources.
-val launcherArtworkBase64Parts = (0..7).map { index ->
-    rootProject.projectDir.resolve(
-        "launcher-assets/ic_launcher_user_selected.webp.base64.part%02d".format(index)
-    )
-}
+// Verify one common full-notebook composition that fits Android's adaptive safe area.
+val launcherArtworkRoot = rootProject.projectDir.resolve("launcher-assets")
+val launcherArtwork = launcherArtworkRoot.resolve("ic_launcher_user_selected.webp")
 val launcherArtworkResources = layout.buildDirectory.dir("generated/launcher-artwork-res")
-val launcherArtworkOutput = launcherArtworkResources.map {
+val legacyLauncherOutput = launcherArtworkResources.map {
     it.file("drawable-nodpi/ic_launcher_user_selected.webp")
+}
+val adaptiveLauncherOutput = launcherArtworkResources.map {
+    it.file("drawable-nodpi/ic_launcher_adaptive_foreground.webp")
 }
 val prepareLauncherArtwork = tasks.register("prepareLauncherArtwork") {
     group = "build"
-    description = "Prepare the approved transparent English gold launcher artwork."
-    inputs.files(launcherArtworkBase64Parts)
-    outputs.file(launcherArtworkOutput)
+    description = "Verify and stage the complete notebook artwork within Android's adaptive safe area."
+    inputs.file(launcherArtwork)
+    outputs.files(legacyLauncherOutput, adaptiveLauncherOutput)
     doLast {
-        val encoded = launcherArtworkBase64Parts.joinToString("") { part ->
-            if (!part.isFile) throw GradleException("Missing approved launcher artwork part: ${part.name}")
-            part.readText(Charsets.US_ASCII).filterNot { it.isWhitespace() }
+        if (!launcherArtwork.isFile) {
+            throw GradleException("Missing approved launcher artwork: ${launcherArtwork.name}")
         }
-        val bytes = try {
-            Base64.getDecoder().decode(encoded)
-        } catch (error: IllegalArgumentException) {
-            throw GradleException("The approved launcher artwork source is not valid Base64.", error)
-        }
+        val bytes = launcherArtwork.readBytes()
         val sha256 = MessageDigest.getInstance("SHA-256")
             .digest(bytes)
             .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-        val expectedSha256 = "1b29a68d68297b0761a58d9a036e08aa5c5c035dfa86c26ee4e296cdc8e6d418"
-        val isWebp = bytes.size == 46028 &&
+        val isWebp = bytes.size == 1742 &&
             bytes.copyOfRange(0, 4).toString(Charsets.US_ASCII) == "RIFF" &&
             bytes.copyOfRange(8, 12).toString(Charsets.US_ASCII) == "WEBP"
-        if (!isWebp || sha256 != expectedSha256) {
-            throw GradleException(
-                "The approved launcher artwork failed its exact-size, WebP-signature, or SHA-256 integrity check."
-            )
+        if (!isWebp || sha256 != "5d71f189d032035b9ac197e2f3c3767caab37ff5e72cf251e1888e576a8c1c2b") {
+            throw GradleException("Launcher artwork failed its exact-size, WebP-signature, or SHA-256 integrity check.")
         }
-        val output = launcherArtworkOutput.get().asFile
-        output.parentFile.mkdirs()
-        output.writeBytes(bytes)
+        val legacyOutput = legacyLauncherOutput.get().asFile
+        val adaptiveOutput = adaptiveLauncherOutput.get().asFile
+        legacyOutput.parentFile.mkdirs()
+        adaptiveOutput.parentFile.mkdirs()
+        legacyOutput.writeBytes(bytes)
+        adaptiveOutput.writeBytes(bytes)
     }
 }
 
