@@ -39,8 +39,8 @@ val r8CandidateVersionCode = providers.gradleProperty("r8CandidateVersionCode")
 if (r8CandidateVersionCode != null && !enableR8ReleaseCandidate) {
     throw GradleException("r8CandidateVersionCode is valid only for an R8 Release candidate.")
 }
-if (r8CandidateVersionCode != null && r8CandidateVersionCode <= 99) {
-    throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 99.")
+if (r8CandidateVersionCode != null && r8CandidateVersionCode <= 100) {
+    throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 100.")
 }
 android {
     namespace = "com.anwar.mofakira"
@@ -56,8 +56,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 99
-        versionName = "0.10.80"
+        versionCode = 100
+        versionName = "0.10.81"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Apply any explicit CI instrumentation filter through the Android
