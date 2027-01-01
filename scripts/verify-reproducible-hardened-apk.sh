@@ -13,12 +13,10 @@ ENTRY_DIFF="$ROOT/android/app/build/reports/reproducibility/hardened-apk-entry-d
 ZIP_META_DIFF="$ROOT/android/app/build/reports/reproducibility/hardened-apk-zip-metadata-diff.txt"
 
 for required_rule in \
-  '-keep class androidx.tracing.** { *; }' \
-  '-keep class kotlin.** { *; }' \
   '-keep class com.anwar.mofakira.NativeCoreBridge { *; }' \
   '-keep class com.anwar.mofakira.NativeCoreBridge$Companion { *; }'; do
   if ! grep -Fq -- "$required_rule" "$ROOT/android/app/proguard-rules.pro"; then
-    echo "Hardened app R8 runtime keep rule is missing: $required_rule" >&2
+    echo "Hardened app R8 JNI keep rule is missing: $required_rule" >&2
     exit 1
   fi
 done
@@ -30,6 +28,16 @@ for required_rule in \
   '-keep class com.anwar.mofakira.NativeR8WitnessInstrumentedTest { *; }'; do
   if ! grep -Fq -- "$required_rule" "$ROOT/android/app/proguard-android-test-rules.pro"; then
     echo "Hardened test APK R8 runtime keep rule is missing: $required_rule" >&2
+    exit 1
+  fi
+done
+
+
+for test_only_rule in \
+  '-keep class kotlin.** { *; }' \
+  '-keep class androidx.tracing.** { *; }'; do
+  if grep -Fq -- "$test_only_rule" "$ROOT/android/app/proguard-rules.pro"; then
+    echo "Test-only R8 keep rule leaked into production app rules: $test_only_rule" >&2
     exit 1
   fi
 done
