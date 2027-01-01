@@ -66,8 +66,13 @@ assert.ok(r8CiCandidate.includes('"$CANDIDATE_CODE" == "$SOURCE_CODE"'), "CI can
 assert.match(mainManifest, /android:name=".NativeAppGateActivity"[\s\S]*?android:exported="true"[\s\S]*?android.intent.action.MAIN[\s\S]*?android.intent.category.LAUNCHER/);
 assert.ok(r8CiCandidate.includes('LAUNCHER_ACTIVITY="$(sed -n "'));
 assert.ok(r8CiCandidate.includes('"$LAUNCHER_ACTIVITY" == "$ANDROID_PACKAGE.NativeAppGateActivity"'));
-assert.ok(r8CiCandidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY"'));
-assert.ok(r8CiCandidate.includes('grep -Fq "Status: ok"'));
+// NativeAppGateActivity is a transient router: validate dispatch and the
+// persistent app process, not a wait for the router itself to remain resumed.
+assert.ok(r8CiCandidate.includes('adb shell am start -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY"'));
+assert.doesNotMatch(r8CiCandidate, /adb shell am start -W/);
+assert.ok(r8CiCandidate.includes("START_STATUS=$?"));
+assert.ok(r8CiCandidate.includes('adb shell cmd package resolve-activity --brief'));
+assert.ok(r8CiCandidate.includes('adb shell pidof "$ANDROID_PACKAGE"'));
 assert.doesNotMatch(r8CiCandidate, /adb shell monkey -p/);
 assert.match(gradle, /r8CandidateVersionCode/);
 assert.doesNotMatch(r8Candidate, /No class filter is supplied/);
@@ -182,8 +187,12 @@ assert.match(r8ReleaseIntegrityTest, /NativeRuntimeIntegrityGuard\.verify/);
 assert.match(r8Candidate, /adb install -r "\$CANDIDATE_APK"/);
 assert.ok(r8Candidate.includes('LAUNCHER_ACTIVITY="$(sed -n "'));
 assert.ok(r8Candidate.includes('PREVIOUS_LAUNCHER_ACTIVITY="$(sed -n "'));
-assert.ok(r8Candidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/$PREVIOUS_LAUNCHER_ACTIVITY"'));
-assert.ok(r8Candidate.includes('adb shell am start -W -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY"'));
+assert.ok(r8Candidate.includes('adb shell am start -n "$ANDROID_PACKAGE/$PREVIOUS_LAUNCHER_ACTIVITY"'));
+assert.ok(r8Candidate.includes('adb shell am start -n "$ANDROID_PACKAGE/$LAUNCHER_ACTIVITY"'));
+assert.doesNotMatch(r8Candidate, /adb shell am start -W/);
+assert.ok(r8Candidate.includes("PREVIOUS_START_STATUS=$?"));
+assert.ok(r8Candidate.includes("CANDIDATE_START_STATUS=$?"));
+assert.ok(r8Candidate.includes('adb shell pidof "$ANDROID_PACKAGE"'));
 assert.doesNotMatch(r8Candidate, /adb shell monkey -p/);
 assert.match(r8Candidate, /apk_published=false/);
 assert.match(r8Candidate, /ANWAR_SOURCE_BRANCH/);
