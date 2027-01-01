@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
+from concurrent.futures import Executor, ThreadPoolExecutor
 from pathlib import Path
+from typing import Callable, Iterable, TypeVar
+
+_PARALLEL_BATCH_SIZE = 64
+_MAX_JAVAP_WORKERS = min(8, max(1, os.cpu_count() or 1))
+_T = TypeVar("_T")
+_R = TypeVar("_R")
 
 CALL_RE = re.compile(
     r"// (?:InterfaceMethod|Method) (?P<symbol>[^:]+):(?P<descriptor>\([^)]*\)\S+)\s*$"
@@ -54,6 +62,51 @@ def approved_keep_all_classes(rule_paths: list[Path]) -> set[str]:
             raise SystemExit(f"[FAIL] Approved R8 rules file does not exist: {path}")
         results.update(parse_approved_keep_all_classes(path.read_text(encoding="utf-8")))
     return results
+
+
+def ordered_parallel_map(
+    executor: Executor,
+    function: Callable[[_T], _R],
+    items: Iterable[_T],
+    batch_size: int = _PARALLEL_BATCH_SIZE,
+) -> Iterable[_R]:
+    """Run bounded batches concurrently while preserving input/result order."""
+    if batch_size < 1:
+        raise ValueError("batch_size must be positive")
+    batch: list[_T] = []
+    for item in items:
+        batch.append(item)
+        if len(batch) == batch_size:
+            yield from executor.map(function, batch)
+            batch.clear()
+    if batch:
+        yield from executor.map(function, batch)
+
+
+def _inspect_compiled_class(
+    item: tuple[Path, str],
+    classpath: str,
+) -> tuple[str, int, str, str]:
+    _class_file, binary_name = item
+    proc = subprocess.run(
+        ["javap", "-classpath", classpath, "-v", "-c", "-p", binary_name],
+        check=False, capture_output=True, text=True
+    )
+    return binary_name, proc.returncode, proc.stdout, proc.stderr
+
+
+def _inspect_library_class(
+    target: str,
+    android_jars: list[Path],
+) -> tuple[str, set[tuple[str, str]]]:
+    for android_jar in android_jars:
+        proc = subprocess.run(
+            ["javap", "-classpath", str(android_jar), "-s", "-p", target],
+            check=False, capture_output=True, text=True
+        )
+        if proc.returncode == 0:
+            return target, method_signatures(proc.stdout)
+    return target, set()
 
 
 def method_signatures(javap_output: str) -> set[tuple[str, str]]:
@@ -103,41 +156,46 @@ def main() -> int:
 
     explicit_keep_all_classes = approved_keep_all_classes(args.rules)
 
-    for _class_file, binary_name in classes:
-        proc = subprocess.run(
-            ["javap", "-classpath", classpath, "-v", "-c", "-p", binary_name],
-            check=False, capture_output=True, text=True
+    # javap starts one JVM process per class. Run a small, fixed number in
+    # parallel and consume bounded batches in the original sorted class order.
+    # This changes runtime only; every class is still inspected and errors still fail closed.
+    with ThreadPoolExecutor(max_workers=_MAX_JAVAP_WORKERS) as executor:
+        inspections = ordered_parallel_map(
+            executor,
+            lambda item: _inspect_compiled_class(item, classpath),
+            classes,
         )
-        if proc.returncode != 0:
-            errors.append(f"{binary_name}: {proc.stderr.strip()}")
-            continue
-
-        # Only a class-level @Keep annotation authorizes all members of the class.
-        # Method-level annotations do not silently widen to the containing class.
-        if has_class_keep_annotation(proc.stdout):
-            keep_classes.add(binary_name)
-
-        current_member = "<unknown>"
-        for line in proc.stdout.splitlines():
-            signature = line.strip()
-            if signature.startswith(("public ", "protected ", "private ")) and signature.endswith(";") and "(" in signature:
-                before_args = signature.split("(", 1)[0].strip()
-                tokens = before_args.split()
-                current_member = tokens[-1].rsplit(".", 1)[-1] if tokens else current_member
-
-            match = CALL_RE.search(line)
-            if not match:
+        for binary_name, returncode, javap_output, javap_error in inspections:
+            if returncode != 0:
+                errors.append(f"{binary_name}: {javap_error.strip()}")
                 continue
-            symbol = match.group("symbol").strip()
-            if "." not in symbol:
-                continue
-            owner, member = symbol.rsplit(".", 1)
-            owner = owner.replace("/", ".").rstrip('"')
-            member = member.strip('"')
-            descriptor = match.group("descriptor").strip()
-            if not owner or not member or not descriptor.startswith("("):
-                continue
-            calls.add((owner, member, descriptor, binary_name + "#" + current_member))
+
+            # Only a class-level @Keep annotation authorizes all members of the class.
+            # Method-level annotations do not silently widen to the containing class.
+            if has_class_keep_annotation(javap_output):
+                keep_classes.add(binary_name)
+
+            current_member = "<unknown>"
+            for line in javap_output.splitlines():
+                signature = line.strip()
+                if signature.startswith(("public ", "protected ", "private ")) and signature.endswith(";") and "(" in signature:
+                    before_args = signature.split("(", 1)[0].strip()
+                    tokens = before_args.split()
+                    current_member = tokens[-1].rsplit(".", 1)[-1] if tokens else current_member
+
+                match = CALL_RE.search(line)
+                if not match:
+                    continue
+                symbol = match.group("symbol").strip()
+                if "." not in symbol:
+                    continue
+                owner, member = symbol.rsplit(".", 1)
+                owner = owner.replace("/", ".").rstrip('"')
+                member = member.strip('"')
+                descriptor = match.group("descriptor").strip()
+                if not owner or not member or not descriptor.startswith("("):
+                    continue
+                calls.add((owner, member, descriptor, binary_name + "#" + current_member))
 
     if errors:
         raise SystemExit("[FAIL] javap could not inspect every compiled class:\n" + "\n".join(errors))
@@ -164,18 +222,19 @@ def main() -> int:
     android_jars = [Path(entry) for entry in args.classpath if entry.endswith(".jar")]
     library_baseline: set[tuple[str, str, str]] = set()
     compiled_names = {name for _, name in classes}
-    for target in sorted({target for target, _, _ in observed_symbols if target not in compiled_names}):
-        for android_jar in android_jars:
-            proc = subprocess.run(
-                ["javap", "-classpath", str(android_jar), "-s", "-p", target],
-                check=False, capture_output=True, text=True
-            )
-            if proc.returncode == 0:
-                declared = method_signatures(proc.stdout)
-                for call_target, member, descriptor in observed_symbols:
-                    if call_target == target and (member, descriptor) in declared:
-                        library_baseline.add((call_target, member, descriptor))
-                break
+    library_targets = sorted(
+        {target for target, _, _ in observed_symbols if target not in compiled_names}
+    )
+    with ThreadPoolExecutor(max_workers=_MAX_JAVAP_WORKERS) as executor:
+        library_inspections = ordered_parallel_map(
+            executor,
+            lambda target: _inspect_library_class(target, android_jars),
+            library_targets,
+        )
+        for target, declared in library_inspections:
+            for call_target, member, descriptor in observed_symbols:
+                if call_target == target and (member, descriptor) in declared:
+                    library_baseline.add((call_target, member, descriptor))
 
     ordered_calls = [
         {"target": target, "member": member, "descriptor": descriptor, "caller": caller}
