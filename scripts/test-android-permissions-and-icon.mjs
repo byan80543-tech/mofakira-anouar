@@ -45,15 +45,15 @@ assert.match(manifest, /android:roundIcon="@mipmap\/ic_launcher"/);
 assert.doesNotMatch(manifest, /RECORD_AUDIO|android\.hardware\.microphone|android\.speech\.RecognitionService/,
   "the native Android app no longer declares microphone permission, hardware use or a speech-recognition service query");
 
-assert.match(adaptiveIcon, /<adaptive-icon[\\s\\S]*?<background[\\s\\S]*?<foreground/);
+assert.match(adaptiveIcon, /<adaptive-icon[\s\S]*?<background[\s\S]*?<foreground/);
 assert.doesNotMatch(adaptiveIcon, /<monochrome/, "the approved full notebook artwork remains the adaptive launcher identity");
-assert.match(adaptiveIcon, /<background android:drawable="@color\\/anwar_icon_background"\\s*\\/>/,
+assert.match(adaptiveIcon, /<background android:drawable="@color\/anwar_icon_background"\s*\/>/,
   "the adaptive icon uses the stable deep-navy background layer");
-assert.match(adaptiveIcon, /<foreground android:drawable="@drawable\\/ic_launcher_adaptive_foreground"\\s*\\/>/,
+assert.match(adaptiveIcon, /<foreground android:drawable="@drawable\/ic_launcher_adaptive_foreground"\s*\/>/,
   "the adaptive foreground uses the separately scaled safe-area artwork");
-assert.match(fallbackIcon, /<bitmap[\\s\\S]*?android:src="@drawable\\/ic_launcher_user_selected"/,
+assert.match(fallbackIcon, /<bitmap[\s\S]*?android:src="@drawable\/ic_launcher_user_selected"/,
   "legacy launchers use the full selected artwork");
-assert.match(colors, /<color name="anwar_icon_background">#0B1428<\\/color>/);
+assert.match(colors, /<color name="anwar_icon_background">#0B1428<\/color>/);
 assert.match(colors, /#D7B05D/);
 assert.ok(!fs.existsSync(retiredIconArtworkPath), "the superseded pen-led launcher artwork is removed");
 function verifyLauncherArtwork(bytes, length, sha, label) {
