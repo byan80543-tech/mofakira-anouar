@@ -9,6 +9,7 @@ const read = (path) => readFile(resolve(repositoryRoot, path), "utf8");
 const gradle = await read("android/app/build.gradle.kts");
 const appRules = await read("android/app/proguard-rules.pro");
 const testRules = await read("android/app/proguard-android-test-rules.pro");
+const hardenedRuntimeRules = await read("android/app/proguard-rules-hardened-test-runtime.pro");
 
 const releaseStart = gradle.indexOf('getByName("release")');
 const hardenedStart = gradle.indexOf('create("hardened")', releaseStart);
@@ -34,6 +35,14 @@ assert.match(releaseBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-te
 const hardenedBlock = gradle.slice(hardenedStart, gradle.indexOf("\n        }", hardenedStart));
 assert.match(hardenedBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-test-rules\.pro"\)/,
   "The minified hardened instrumentation APK must retain AndroidX Test runner dependencies.");
+assert.match(hardenedBlock, /proguardFiles\\(rootProject\\.file\\("proguard-rules-hardened-test-runtime\\.pro"\\)\\)/,
+  "The hardened target APK must preserve runtime dependencies loaded by AndroidJUnitRunner.");
+assert.doesNotMatch(releaseBlock, /proguard-rules-hardened-test-runtime\\.pro/,
+  "Hardened instrumentation runtime rules must never enter the public Release APK.");
+assert.match(hardenedRuntimeRules, /-keep class kotlin\\.\\*\\* \\{ \\*; \\}/,
+  "The isolated hardened target must preserve Kotlin runtime classes used by AndroidX Test.");
+assert.match(hardenedRuntimeRules, /-keep class androidx\\.tracing\\.\\*\\* \\{ \\*; \\}/,
+  "The isolated hardened target must preserve AndroidX tracing loaded by AndroidJUnitRunner.");
 assert.match(gradle, /androidTestImplementation\("androidx\.tracing:tracing:1\.2\.0"\)/,
   "AndroidX Test Runner tracing must be available to the instrumentation APK.");
 
@@ -51,5 +60,5 @@ assert.ok(appRules.includes("-keep class com.anwar.mofakira.NativeCoreBridge { *
   "The exact JNI bridge preservation rule must remain in the app rules.");
 
 console.log("[PASS] Official Golden Release is permanently R8-minified and resource-shrunk.");
-console.log("[PASS] Test-runner Keep rules are isolated from production app rules.");
+console.log("[PASS] Test APK and hardened target preserve runner runtime dependencies without affecting public Release.");
 console.log("[PASS] Official release identity and candidate-only forward version guard are consistent.");
