@@ -62,7 +62,7 @@ gradle -p android "${GRADLE_CANDIDATE_ARGS[@]}" \
 # Feed licence acceptance through a finite here-string, not `yes | sdkmanager`.
 # sdkmanager exits as soon as all licences are accepted; then `yes` receives
 # SIGPIPE. With this script's pipefail setting that harmless SIGPIPE aborts CI.
-sdkmanager --licenses <<< "$(printf 'y\\n%.0s' {1..100})" >/dev/null
+sdkmanager --licenses <<< "$(printf 'y\n%.0s' {1..100})" >/dev/null
 sdkmanager "emulator" "system-images;android-35;default;x86_64"
 mkdir -p "$AVD_HOME"
 export ANDROID_AVD_HOME="$AVD_HOME"
