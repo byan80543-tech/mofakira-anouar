@@ -31,6 +31,12 @@ assert.doesNotMatch(releaseBlock, /isMinifyEnabled\s*=\s*enableR8ReleaseCandidat
 assert.match(releaseBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-test-rules\.pro"\)/,
   "Instrumentation-specific preservation rules must remain scoped to the test APK.");
 
+const hardenedBlock = gradle.slice(hardenedStart, gradle.indexOf("\n        }", hardenedStart));
+assert.match(hardenedBlock, /testProguardFiles\s*\+=\s*file\("proguard-android-test-rules\.pro"\)/,
+  "The minified hardened instrumentation APK must retain AndroidX Test runner dependencies.");
+assert.match(gradle, /androidTestImplementation\("androidx\.tracing:tracing:1\.2\.0"\)/,
+  "AndroidX Test Runner tracing must be available to the instrumentation APK.");
+
 for (const rule of [
   "-keep class kotlin.** { *; }",
   "-keep class androidx.tracing.** { *; }"
