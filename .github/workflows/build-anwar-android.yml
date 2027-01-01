@@ -301,7 +301,7 @@ jobs:
             find "$HOME/.android" "$HOME/.config/.android" "$ANDROID_AVD_HOME" -maxdepth 3 -name "anwar-native-clock-api35.ini" -print 2>/dev/null || true
             exit 1
           fi
-          "$ANDROID_HOME/emulator/emulator" -avd anwar-native-clock-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data -memory 3072 -cores 2 -accel auto > "$EMULATOR_LOG" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd anwar-native-clock-api35 -no-window -no-audio -no-boot-anim -gpu software -no-snapshot -wipe-data -memory 3072 -cores 2 -accel auto > "$EMULATOR_LOG" 2>&1 &
           EMULATOR_PID=$!
 
           if ! timeout 180s adb wait-for-device; then
