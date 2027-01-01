@@ -14,6 +14,35 @@ if (releaseCertificateSha256.isNotEmpty() &&
 ) {
     throw GradleException("ANWAR_RELEASE_CERT_SHA256 must be a 64-character SHA-256 fingerprint.")
 }
+
+// The official Release profile remains unminified by default. CI may set this
+// explicit flag to run a signed, non-published R8 candidate using the exact
+// Release build type, application ID, version, and runtime certificate pin.
+val enableR8ReleaseCandidate = providers.gradleProperty("enableR8ReleaseCandidate")
+    .map { value ->
+        value.toBooleanStrictOrNull()
+            ?: throw GradleException("enableR8ReleaseCandidate must be true or false.")
+    }
+    .orElse(false)
+    .get()
+
+/*
+ * A signed R8 upgrade candidate may use a temporary versionCode greater than
+ * the currently published APK. This override is candidate-only and never
+ * changes the official Golden versionCode used by normal Release builds.
+ */
+val r8CandidateVersionCode = providers.gradleProperty("r8CandidateVersionCode")
+    .map { value ->
+        value.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw GradleException("r8CandidateVersionCode must be a positive integer.")
+    }
+    .orNull
+if (r8CandidateVersionCode != null && !enableR8ReleaseCandidate) {
+    throw GradleException("r8CandidateVersionCode is valid only for an R8 Release candidate.")
+}
+if (r8CandidateVersionCode != null && r8CandidateVersionCode <= 97) {
+    throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 97.")
+}
 android {
     namespace = "com.anwar.mofakira"
     buildFeatures {
@@ -32,6 +61,15 @@ android {
         versionName = "0.10.78"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Apply any explicit CI instrumentation filter through the Android
+        // Gradle DSL for focused Hardened and signed Release candidate runs.
+        // A plain -P property is not forwarded to AndroidJUnitRunner.
+        val releaseCandidateTestFilter = providers.gradleProperty(
+            "android.testInstrumentationRunnerArguments.class"
+        ).orNull?.trim().orEmpty()
+        if (releaseCandidateTestFilter.isNotEmpty()) {
+            testInstrumentationRunnerArguments["class"] = releaseCandidateTestFilter
+        }
     }
     signingConfigs {
         create("release") {
@@ -55,10 +93,19 @@ android {
             // All public updates must retain this one private signing key forever.
             signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"$releaseCertificateSha256\"")
+            // Only the protected CI candidate sets this flag. Normal Release
+            // publishing remains unchanged until the candidate is explicitly approved.
+            isMinifyEnabled = enableR8ReleaseCandidate
+            isShrinkResources = enableR8ReleaseCandidate
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (enableR8ReleaseCandidate) {
+                // The separate instrumentation APK calls this exact ABI by name.
+                // Keep it only for the signed candidate, never for a normal public Release.
+                proguardFiles(rootProject.file("../r8-witness-lab/proguard-r8-release-candidate.pro"))
+            }
             testProguardFiles += file("proguard-android-test-rules.pro")
         }
         create("hardened") {
@@ -217,6 +264,22 @@ android.sourceSets.getByName("hardened").jniLibs.srcDir(nativeCoreJniLibs)
 android.sourceSets.getByName("hardened").assets.srcDir(
     layout.buildDirectory.dir("generated/r8-witness/hardened-assets")
 )
+
+// The signed Release candidate borrows only the hardened witness/probe sources.
+// This source-set wiring exists only when CI explicitly enables the candidate;
+// ordinary Release builds never package the witness, fixture, host activity, or
+// generated evidence, and their R8/resource-shrinking defaults remain unchanged.
+if (enableR8ReleaseCandidate) {
+    android.sourceSets.getByName("release").apply {
+        java.srcDir("src/hardened/java")
+        res.srcDir("src/hardened/res")
+        manifest.srcFile("src/hardened/AndroidManifest.xml")
+        jniLibs.srcDir(nativeCoreJniLibs)
+        assets.srcDir(layout.buildDirectory.dir("generated/r8-witness/release-assets"))
+    }
+    android.sourceSets.getByName("testRelease").java.srcDir("src/testHardened/java")
+    android.sourceSets.getByName("androidTestRelease").java.srcDir("src/androidTestHardened/java")
+}
 // Android Gradle Plugin may register variant lifecycle tasks after this
 // script has begun configuring. Match lazily so Debug and hardened tasks are
 // wired regardless of plugin registration order.
@@ -226,6 +289,9 @@ tasks.configureEach {
     }
     if (name == "preReleaseBuild") {
         dependsOn(verifyReleaseSigningPin)
+        if (enableR8ReleaseCandidate) {
+            dependsOn(buildNativeCoreForAndroid)
+        }
     }
 }
 
@@ -234,6 +300,18 @@ tasks.configureEach {
 androidComponents {
     beforeVariants(selector().withBuildType("hardened")) { variantBuilder ->
         variantBuilder.enableAndroidTest = true
+    }
+    if (enableR8ReleaseCandidate) {
+        beforeVariants(selector().withBuildType("release")) { variantBuilder ->
+            variantBuilder.enableAndroidTest = true
+        }
+    }
+    if (enableR8ReleaseCandidate && r8CandidateVersionCode != null) {
+        onVariants(selector().withBuildType("release")) { variant ->
+            variant.outputs.forEach { output ->
+                output.versionCode.set(r8CandidateVersionCode)
+            }
+        }
     }
 }
 

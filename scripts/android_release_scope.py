@@ -24,6 +24,7 @@ TEST_ONLY_PREFIXES = (
     "android/app/src/hardened/",
     "android/app/src/testHardened/",
     "android/app/src/androidTestHardened/",
+    "android/app/src/androidTestRelease/",
     "r8-witness-lab/",
 )
 
@@ -38,6 +39,90 @@ APPROVED_HARDENED_GRADLE_DIFF = (
     '+android.sourceSets.getByName("hardened").assets.srcDir(',
     '+    layout.buildDirectory.dir("generated/r8-witness/hardened-assets")',
     "+)",
+)
+
+# Exact CI-only switch that adds the isolated R8 witness to the real Release
+# build type for a signed, non-published candidate. Its default is false, so
+# this diff does not change the production APK or trigger a public app update.
+APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF = (
+    "+",
+    "+// The official Release profile remains unminified by default. CI may set this",
+    "+// explicit flag to run a signed, non-published R8 candidate using the exact",
+    "+// Release build type, application ID, version, and runtime certificate pin.",
+    "+val enableR8ReleaseCandidate = providers.gradleProperty(\"enableR8ReleaseCandidate\")",
+    "+    .map { value ->",
+    "+        value.toBooleanStrictOrNull()",
+    "+            ?: throw GradleException(\"enableR8ReleaseCandidate must be true or false.\")",
+    "+    }",
+    "+    .orElse(false)",
+    "+    .get()",
+    "+",
+    "+/*",
+    "+ * A signed R8 upgrade candidate may use a temporary versionCode greater than",
+    "+ * the currently published APK. This override is candidate-only and never",
+    "+ * changes the official Golden versionCode used by normal Release builds.",
+    "+ */",
+    "+val r8CandidateVersionCode = providers.gradleProperty(\"r8CandidateVersionCode\")",
+    "+    .map { value ->",
+    "+        value.toIntOrNull()?.takeIf { it > 0 }",
+    "+            ?: throw GradleException(\"r8CandidateVersionCode must be a positive integer.\")",
+    "+    }",
+    "+    .orNull",
+    "+if (r8CandidateVersionCode != null && !enableR8ReleaseCandidate) {",
+    "+    throw GradleException(\"r8CandidateVersionCode is valid only for an R8 Release candidate.\")",
+    "+}",
+    "+if (r8CandidateVersionCode != null && r8CandidateVersionCode <= 97) {",
+    "+    throw GradleException(\"r8CandidateVersionCode must exceed the official Golden versionCode 97.\")",
+    "+}",
+    "+        // Apply any explicit CI instrumentation filter through the Android",
+    "+        // Gradle DSL for focused Hardened and signed Release candidate runs.",
+    "+        // A plain -P property is not forwarded to AndroidJUnitRunner.",
+    "+        val releaseCandidateTestFilter = providers.gradleProperty(",
+    "+            \"android.testInstrumentationRunnerArguments.class\"",
+    "+        ).orNull?.trim().orEmpty()",
+    "+        if (releaseCandidateTestFilter.isNotEmpty()) {",
+    "+            testInstrumentationRunnerArguments[\"class\"] = releaseCandidateTestFilter",
+    "+        }",
+    "+            // Only the protected CI candidate sets this flag. Normal Release",
+    "+            // publishing remains unchanged until the candidate is explicitly approved.",
+    "+            isMinifyEnabled = enableR8ReleaseCandidate",
+    "+            isShrinkResources = enableR8ReleaseCandidate",
+    "+            if (enableR8ReleaseCandidate) {",
+    "+                // The separate instrumentation APK calls this exact ABI by name.",
+    "+                // Keep it only for the signed candidate, never for a normal public Release.",
+    "+                proguardFiles(rootProject.file(\"../r8-witness-lab/proguard-r8-release-candidate.pro\"))",
+    "+            }",
+    "+",
+    "+// The signed Release candidate borrows only the hardened witness/probe sources.",
+    "+// This source-set wiring exists only when CI explicitly enables the candidate;",
+    "+// ordinary Release builds never package the witness, fixture, host activity, or",
+    "+// generated evidence, and their R8/resource-shrinking defaults remain unchanged.",
+    "+if (enableR8ReleaseCandidate) {",
+    "+    android.sourceSets.getByName(\"release\").apply {",
+    "+        java.srcDir(\"src/hardened/java\")",
+    "+        res.srcDir(\"src/hardened/res\")",
+    "+        manifest.srcFile(\"src/hardened/AndroidManifest.xml\")",
+    "+        jniLibs.srcDir(nativeCoreJniLibs)",
+    "+        assets.srcDir(layout.buildDirectory.dir(\"generated/r8-witness/release-assets\"))",
+    "+    }",
+    "+    android.sourceSets.getByName(\"testRelease\").java.srcDir(\"src/testHardened/java\")",
+    "+    android.sourceSets.getByName(\"androidTestRelease\").java.srcDir(\"src/androidTestHardened/java\")",
+    "+}",
+    "+        if (enableR8ReleaseCandidate) {",
+    "+            dependsOn(buildNativeCoreForAndroid)",
+    "+        }",
+    "+    if (enableR8ReleaseCandidate) {",
+    "+        beforeVariants(selector().withBuildType(\"release\")) { variantBuilder ->",
+    "+            variantBuilder.enableAndroidTest = true",
+    "+        }",
+    "+    }",
+    "+    if (enableR8ReleaseCandidate && r8CandidateVersionCode != null) {",
+    "+        onVariants(selector().withBuildType(\"release\")) { variant ->",
+    "+            variant.outputs.forEach { output ->",
+    "+                output.versionCode.set(r8CandidateVersionCode)",
+    "+            }",
+    "+        }",
+    "+    }",
 )
 
 
@@ -66,7 +151,10 @@ def has_android_release_impact(
     gradle_changes = changed_content_lines(gradle_diff)
     for path in changed_files:
         if path == "android/app/build.gradle.kts":
-            if gradle_changes == APPROVED_HARDENED_GRADLE_DIFF:
+            if gradle_changes in (
+                APPROVED_HARDENED_GRADLE_DIFF,
+                APPROVED_R8_RELEASE_CANDIDATE_GRADLE_DIFF,
+            ):
                 continue
             return True
         if is_test_only_path(path):
