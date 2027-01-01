@@ -180,6 +180,8 @@ jobs:
         run: node scripts/test-android-shadow-ledger.mjs
       - name: Validate release signing pin and runtime integrity guards
         run: node scripts/test-native-runtime-integrity.mjs
+      - name: Verify production Release R8 and test-only rule boundaries
+        run: node scripts/test-android-release-minification.mjs
       - name: Validate signed Release R8 candidate script syntax
         shell: bash
         run: |
