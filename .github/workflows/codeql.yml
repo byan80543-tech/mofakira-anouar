@@ -65,6 +65,29 @@ jobs:
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Install the pinned Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/install-pinned-android-ndk.sh
+          bash -n scripts/test-install-pinned-android-ndk.sh
+          bash scripts/test-install-pinned-android-ndk.sh
+          bash scripts/install-pinned-android-ndk.sh 27.2.12479018
+
+      - name: Install pinned Rust toolchain and cargo-ndk
+        working-directory: android/native-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.89.0 --profile minimal \\
+            --target aarch64-linux-android \\
+            --target armv7-linux-androideabi \\
+            --target x86_64-linux-android \\
+            --target i686-linux-android
+          rustup default 1.89.0
+          rustc --version
+          cargo install cargo-ndk --version 3.5.4 --locked
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
