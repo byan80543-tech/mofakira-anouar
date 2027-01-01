@@ -15,9 +15,9 @@ if (releaseCertificateSha256.isNotEmpty() &&
     throw GradleException("ANWAR_RELEASE_CERT_SHA256 must be a 64-character SHA-256 fingerprint.")
 }
 
-// The official Release profile remains unminified by default. CI may set this
-// explicit flag to run a signed, non-published R8 candidate using the exact
-// Release build type, application ID, version, and runtime certificate pin.
+// CI may set this flag to add the isolated Runtime Witness and instrumentation
+// fixtures to the already-minified Release variant for non-published validation.
+// Official Release builds always use R8 and resource shrinking.
 val enableR8ReleaseCandidate = providers.gradleProperty("enableR8ReleaseCandidate")
     .map { value ->
         value.toBooleanStrictOrNull()
@@ -40,8 +40,8 @@ val r8CandidateVersionCode = providers.gradleProperty("r8CandidateVersionCode")
 if (r8CandidateVersionCode != null && !enableR8ReleaseCandidate) {
     throw GradleException("r8CandidateVersionCode is valid only for an R8 Release candidate.")
 }
-if (r8CandidateVersionCode != null && r8CandidateVersionCode <= 97) {
-    throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 97.")
+if (r8CandidateVersionCode != null && r8CandidateVersionCode <= 98) {
+    throw GradleException("r8CandidateVersionCode must exceed the official Golden versionCode 98.")
 }
 android {
     namespace = "com.anwar.mofakira"
@@ -57,8 +57,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 97
-        versionName = "0.10.78"
+        versionCode = 98
+        versionName = "0.10.79"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Apply any explicit CI instrumentation filter through the Android
@@ -93,10 +93,10 @@ android {
             // All public updates must retain this one private signing key forever.
             signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"$releaseCertificateSha256\"")
-            // Only the protected CI candidate sets this flag. Normal Release
-            // publishing remains unchanged until the candidate is explicitly approved.
-            isMinifyEnabled = enableR8ReleaseCandidate
-            isShrinkResources = enableR8ReleaseCandidate
+            // R8 and resource shrinking are now the official Release defaults.
+            // The candidate flag below adds only the isolated proof/test sources.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -268,7 +268,7 @@ android.sourceSets.getByName("hardened").assets.srcDir(
 // The signed Release candidate borrows only the hardened witness/probe sources.
 // This source-set wiring exists only when CI explicitly enables the candidate;
 // ordinary Release builds never package the witness, fixture, host activity, or
-// generated evidence, and their R8/resource-shrinking defaults remain unchanged.
+// generated evidence. R8 remains enabled in both paths.
 if (enableR8ReleaseCandidate) {
     android.sourceSets.getByName("release").apply {
         java.srcDir("src/hardened/java")
