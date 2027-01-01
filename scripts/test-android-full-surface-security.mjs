@@ -143,9 +143,9 @@ assert.doesNotMatch(media, /getSharedPreferences\(PREFS/);
 // Verify the APK's own signer before allowing the Android installer to open.
 assert.match(updateManager, /GET_SIGNING_CERTIFICATES/);
 assert.match(updateManager, /GET_SIGNATURES/);
-assert.match(updateManager, /archiveInfo\\.signingInfo\\?\\.apkContentsSigners/);
-assert.match(updateManager, /NativeRuntimeIntegrityGuard\\.matchesFingerprint/);
-assert.match(updateManager, /BuildConfig\\.EXPECTED_SIGNING_CERT_SHA256/);
+assert.match(updateManager, /archiveInfo\.signingInfo\?\.apkContentsSigners/);
+assert.match(updateManager, /NativeRuntimeIntegrityGuard\.matchesFingerprint/);
+assert.match(updateManager, /BuildConfig\.EXPECTED_SIGNING_CERT_SHA256/);
 // The separately installed AnouarX file entry validates content URI shape,
 // wrapper format, envelope cryptography and payload before accepting bytes.
 assert.match(standaloneManifest, /android:name=".AnouarXActivity"[\s\S]*?android:exported="true"/);
