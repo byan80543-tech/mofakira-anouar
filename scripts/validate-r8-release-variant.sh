@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eEuo pipefail
+
+# Preserve the exact failing shell command in CI logs; never print secret values.
+trap 'status=$?; printf "::error::R8 Release candidate command failed (exit %s): %s\\n" "$status" "$BASH_COMMAND" >&2' ERR
 
 ANDROID_PACKAGE="com.anwar.mofakira"
 BUILD_DIR="android/app/build"
