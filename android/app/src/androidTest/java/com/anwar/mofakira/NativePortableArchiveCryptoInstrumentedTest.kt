@@ -118,27 +118,29 @@ class NativePortableArchiveCryptoInstrumentedTest {
         var output: ByteArray? = null
         try {
             encryptor.init(true, AEADParameters(keyParameter, 128, nonce, aad))
-            output = ByteArray(encryptor.getOutputSize(plaintext.size))
-            var written = encryptor.processBytes(plaintext, 0, plaintext.size, output, 0)
-            written += encryptor.doFinal(output, written)
+            val encryptedOutput = ByteArray(encryptor.getOutputSize(plaintext.size))
+            output = encryptedOutput
+            var written = encryptor.processBytes(plaintext, 0, plaintext.size, encryptedOutput, 0)
+            written += encryptor.doFinal(encryptedOutput, written)
             assertEquals(expectedCiphertextAndTag.size, written)
-            assertArrayEquals(expectedCiphertextAndTag, output.copyOf(written))
+            assertArrayEquals(expectedCiphertextAndTag, encryptedOutput.copyOf(written))
 
             val decryptKey = KeyParameter(key)
             val decryptor = XChaCha20Poly1305()
             var recovered: ByteArray? = null
             try {
                 decryptor.init(false, AEADParameters(decryptKey, 128, nonce, aad))
-                recovered = ByteArray(decryptor.getOutputSize(expectedCiphertextAndTag.size))
+                val recoveredOutput = ByteArray(decryptor.getOutputSize(expectedCiphertextAndTag.size))
+                recovered = recoveredOutput
                 var recoveredLength = decryptor.processBytes(
                     expectedCiphertextAndTag,
                     0,
                     expectedCiphertextAndTag.size,
-                    recovered,
+                    recoveredOutput,
                     0
                 )
-                recoveredLength += decryptor.doFinal(recovered, recoveredLength)
-                assertArrayEquals(plaintext, recovered.copyOf(recoveredLength))
+                recoveredLength += decryptor.doFinal(recoveredOutput, recoveredLength)
+                assertArrayEquals(plaintext, recoveredOutput.copyOf(recoveredLength))
             } finally {
                 decryptKey.key.fill(0)
                 recovered?.fill(0)
