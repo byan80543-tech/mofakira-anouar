@@ -1,6 +1,8 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import android.os.Build
+import android.security.keystore.StrongBoxUnavailableException
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.system.Os
@@ -279,7 +281,7 @@ internal object NativeEncryptedFileStore {
             KeyProperties.KEY_ALGORITHM_AES,
             "AndroidKeyStore"
         )
-        val spec = KeyGenParameterSpec.Builder(
+        val builder = KeyGenParameterSpec.Builder(
             KEY_ALIAS,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         )
@@ -287,8 +289,27 @@ internal object NativeEncryptedFileStore {
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setRandomizedEncryptionRequired(true)
-            .build()
-        generator.init(spec)
+
+        // Prefer an isolated StrongBox key for new encrypted documents when the
+        // device provides it. Existing aliases are returned above and are never
+        // rotated here, preserving access to every previously encrypted file.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                builder.setIsStrongBoxBacked(true)
+                generator.init(builder.build())
+                return generator.generateKey()
+            } catch (unavailable: StrongBoxUnavailableException) {
+                // Some devices expose StrongBox but cannot create this key there.
+                // Remove only a partially created alias, then safely fall back to
+                // the ordinary Android Keystore provider.
+                runCatching {
+                    if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS)
+                }
+                builder.setIsStrongBoxBacked(false)
+            }
+        }
+
+        generator.init(builder.build())
         return generator.generateKey()
     }
 
