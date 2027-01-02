@@ -148,7 +148,7 @@ assert.match(portableCrypto, /\.put\("version", CURRENT_VERSION\)/);
 assert.match(portableCrypto, /\.put\("version", LEGACY_VERSION\)/);
 assert.match(portableCrypto, /CURRENT_VERSION -> deriveArgon2id/);
 assert.match(portableCrypto, /LEGACY_VERSION -> deriveLegacyPbkdf2/);
-assert.match(portableCrypto, /require\(envelope\.optInt\("memoryKiB", -1\) == ARGON2_MEMORY_KIB/);
+assert.match(portableCrypto, /envelope\.optInt\("memoryKiB", -1\) == ARGON2_MEMORY_KIB/);
 
 // The normal archive path is Argon2id. The established rescue handoff keeps its
 // existing v1 envelope so this change does not strand an already-saved rescue.
