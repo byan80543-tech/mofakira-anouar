@@ -294,6 +294,35 @@ class NativePortableArchiveCryptoInstrumentedTest {
     }
 
     @Test
+    fun wrongPassphraseCannotDecryptV3Envelope() {
+        val correctPassword = "Anwar-Portable-Archive-2027!".toCharArray()
+        val wrongPassword = "Anwar-Portable-Archive-2028!".toCharArray()
+        val plaintext = "A wrong passphrase must never reveal the archive contents."
+            .toByteArray(StandardCharsets.UTF_8)
+        try {
+            val envelope = NativePortableArchiveCrypto.encrypt(
+                correctPassword,
+                plaintext,
+                maxPlaintextBytes = 1024 * 1024,
+                maxCiphertextBytes = 1024 * 1024
+            )
+
+            assertThrows(Exception::class.java) {
+                NativePortableArchiveCrypto.decrypt(
+                    wrongPassword,
+                    envelope,
+                    maxPlaintextBytes = 1024 * 1024,
+                    maxCiphertextBytes = 1024 * 1024
+                )
+            }
+        } finally {
+            correctPassword.fill('\\u0000')
+            wrongPassword.fill('\\u0000')
+            plaintext.fill(0)
+        }
+    }
+
+    @Test
     fun bouncyCastleArgon2idMatchesRfc9106ReferenceVector() {
         val password = ByteArray(32) { 0x01 }
         val salt = ByteArray(16) { 0x02 }
