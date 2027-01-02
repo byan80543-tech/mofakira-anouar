@@ -241,18 +241,20 @@ internal object NativePortableArchiveCrypto {
     ): ByteArray {
         val keyParameter = KeyParameter(keyBytes)
         val cipher = XChaCha20Poly1305()
-        val output = ByteArray(cipher.getOutputSize(plaintext.size))
         try {
             cipher.init(true, AEADParameters(keyParameter, TAG_BITS, nonce, aad))
-            var written = cipher.processBytes(plaintext, 0, plaintext.size, output, 0)
-            written += cipher.doFinal(output, written)
-            require(written == output.size) {
-                "بنية خرج XChaCha20-Poly1305 غير متوقعة."
+            val output = ByteArray(cipher.getOutputSize(plaintext.size))
+            try {
+                var written = cipher.processBytes(plaintext, 0, plaintext.size, output, 0)
+                written += cipher.doFinal(output, written)
+                require(written == output.size) {
+                    "بنية خرج XChaCha20-Poly1305 غير متوقعة."
+                }
+                return output
+            } catch (error: Exception) {
+                output.fill(0)
+                throw error
             }
-            return output
-        } catch (error: Exception) {
-            output.fill(0)
-            throw error
         } finally {
             keyParameter.key.fill(0)
         }
@@ -261,27 +263,30 @@ internal object NativePortableArchiveCrypto {
     private fun decryptXChaCha20Poly1305(keyBytes: ByteArray, parsed: ParsedEnvelope): ByteArray {
         val keyParameter = KeyParameter(keyBytes)
         val cipher = XChaCha20Poly1305()
-        val output = ByteArray(cipher.getOutputSize(parsed.ciphertext.size))
         try {
             cipher.init(
                 false,
                 AEADParameters(keyParameter, TAG_BITS, parsed.nonce, parsed.aad)
             )
-            var written = cipher.processBytes(
-                parsed.ciphertext,
-                0,
-                parsed.ciphertext.size,
-                output,
-                0
-            )
-            written += cipher.doFinal(output, written)
-            return if (written == output.size) output else output.copyOf(written).also { output.fill(0) }
-        } catch (error: InvalidCipherTextException) {
-            output.fill(0)
-            throw error
-        } catch (error: Exception) {
-            output.fill(0)
-            throw error
+            val output = ByteArray(cipher.getOutputSize(parsed.ciphertext.size))
+            try {
+                var written = cipher.processBytes(
+                    parsed.ciphertext,
+                    0,
+                    parsed.ciphertext.size,
+                    output,
+                    0
+                )
+                written += cipher.doFinal(output, written)
+                return if (written == output.size) output
+                else output.copyOf(written).also { output.fill(0) }
+            } catch (error: InvalidCipherTextException) {
+                output.fill(0)
+                throw error
+            } catch (error: Exception) {
+                output.fill(0)
+                throw error
+            }
         } finally {
             keyParameter.key.fill(0)
         }
