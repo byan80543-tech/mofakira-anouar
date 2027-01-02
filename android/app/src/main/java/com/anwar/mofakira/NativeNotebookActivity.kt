@@ -379,6 +379,8 @@ class NativeNotebookActivity : FragmentActivity() {
             authenticated = false
             notebookOpened = false
             authenticationRequiredOnResume = true
+            // onPause already attempted the save; release its detached editor closure.
+            saveActiveEditorOnPause = null
             notes.clear()
             searchQuery = ""
             if (::searchField.isInitialized) searchField.text?.clear()
@@ -402,6 +404,9 @@ class NativeNotebookActivity : FragmentActivity() {
      */
     private fun lockNotebookAndAuthenticate() {
         if (isFinishing || isDestroyed || !notebookOpened || !authenticated) return
+        // Capture the editor snapshot before the lock drops session references.
+        saveActiveEditorOnPause?.invoke()
+        saveActiveEditorOnPause = null
         authenticated = false
         notebookOpened = false
         authenticationRequiredOnResume = false
@@ -590,6 +595,10 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        saveActiveEditorOnPause = null
+        notes.clear()
+        searchQuery = ""
+        if (::searchField.isInitialized) searchField.text?.clear()
         pendingBookPdf?.fill(0)
         pendingBookPdf = null
         pendingBookEpub?.fill(0)
@@ -2245,6 +2254,7 @@ class NativeNotebookActivity : FragmentActivity() {
         var editorBackCallback: androidx.activity.OnBackPressedCallback? = null
         fun closeEditor() {
             if (isFinishing || isDestroyed) return
+            val canReturnToNotebook = authenticated && notebookOpened
             saveActiveEditorOnPause = null
             autoScrollController?.dispose()
             autoScrollController = null
@@ -2258,6 +2268,7 @@ class NativeNotebookActivity : FragmentActivity() {
             window.statusBarColor = navy
             window.navigationBarColor = navy
             window.decorView.systemUiVisibility = 0
+            if (!canReturnToNotebook) return
             setContentView(notebookContent)
             applySavedAppearance(notebookContent)
             renderNotes()
@@ -2337,9 +2348,13 @@ class NativeNotebookActivity : FragmentActivity() {
             inAppKeyboard.hide()
             saveEncryptedStateAsync { saved ->
                 if (!saved) {
+                    editorSavePending = false
+                    if (!authenticated || !notebookOpened || isFinishing || isDestroyed) {
+                        onCompleted(false)
+                        return@saveEncryptedStateAsync
+                    }
                     notes.clear()
                     notes.addAll(previous)
-                    editorSavePending = false
                     titleInput.isEnabled = true
                     tagsInput.isEnabled = true
                     bodyInput.isEnabled = true
@@ -3220,7 +3235,9 @@ class NativeNotebookActivity : FragmentActivity() {
                 )
                 storageMessage = result.message
                 saved = result.saved
-                if (result.requiresReauthentication && !isFinishing && !isDestroyed) {
+                if (result.requiresReauthentication && authenticated && notebookOpened &&
+                    !isFinishing && !isDestroyed
+                ) {
                     authenticateBeforeOpening()
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
