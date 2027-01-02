@@ -1,18 +1,27 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.security.keystore.KeyInfo
+import android.security.keystore.KeyProperties
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.IOException
+import java.security.KeyStore
 import java.util.UUID
+import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 
 @RunWith(AndroidJUnit4::class)
 class NativeEncryptedChunkStoreInstrumentedTest {
@@ -175,6 +184,80 @@ class NativeEncryptedChunkStoreInstrumentedTest {
             assertEquals(original, restored?.text)
         } finally {
             NativeEncryptedChunkStore.remove(context, name)
+        }
+    }
+
+
+    @Test
+    fun freshChunkStoreKeyIsNonExportableAndUsesStrongBoxWhenAvailable() {
+        val alias = "anwar_chunk_audit_" + UUID.randomUUID().toString().replace("-", "")
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        assertFalse("The isolated audit alias must be fresh.", keyStore.containsAlias(alias))
+
+        try {
+            val key = NativeEncryptedChunkStore.generateNewKeystoreKey(alias)
+            assertNotNull(key)
+            assertNull("AES key material must not be exportable.", key.encoded)
+
+            val info = SecretKeyFactory.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES,
+                "AndroidKeyStore"
+            ).getKeySpec(key, KeyInfo::class.java) as KeyInfo
+            assertEquals("The chunk-store key must remain AES-256.", 256, info.keySize)
+
+            val hasStrongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
+            val level = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                info.securityLevel.toString()
+            } else if (info.isInsideSecureHardware) {
+                "hardware-backed (pre-API-31)"
+            } else {
+                "software-backed or unknown (pre-API-31)"
+            }
+            Log.i(
+                "GoldenKeyProtectionAudit",
+                "alias=$alias; level=$level; " +
+                    "insideSecureHardware=${info.isInsideSecureHardware}; strongBoxFeature=$hasStrongBox"
+            )
+
+            if (hasStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                assertEquals(
+                    "A newly generated key must use StrongBox when the device advertises StrongBox.",
+                    KeyProperties.SECURITY_LEVEL_STRONGBOX,
+                    info.securityLevel
+                )
+            } else if (hasStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                assertTrue(
+                    "A newly generated key must be hardware-backed on a device advertising StrongBox.",
+                    info.isInsideSecureHardware
+                )
+            }
+
+            val plaintext = "مفتاح اختبار معزول لا يمس بيانات المستخدم — أنوار".toByteArray(Charsets.UTF_8)
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val encrypted = cipher.doFinal(plaintext)
+            try {
+                val open = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+                open.init(
+                    javax.crypto.Cipher.DECRYPT_MODE,
+                    key,
+                    javax.crypto.spec.GCMParameterSpec(128, iv)
+                )
+                val restored = open.doFinal(encrypted)
+                try {
+                    assertTrue("The generated key must support authenticated round-trip.", plaintext.contentEquals(restored))
+                } finally {
+                    restored.fill(0)
+                }
+            } finally {
+                plaintext.fill(0)
+                iv.fill(0)
+                encrypted.fill(0)
+            }
+        } finally {
+            if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
         }
     }
 

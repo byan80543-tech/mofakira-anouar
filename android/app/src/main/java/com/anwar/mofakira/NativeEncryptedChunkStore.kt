@@ -1,8 +1,10 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.security.keystore.StrongBoxUnavailableException
 import android.system.Os
 import android.system.OsConstants
 import org.json.JSONArray
@@ -40,7 +42,7 @@ internal object NativeEncryptedChunkStore {
     internal const val ACTIVE_DIRECTORY = "active"
     internal const val PREVIOUS_DIRECTORY = "previous"
     private const val PENDING_DIRECTORY = "pending"
-    private const val KEY_ALIAS = "anwar_native_chunk_documents_aes_gcm_v1"
+    internal const val KEY_ALIAS = "anwar_native_chunk_documents_aes_gcm_v1"
     private const val FORMAT = "anwar-encrypted-chunk-document"
     private const val VERSION = 1
     private const val CHUNK_UTF16_UNITS = 32 * 1024
@@ -664,18 +666,49 @@ internal object NativeEncryptedChunkStore {
         check(!retainedData) {
             "ملفات مستندات مشفرة موجودة لكن مفتاحها المحلي غير متاح. أوقفنا الإنشاء لحماية النسخ السابقة."
         }
+        return generateNewKeystoreKey(KEY_ALIAS)
+    }
+
+    /**
+     * Creates a fresh non-exportable AES-256-GCM Android Keystore key.
+     * The shared helper lets instrumentation verify the actual hardware
+     * security level using an isolated throwaway alias, without touching the
+     * production alias or any user's encrypted documents.
+     */
+    internal fun generateNewKeystoreKey(alias: String): SecretKey {
+        require(alias.isNotBlank()) { "Android Keystore alias is required." }
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        check(!store.containsAlias(alias)) { "A fresh Android Keystore alias is required." }
+
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setKeySize(256)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setRandomizedEncryptionRequired(true)
-                .build()
+        val builder = KeyGenParameterSpec.Builder(
+            alias,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         )
+            .setKeySize(256)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true)
+
+        // The chunk store contains the actual long-form note text, not just a
+        // pointer. Prefer StrongBox for new keys, while preserving every
+        // existing production alias because it may protect documents on disk.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                builder.setIsStrongBoxBacked(true)
+                generator.init(builder.build())
+                return generator.generateKey()
+            } catch (_: StrongBoxUnavailableException) {
+                // StrongBox is optional. Clean up a partial alias before the
+                // supported Android Keystore fallback.
+                runCatching {
+                    if (store.containsAlias(alias)) store.deleteEntry(alias)
+                }
+                builder.setIsStrongBoxBacked(false)
+            }
+        }
+
+        generator.init(builder.build())
         return generator.generateKey()
     }
 
