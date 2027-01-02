@@ -413,6 +413,20 @@ assert.match(notebookCodec, /externalPwaPaper/);
 assert.match(notebookCodec, /plainTextToHtml\(version\.text\)/);
 assert.match(activity, /Html\.fromHtml/);
 assert.match(activity, /readBack\.contentEquals\(bytes\)/);
+
+assert.match(activity, /lockNotebookAndAuthenticate\(\)[\s\S]*?saveActiveEditorOnPause\?\.invoke\(\)/,
+  "the in-app privacy lock snapshots the active editor before clearing session references");
+assert.match(activity, /override fun onStop\(\)[\s\S]*?saveActiveEditorOnPause = null[\s\S]*?notes\.clear\(\)/,
+  "a stopped and locked Activity releases its detached editor closure");
+assert.match(activity, /val canReturnToNotebook = authenticated && notebookOpened[\s\S]*?if \(!canReturnToNotebook\) return/,
+  "a delayed editor save cannot reopen the notebook after lock");
+assert.match(activity, /if \(!authenticated \|\| !notebookOpened \|\| isFinishing \|\| isDestroyed\)[\s\S]*?return@saveEncryptedStateAsync/,
+  "a delayed failed save cannot repopulate plaintext note models after lock");
+assert.match(activity, /result\.requiresReauthentication && authenticated && notebookOpened/,
+  "a storage callback cannot launch a duplicate auth prompt after lock");
+assert.match(activity, /override fun onDestroy\(\)[\s\S]*?saveActiveEditorOnPause = null[\s\S]*?notes\.clear\(\)/,
+  "destroyed Activities release the in-memory notebook references");
+
 assert.match(notebookCodec, /"Amiri" -> "serif"/,
   'legacy Amiri records remain readable through the system serif family');
 assert.match(activity, /textColorChoices/);
