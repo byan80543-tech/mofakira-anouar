@@ -67,6 +67,40 @@ class NativePortableArchiveCryptoInstrumentedTest {
     }
 
     @Test
+    fun rescueTransferCompatibilityWriterKeepsTheExistingV1WireFormat() {
+        val password = "Anwar-Rescue-Compatibility-2027!".toCharArray()
+        val plaintext = """{"format":"anouarx-document-content","text":"نص إنقاذ"}"""
+            .toByteArray(StandardCharsets.UTF_8)
+        try {
+            val envelope = NativePortableArchiveCrypto.encryptLegacyCompatibility(
+                password,
+                plaintext,
+                maxPlaintextBytes = 1024 * 1024,
+                maxCiphertextBytes = 1024 * 1024
+            )
+            assertEquals(1, envelope.getInt("version"))
+            assertEquals("PBKDF2-HMAC-SHA-256", envelope.getString("kdf"))
+            assertEquals(600_000, envelope.getInt("iterations"))
+            assertEquals("AES-256-GCM", envelope.getString("cipher"))
+
+            val opened = NativePortableArchiveCrypto.decrypt(
+                password,
+                envelope,
+                maxPlaintextBytes = 1024 * 1024,
+                maxCiphertextBytes = 1024 * 1024
+            )
+            try {
+                assertArrayEquals(plaintext, opened)
+            } finally {
+                opened.fill(0)
+            }
+        } finally {
+            password.fill('\u0000')
+            plaintext.fill(0)
+        }
+    }
+
+    @Test
     fun legacyPbkdf2EnvelopeRemainsReadableWithoutRewritingIt() {
         val password = "Anwar-Legacy-Backup-2026!".toCharArray()
         val envelope = JSONObject(
