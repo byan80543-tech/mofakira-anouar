@@ -666,9 +666,23 @@ internal object NativeEncryptedChunkStore {
         check(!retainedData) {
             "ملفات مستندات مشفرة موجودة لكن مفتاحها المحلي غير متاح. أوقفنا الإنشاء لحماية النسخ السابقة."
         }
+        return generateNewKeystoreKey(KEY_ALIAS)
+    }
+
+    /**
+     * Creates a fresh non-exportable AES-256-GCM Android Keystore key.
+     * The shared helper lets instrumentation verify the actual hardware
+     * security level using an isolated throwaway alias, without touching the
+     * production alias or any user's encrypted documents.
+     */
+    internal fun generateNewKeystoreKey(alias: String): SecretKey {
+        require(alias.isNotBlank()) { "Android Keystore alias is required." }
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        check(!store.containsAlias(alias)) { "A fresh Android Keystore alias is required." }
+
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         val builder = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
+            alias,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         )
             .setKeySize(256)
@@ -677,8 +691,8 @@ internal object NativeEncryptedChunkStore {
             .setRandomizedEncryptionRequired(true)
 
         // The chunk store contains the actual long-form note text, not just a
-        // pointer. Prefer StrongBox for a new alias, while preserving every
-        // existing alias because it may protect documents already on disk.
+        // pointer. Prefer StrongBox for new keys, while preserving every
+        // existing production alias because it may protect documents on disk.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
                 builder.setIsStrongBoxBacked(true)
@@ -688,7 +702,7 @@ internal object NativeEncryptedChunkStore {
                 // StrongBox is optional. Clean up a partial alias before the
                 // supported Android Keystore fallback.
                 runCatching {
-                    if (store.containsAlias(KEY_ALIAS)) store.deleteEntry(KEY_ALIAS)
+                    if (store.containsAlias(alias)) store.deleteEntry(alias)
                 }
                 builder.setIsStrongBoxBacked(false)
             }
