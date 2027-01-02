@@ -392,7 +392,7 @@ assert.match(portableCrypto, /@Synchronized[\s\S]*?private fun deriveArgon2id/);
 assert.match(activity, /NativePortableArchiveCrypto\.encrypt\(/);
 assert.match(activity, /NativePortableArchiveCrypto\.decrypt\(/);
 assert.doesNotMatch(activity, /derivePortableKey|Mac\.getInstance\("HmacSHA256"\)/, "password derivation is encapsulated outside the UI Activity");
-assert.match(activity, /PORTABLE_FORMAT = NativeNotebookCodec\.PORTABLE_FORMAT/);
+assert.match(portableCrypto, /const val FORMAT = "anwar-vault"/, "the encrypted portable envelope retains its established format identifier");
 assert.match(notebookCodec, /const val PORTABLE_FORMAT = "anwar-vault"/);
 assert.match(notebookCodec, /externalPwaPaper/);
 assert.match(notebookCodec, /plainTextToHtml\(version\.text\)/);
