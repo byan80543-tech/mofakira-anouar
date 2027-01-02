@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val officialGoldenVersionCode = 102
+val officialGoldenVersionCode = 103
 
 val releaseCertificateSha256 = providers.environmentVariable("ANWAR_RELEASE_CERT_SHA256")
     .orNull.orEmpty().trim().lowercase()
@@ -59,7 +59,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = officialGoldenVersionCode
-        versionName = "0.10.83"
+        versionName = "0.10.84"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Apply any explicit CI instrumentation filter through the Android
