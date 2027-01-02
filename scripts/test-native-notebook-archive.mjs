@@ -168,7 +168,7 @@ assert.match(cryptoTests, /legacyPbkdf2EnvelopeRemainsReadableWithoutRewritingIt
 assert.match(cryptoTests, /rescueTransferCompatibilityWriterKeepsTheExistingV1WireFormat/);
 assert.match(cryptoTests, /bouncyCastleArgon2idMatchesRfc9106ReferenceVector/);
 assert.match(cryptoTests, /0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659/);
-assert.match(gradle, /com\.google\.crypto\.tink:tink-android:1\.18\.0/);
+assert.ok(gradle.includes("org.bouncycastle:bcprov-jdk18on:1.87"));
 assert.match(test, /persistent font\/size\/color\/paper formatting/);
 assert.match(sharedNotebookModels, /const val MAX_HISTORY = 15/);
 assert.match(codec, /private fun decodeHistory\(/);
