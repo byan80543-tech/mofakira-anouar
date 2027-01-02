@@ -1,6 +1,11 @@
 package com.anwar.mofakira
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.security.keystore.KeyInfo
+import android.security.keystore.KeyProperties
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -12,7 +17,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.IOException
+import java.security.KeyStore
 import java.util.UUID
+import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 
 @RunWith(AndroidJUnit4::class)
 class NativeEncryptedChunkStoreInstrumentedTest {
@@ -173,6 +181,74 @@ class NativeEncryptedChunkStoreInstrumentedTest {
             }
             val restored = NativeEncryptedChunkStore.readAll(context, name)
             assertEquals(original, restored?.text)
+        } finally {
+            NativeEncryptedChunkStore.remove(context, name)
+        }
+    }
+
+
+    @Test
+    fun chunkStoreKeyIsNonExportableAndUsesStrongBoxWhenNewAndAvailable() {
+        val name = documentName()
+        val sample = "اختبار مفتاح مخزن المقاطع المشفر — أنوار — 😀"
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val aliasExistedBefore = keyStore.containsAlias(NativeEncryptedChunkStore.KEY_ALIAS)
+        val root = File(context.filesDir, NativeEncryptedChunkStore.ROOT_DIRECTORY)
+        val retainedData = root.listFiles()?.any { child ->
+            child.isDirectory && child.listFiles()?.isNotEmpty() == true
+        } == true
+
+        // Match the production safety rule: never manufacture a replacement
+        // key if encrypted documents survive but the original alias is absent.
+        if (!aliasExistedBefore && retainedData) {
+            assertThrows(IllegalStateException::class.java) {
+                NativeEncryptedChunkStore.save(context, name, sample)
+            }
+            assertFalse(keyStore.containsAlias(NativeEncryptedChunkStore.KEY_ALIAS))
+            return
+        }
+
+        try {
+            NativeEncryptedChunkStore.save(context, name, sample)
+            val key = keyStore.getKey(NativeEncryptedChunkStore.KEY_ALIAS, null) as? SecretKey
+            assertNotNull("A saved chunk document must have its Android Keystore key.", key)
+            assertNull("AES key material must not be exportable.", key?.encoded)
+
+            val info = SecretKeyFactory.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES,
+                "AndroidKeyStore"
+            ).getKeySpec(requireNotNull(key), KeyInfo::class.java)
+            assertEquals("The chunk-store key must remain AES-256.", 256, info.keySize)
+
+            val hasStrongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
+            val level = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                info.securityLevel.toString()
+            } else if (info.isInsideSecureHardware) {
+                "hardware-backed (pre-API-31)"
+            } else {
+                "software-backed or unknown (pre-API-31)"
+            }
+            Log.i(
+                "GoldenKeyProtectionAudit",
+                "alias=${NativeEncryptedChunkStore.KEY_ALIAS}; level=$level; " +
+                    "insideSecureHardware=${info.isInsideSecureHardware}; " +
+                    "strongBoxFeature=$hasStrongBox; aliasExistedBeforeTest=$aliasExistedBefore"
+            )
+
+            // We do not rotate an existing alias: it may already encrypt real
+            // user content. StrongBox is asserted only for a freshly created key.
+            if (!aliasExistedBefore && hasStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                assertEquals(
+                    "A new chunk-store key must be StrongBox-backed when the device advertises StrongBox.",
+                    KeyProperties.SECURITY_LEVEL_STRONGBOX,
+                    info.securityLevel
+                )
+            }
+
+            val restored = NativeEncryptedChunkStore.readAll(context, name)
+            assertEquals(sample, restored?.text)
+            assertFalse(restored?.recoveredFromPreviousGeneration == true)
         } finally {
             NativeEncryptedChunkStore.remove(context, name)
         }
