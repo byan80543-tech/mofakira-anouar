@@ -115,9 +115,10 @@ class NativePortableArchiveCryptoInstrumentedTest {
         )
         val keyParameter = KeyParameter(key)
         val encryptor = XChaCha20Poly1305()
-        val output = ByteArray(encryptor.getOutputSize(plaintext.size))
+        var output: ByteArray? = null
         try {
             encryptor.init(true, AEADParameters(keyParameter, 128, nonce, aad))
+            output = ByteArray(encryptor.getOutputSize(plaintext.size))
             var written = encryptor.processBytes(plaintext, 0, plaintext.size, output, 0)
             written += encryptor.doFinal(output, written)
             assertEquals(expectedCiphertextAndTag.size, written)
@@ -125,9 +126,10 @@ class NativePortableArchiveCryptoInstrumentedTest {
 
             val decryptKey = KeyParameter(key)
             val decryptor = XChaCha20Poly1305()
-            val recovered = ByteArray(decryptor.getOutputSize(expectedCiphertextAndTag.size))
+            var recovered: ByteArray? = null
             try {
                 decryptor.init(false, AEADParameters(decryptKey, 128, nonce, aad))
+                recovered = ByteArray(decryptor.getOutputSize(expectedCiphertextAndTag.size))
                 var recoveredLength = decryptor.processBytes(
                     expectedCiphertextAndTag,
                     0,
@@ -139,7 +141,7 @@ class NativePortableArchiveCryptoInstrumentedTest {
                 assertArrayEquals(plaintext, recovered.copyOf(recoveredLength))
             } finally {
                 decryptKey.key.fill(0)
-                recovered.fill(0)
+                recovered?.fill(0)
             }
         } finally {
             keyParameter.key.fill(0)
@@ -148,7 +150,7 @@ class NativePortableArchiveCryptoInstrumentedTest {
             plaintext.fill(0)
             aad.fill(0)
             expectedCiphertextAndTag.fill(0)
-            output.fill(0)
+            output?.fill(0)
         }
     }
 
