@@ -527,5 +527,5 @@ assert.match(readme, /لا يجري استيراد أعمال خزنة الوي�
 console.log(
   'Native notebook checks passed: poem/text/idea CRUD, card-first layout and contextual actions, ' +
   'bounded plain-text records, persistent font/size/color/paper formatting, 15-version history, ' +
-  'encrypted portable backup/import with legacy PWA decryption, Android Keystore AES-GCM, verified backup/restore, and hidden card previews.'
+  'encrypted portable backup/import with historical V1 archive compatibility, Android Keystore AES-GCM, verified backup/restore, and hidden card previews.'
 );
