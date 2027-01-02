@@ -189,7 +189,8 @@ assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
 
-assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /val officialGoldenVersionCode = \d+/);
+assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 
 assert.doesNotMatch(oldController, /themeToggle|themePicker|themeButtons|themeIds|allowedThemes|chooseTheme/);
