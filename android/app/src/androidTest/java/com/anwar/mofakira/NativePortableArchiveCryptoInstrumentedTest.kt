@@ -316,8 +316,8 @@ class NativePortableArchiveCryptoInstrumentedTest {
                 )
             }
         } finally {
-            correctPassword.fill('\\u0000')
-            wrongPassword.fill('\\u0000')
+            correctPassword.fill('\u0000')
+            wrongPassword.fill('\u0000')
             plaintext.fill(0)
         }
     }
