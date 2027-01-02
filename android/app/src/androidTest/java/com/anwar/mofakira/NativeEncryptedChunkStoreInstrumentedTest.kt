@@ -202,7 +202,7 @@ class NativeEncryptedChunkStoreInstrumentedTest {
             val info = SecretKeyFactory.getInstance(
                 KeyProperties.KEY_ALGORITHM_AES,
                 "AndroidKeyStore"
-            ).getKeySpec(key, KeyInfo::class.java)
+            ).getKeySpec(key, KeyInfo::class.java) as KeyInfo
             assertEquals("The chunk-store key must remain AES-256.", 256, info.keySize)
 
             val hasStrongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
