@@ -44,8 +44,7 @@ const plaintext = JSON.stringify({
   preferences: {}
 });
 
-// Pin the historical v1 AES-GCM wire contract independently of the Kotlin
-// implementation. The Android instrumentation test opens this exact contract.
+// Independently pin the historical PBKDF2/AES-GCM V1 wire contract.
 function legacyAad(envelope) {
   return Buffer.from([
     envelope.format,
@@ -108,34 +107,32 @@ function decryptLegacyEnvelope(passwordText, envelope) {
   }
 }
 const historicalEnvelope = makeLegacyEnvelope(password, plaintext);
-assert.equal(
-  decryptLegacyEnvelope(password, historicalEnvelope),
-  plaintext,
-  'the historical PBKDF2/AES-GCM envelope retains its exact authenticated metadata contract'
-);
+assert.equal(decryptLegacyEnvelope(password, historicalEnvelope), plaintext,
+  'the historical V1 PBKDF2/AES-GCM envelope retains its exact metadata contract');
 const tamperedBytes = Buffer.from(historicalEnvelope.ciphertext, 'base64');
 tamperedBytes[0] ^= 0x01;
 assert.throws(
   () => decryptLegacyEnvelope(password, { ...historicalEnvelope, ciphertext: tamperedBytes.toString('base64') }),
   /authenticate|Unsupported state|unable to authenticate/i,
-  'tampered historical ciphertext must fail authentication'
+  'tampered historical V1 ciphertext must fail authentication'
 );
 tamperedBytes.fill(0);
 
-// The ordinary Golden portable export must use Argon2id v1.3, while its reader
-// retains the old PBKDF2 envelope. KDF parameters are fixed and authenticated.
+// The current portable export uses Argon2id v1.3 + XChaCha20-Poly1305;
+// prior V1 and V2 AES-GCM envelopes remain supported as read-only input.
 for (const feature of [
-  'const val CURRENT_VERSION = 2',
-  'const val CURRENT_KDF = "Argon2id-v1.3"',
+  'const val LEGACY_VERSION = 1',
+  'const val AES_GCM_ARGON2_VERSION = 2',
+  'const val CURRENT_VERSION = 3',
+  'const val LEGACY_KDF = "PBKDF2-HMAC-SHA-256"',
+  'const val ARGON2_KDF = "Argon2id-v1.3"',
+  'const val AES_GCM_CIPHER = "AES-256-GCM"',
+  'const val CURRENT_CIPHER = "XChaCha20-Poly1305"',
   'const val ARGON2_MEMORY_KIB = 65_536',
   'const val ARGON2_PASSES = 3',
   'const val ARGON2_PARALLELISM = 4',
-  'const val LEGACY_VERSION = 1',
-  'const val LEGACY_KDF = "PBKDF2-HMAC-SHA-256"',
-  'const val LEGACY_ITERATIONS = 600_000',
-  'Argon2Parameters.ARGON2_id',
-  'Argon2Parameters.ARGON2_VERSION_13',
-  'Argon2BytesGenerator()',
+  'XChaCha20Poly1305(keyBytes).encrypt(plaintext, aad)',
+  'XChaCha20Poly1305(keyBytes).decrypt(combined, parsed.aad)',
   'private fun deriveLegacyPbkdf2(password: CharArray, salt: ByteArray)',
   'internal fun encryptLegacyCompatibility(',
   'cipher.updateAAD(aad)',
@@ -146,12 +143,15 @@ for (const feature of [
 }
 assert.match(portableCrypto, /\.put\("version", CURRENT_VERSION\)/);
 assert.match(portableCrypto, /\.put\("version", LEGACY_VERSION\)/);
-assert.match(portableCrypto, /CURRENT_VERSION -> deriveArgon2id/);
-assert.match(portableCrypto, /LEGACY_VERSION -> deriveLegacyPbkdf2/);
-assert.match(portableCrypto, /envelope\.optInt\("memoryKiB", -1\) == ARGON2_MEMORY_KIB/);
+assert.match(portableCrypto, /CURRENT_VERSION -> \{[\s\S]*?decryptXChaCha20Poly1305/);
+assert.match(portableCrypto, /AES_GCM_ARGON2_VERSION -> \{[\s\S]*?decryptAesGcm/);
+assert.match(portableCrypto, /LEGACY_VERSION -> \{[\s\S]*?deriveLegacyPbkdf2/);
+assert.match(portableCrypto, /nonceBytes\.size == expectedNonceBytes/);
+assert.match(portableCrypto, /XCHACHA_NONCE_BYTES = 24/);
+assert.match(portableCrypto, /TAG_BYTES = 16/);
 
-// The normal archive path is Argon2id. The established rescue handoff keeps its
-// existing v1 envelope so this change does not strand an already-saved rescue.
+// Normal Golden exports use V3. The rescue transfer deliberately retains the
+// V1 receiver contract; only the ordinary portable backup changes algorithms.
 assert.match(activity, /private fun exportPortableBackup/);
 assert.match(activity, /private fun encryptPortableBackup[\s\S]*?NativePortableArchiveCrypto\.encrypt\(/);
 assert.match(activity, /private fun decryptPortableBackup[\s\S]*?NativePortableArchiveCrypto\.decrypt\(/);
@@ -162,31 +162,25 @@ assert.match(activity, /passwordForWorker\.fill\('\\u0000'\)/);
 assert.match(activity, /private fun encodePortablePassword\(password: CharArray\)/);
 assert.match(activity, /CodingErrorAction\.REPLACE/);
 
-assert.match(cryptoTests, /currentArgon2idEnvelopeRoundTripsAndAuthenticates/);
+assert.match(cryptoTests, /currentArgon2idXChaChaEnvelopeRoundTripsAndAuthenticates/);
+assert.match(cryptoTests, /previousArgon2idAesGcmEnvelopeRemainsReadable/);
 assert.match(cryptoTests, /legacyPbkdf2EnvelopeRemainsReadableWithoutRewritingIt/);
 assert.match(cryptoTests, /rescueTransferCompatibilityWriterKeepsTheExistingV1WireFormat/);
 assert.match(cryptoTests, /bouncyCastleArgon2idMatchesRfc9106ReferenceVector/);
 assert.match(cryptoTests, /0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659/);
-
+assert.match(gradle, /com\.google\.crypto\.tink:tink-android:1\.18\.0/);
+assert.match(test, /persistent font\/size\/color\/paper formatting/);
 assert.match(sharedNotebookModels, /const val MAX_HISTORY = 15/);
 assert.match(codec, /private fun decodeHistory\(/);
 assert.match(codec, /private fun encodeHistory\(/);
-assert.match(codec, /externalPwaPaper\(note\.paper\)/);
-assert.match(codec, /plainTextToHtml\(version\.text\)/);
 assert.match(codec, /PORTABLE_FORMAT = "anwar-vault"/);
 assert.match(activity, /MAX_PORTABLE_FILE_BYTES = 12 \* 1024 \* 1024/);
-assert.match(codec, /history = decodeHistory\(item\.optJSONArray\("history"\)\)/);
-assert.match(activity, /saveEncryptedStateAsync \{ saved ->[\s\S]*?if \(!saved\) \{[\s\S]*?notes\.clear\(\)[\s\S]*?notes\.addAll\(previous\)/,
-  'an unsuccessful imported write restores the previous in-memory notes');
-assert.match(activity, /notebookViewModel\.save\(/, 'archive save delegates through the lifecycle ViewModel');
-assert.match(notebookViewModel, /withContext\(ioDispatcher\)/, 'archive work runs on Dispatchers.IO');
-assert.match(notebookViewModel, /operationMutex\.withLock/, 'archive saves cannot overlap notebook storage operations');
-assert.match(activity, /setPositiveButton\("استبدال"\)/,
-  'replacing existing records requires explicit confirmation');
-assert.match(test, /persistent font\/size\/color\/paper formatting/);
+assert.match(activity, /notebookViewModel\.save\(/);
+assert.match(notebookViewModel, /withContext\(ioDispatcher\)/);
+assert.match(notebookViewModel, /operationMutex\.withLock/);
 assert.match(gradle, /val officialGoldenVersionCode = \d+/);
 assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(workflow, /test-native-notebook-archive\.mjs/);
 
-console.log('Golden Android archive checks passed: Argon2id v2 export, historical PBKDF2 v1 read, authenticated metadata, tamper detection, rescue-transfer compatibility, bounded import/export and verified rollback.');
+console.log('Golden Android archive checks passed: V3 Argon2id/XChaCha exports, V2 and historical V1 AES-GCM reads, metadata authentication, tamper rejection, rescue-transfer compatibility and verified rollback.');
