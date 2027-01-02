@@ -166,6 +166,13 @@ assert.ok(persistentCandidateJob.includes('timeout-minutes: 120'));
 assert.ok(r8Candidate.includes('SOURCE_COMMIT="${ANWAR_SOURCE_REVISION:-$(git rev-parse HEAD)}"'));
 assert.match(release, /python3 scripts\/android_release_scope\.py/);
 assert.match(release, /validate-r8-release-candidate\.sh/);
+const officialVersionCodeReader = "awk '/^val officialGoldenVersionCode =/ { print $4; exit }' android/app/build.gradle.kts";
+assert.ok(release.includes(officialVersionCodeReader),
+  "both release-package stages must read the official Golden versionCode source");
+assert.ok(r8Candidate.includes(officialVersionCodeReader),
+  "the persistent-signer R8 candidate must read the official Golden versionCode source");
+assert.ok(r8CiCandidate.includes(officialVersionCodeReader),
+  "the CI-signer R8 candidate must read the official Golden versionCode source");
 assert.match(release, /anwar-signed-release-r8-candidate-evidence/);
 assert.match(release, /Clear the R8 candidate build before producing the public Release APK/);
 const keyRestorePosition = release.indexOf('Restore or create the persistent encrypted release key');
