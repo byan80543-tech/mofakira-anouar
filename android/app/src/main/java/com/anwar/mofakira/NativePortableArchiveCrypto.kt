@@ -1,7 +1,10 @@
 package com.anwar.mofakira
 
 import android.util.Base64
-import com.google.crypto.tink.subtle.XChaCha20Poly1305
+import org.bouncycastle.crypto.InvalidCipherTextException
+import org.bouncycastle.crypto.modes.XChaCha20Poly1305
+import org.bouncycastle.crypto.params.AEADParameters
+import org.bouncycastle.crypto.params.KeyParameter
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
 import org.bouncycastle.crypto.params.Argon2Parameters
 import org.json.JSONObject
@@ -84,20 +87,17 @@ internal object NativePortableArchiveCrypto {
         val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
         var keyBytes: ByteArray? = null
         var aad: ByteArray? = null
-        var combined: ByteArray? = null
         var nonce: ByteArray? = null
         var ciphertext: ByteArray? = null
         try {
             keyBytes = deriveArgon2id(password, salt)
             aad = currentAad(saltText)
 
-            // Tink's raw XChaCha construction returns nonce || ciphertext || 16-byte tag.
-            combined = XChaCha20Poly1305(keyBytes).encrypt(plaintext, aad)
-            require(combined.size == XCHACHA_NONCE_BYTES + plaintext.size + TAG_BYTES) {
+            nonce = ByteArray(XCHACHA_NONCE_BYTES).also(SecureRandom()::nextBytes)
+            ciphertext = encryptXChaCha20Poly1305(keyBytes, nonce, plaintext, aad)
+            require(ciphertext.size == plaintext.size + TAG_BYTES) {
                 "بنية خرج XChaCha20-Poly1305 غير متوقعة."
             }
-            nonce = combined.copyOfRange(0, XCHACHA_NONCE_BYTES)
-            ciphertext = combined.copyOfRange(XCHACHA_NONCE_BYTES, combined.size)
             require(ciphertext.size <= maxCiphertextBytes) {
                 "حجم النسخة المشفرة يتجاوز الحد الآمن."
             }
@@ -116,7 +116,6 @@ internal object NativePortableArchiveCrypto {
         } finally {
             keyBytes?.fill(0)
             aad?.fill(0)
-            combined?.fill(0)
             nonce?.fill(0)
             ciphertext?.fill(0)
             salt.fill(0)
@@ -234,14 +233,57 @@ internal object NativePortableArchiveCrypto {
         return cipher.doFinal(parsed.ciphertext)
     }
 
-    private fun decryptXChaCha20Poly1305(keyBytes: ByteArray, parsed: ParsedEnvelope): ByteArray {
-        val combined = ByteArray(parsed.nonce.size + parsed.ciphertext.size)
+    private fun encryptXChaCha20Poly1305(
+        keyBytes: ByteArray,
+        nonce: ByteArray,
+        plaintext: ByteArray,
+        aad: ByteArray
+    ): ByteArray {
+        val keyParameter = KeyParameter(keyBytes)
+        val cipher = XChaCha20Poly1305()
+        val output = ByteArray(cipher.getOutputSize(plaintext.size))
         try {
-            parsed.nonce.copyInto(combined, 0)
-            parsed.ciphertext.copyInto(combined, parsed.nonce.size)
-            return XChaCha20Poly1305(keyBytes).decrypt(combined, parsed.aad)
+            cipher.init(true, AEADParameters(keyParameter, TAG_BITS, nonce, aad))
+            var written = cipher.processBytes(plaintext, 0, plaintext.size, output, 0)
+            written += cipher.doFinal(output, written)
+            require(written == output.size) {
+                "بنية خرج XChaCha20-Poly1305 غير متوقعة."
+            }
+            return output
+        } catch (error: Exception) {
+            output.fill(0)
+            throw error
         } finally {
-            combined.fill(0)
+            keyParameter.key.fill(0)
+        }
+    }
+
+    private fun decryptXChaCha20Poly1305(keyBytes: ByteArray, parsed: ParsedEnvelope): ByteArray {
+        val keyParameter = KeyParameter(keyBytes)
+        val cipher = XChaCha20Poly1305()
+        val output = ByteArray(cipher.getOutputSize(parsed.ciphertext.size))
+        try {
+            cipher.init(
+                false,
+                AEADParameters(keyParameter, TAG_BITS, parsed.nonce, parsed.aad)
+            )
+            var written = cipher.processBytes(
+                parsed.ciphertext,
+                0,
+                parsed.ciphertext.size,
+                output,
+                0
+            )
+            written += cipher.doFinal(output, written)
+            return if (written == output.size) output else output.copyOf(written).also { output.fill(0) }
+        } catch (error: InvalidCipherTextException) {
+            output.fill(0)
+            throw error
+        } catch (error: Exception) {
+            output.fill(0)
+            throw error
+        } finally {
+            keyParameter.key.fill(0)
         }
     }
 
