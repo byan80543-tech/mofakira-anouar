@@ -35,10 +35,11 @@ assert.equal(supportDialogs.length, 1, "There must be one dedicated support dial
 assert.equal(ownershipDialogs.length, 1, "There must be one dedicated ownership dialog.");
 
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
-const versionCode = Number(gradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
+const versionCode = Number(gradle.match(/val officialGoldenVersionCode = (\d+)/)?.[1] ?? 0);
+const versionCodeAssignment = gradle.match(/versionCode = officialGoldenVersionCode/);
 const versionName = gradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
-assert.ok(Number.isSafeInteger(versionCode) && versionCode >= 49,
-  "The signed release must use a versionCode above the last published build.");
+assert.ok(Number.isSafeInteger(versionCode) && versionCode >= 49 && versionCodeAssignment,
+  "The signed release must use the single official Golden versionCode source above the published build.");
 assert.match(versionName, /^\d+\.\d+\.\d+$/,
   "The Android release versionName must use semantic versioning.");
 assert.match(gradle, /keyAlias = "anwar-release"/);
