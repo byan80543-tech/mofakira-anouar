@@ -202,10 +202,11 @@ class NativeTasbihActivity : Activity() {
     }
 
     private fun loadEncryptedState() {
-        val envelope = preferences.getString(STATE_KEY, null) ?: return
+        val envelope = preferences.getString(NativeTasbihStateCipher.STATE_KEY, null) ?: return
         try {
             val raw = decryptState(envelope)
-            val json = JSONObject(String(raw, StandardCharsets.UTF_8))
+            try {
+                val json = JSONObject(String(raw, StandardCharsets.UTF_8))
             count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
             autoSpeedKey = json.optString("autoSpeed", "normal")
                 .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
@@ -268,9 +269,12 @@ class NativeTasbihActivity : Activity() {
                     }
                 }
             }
-            activeDhikrFilter = when {
-                selectedKey.startsWith("custom:") -> "custom"
-                else -> officialDhikrs.firstOrNull { selectedKey == "official:" + it.id }?.period ?: "tasbih"
+                activeDhikrFilter = when {
+                    selectedKey.startsWith("custom:") -> "custom"
+                    else -> officialDhikrs.firstOrNull { selectedKey == "official:" + it.id }?.period ?: "tasbih"
+                }
+            } finally {
+                raw.fill(0)
             }
         } catch (error: Exception) {
             storageAvailable = false
