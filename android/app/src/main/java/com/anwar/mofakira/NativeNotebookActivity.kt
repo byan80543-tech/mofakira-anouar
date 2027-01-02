@@ -934,7 +934,7 @@ class NativeNotebookActivity : FragmentActivity() {
                 require(plaintext.size <= MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES) {
                     "تجاوز الأرشيف الحد الآمن لحجم وثيقة AnouarX؛ لم تُحذف أي بيانات."
                 }
-                val envelope = NativePortableArchiveCrypto.encrypt(
+                val envelope = NativePortableArchiveCrypto.encryptLegacyCompatibility(
                     password = password,
                     plaintext = plaintext,
                     maxPlaintextBytes = MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES,
