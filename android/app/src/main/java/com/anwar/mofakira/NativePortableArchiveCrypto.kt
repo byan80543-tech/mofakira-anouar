@@ -112,6 +112,63 @@ internal object NativePortableArchiveCrypto {
     }
 
     /**
+     * Keeps the established rescue-transfer wire format readable by its
+     * already deployed recipient. This is intentionally NOT used for normal
+     * portable notebook exports; those always use Argon2id through encrypt().
+     */
+    internal fun encryptLegacyCompatibility(
+        password: CharArray,
+        plaintext: ByteArray,
+        maxPlaintextBytes: Int,
+        maxCiphertextBytes: Int
+    ): JSONObject {
+        validatePassword(password)
+        require(plaintext.size <= maxPlaintextBytes) {
+            "حجم النسخة الاحتياطية يتجاوز الحد الآمن."
+        }
+
+        val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
+        val iv = ByteArray(IV_BYTES).also(SecureRandom()::nextBytes)
+        val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
+        var keyBytes: ByteArray? = null
+        var aad: ByteArray? = null
+        var ciphertext: ByteArray? = null
+        try {
+            keyBytes = deriveLegacyPbkdf2(password, salt)
+            aad = listOf(
+                FORMAT, LEGACY_VERSION, LEGACY_KDF, CIPHER, LEGACY_ITERATIONS, saltText
+            ).joinToString("|").toByteArray(StandardCharsets.UTF_8)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.ENCRYPT_MODE,
+                SecretKeySpec(keyBytes, "AES"),
+                GCMParameterSpec(TAG_BITS, iv)
+            )
+            cipher.updateAAD(aad)
+            ciphertext = cipher.doFinal(plaintext)
+            require(ciphertext.size <= maxCiphertextBytes) {
+                "حجم النسخة المشفرة يتجاوز الحد الآمن."
+            }
+
+            return JSONObject()
+                .put("format", FORMAT)
+                .put("version", LEGACY_VERSION)
+                .put("kdf", LEGACY_KDF)
+                .put("iterations", LEGACY_ITERATIONS)
+                .put("cipher", CIPHER)
+                .put("salt", saltText)
+                .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+        } finally {
+            keyBytes?.fill(0)
+            aad?.fill(0)
+            ciphertext?.fill(0)
+            salt.fill(0)
+            iv.fill(0)
+        }
+    }
+
+    /**
      * Decrypts v1 PBKDF2 or v2 Argon2id envelopes. Unknown KDFs and non-canonical
      * parameters are rejected before any expensive derivation is attempted.
      */
