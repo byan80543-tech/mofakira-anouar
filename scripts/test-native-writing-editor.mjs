@@ -294,9 +294,16 @@ assert.match(activity, /withContext\(Dispatchers\.IO\)/,
   "snapshot recovery runs away from the UI thread");
 assert.match(recoveryStore, /anwar_native_writing_recovery_aes_gcm_v1/);
 assert.match(recoveryStore, /anwar-native-writing-recovery/);
+assert.match(recoveryStore, /MAGIC_V1[\s\S]*?MAGIC_V2/,
+  "legacy recovery snapshots remain readable while new writes use V2");
+assert.match(recoveryStore, /cipher\.updateAAD\(aad\)/,
+  "recovery snapshots authenticate their storage context with AES-GCM AAD");
+assert.match(recoveryStore, /recoveryAad\(\)/);
 assert.match(recoveryStore, /fun readSnapshot\(context: Context\): String\?/);
 assert.match(recoveryStore, /fun writeSnapshot\(context: Context, snapshot: String\)/);
 assert.match(recoveryTest, /isolatedRecoverySnapshotLeavesExistingEncryptedDocumentBytesUntouched/);
+assert.match(recoveryTest, /legacyV1RecoverySnapshotRemainsReadableAndNewWritesUseAadBoundV2/);
+assert.match(recoveryTest, /Removing the V2 marker must not bypass its authenticated associated data/);
 assert.match(recoveryTest, /assertArrayEquals/);
 assert.match(encryptedStore, /fun hasStoredValue\(context: Context, namespace: String\): Boolean/);
 assert.match(encryptedStore, /fun readWithExistingKeyOnly\(context: Context, namespace: String\): String\?/);
