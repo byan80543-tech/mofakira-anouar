@@ -391,6 +391,15 @@ assert.match(portableCrypto, /cipher\.updateAAD\(parsed\.aad\)/);
 assert.match(portableCrypto, /@Synchronized[\s\S]*?private fun deriveArgon2id/);
 assert.match(activity, /NativePortableArchiveCrypto\.encrypt\(/);
 assert.match(activity, /NativePortableArchiveCrypto\.decrypt\(/);
+assert.match(activity, /NativePortableArchiveCrypto\.encrypt\(/,
+  "normal Golden portable backups use the Argon2id writer");
+const rescueArchiveBuilder = activity.slice(
+  activity.indexOf("private fun buildSafeAnouarXDocument("),
+  activity.indexOf("private fun decryptSafeAnouarXArchive(")
+);
+assert.match(rescueArchiveBuilder, /NativePortableArchiveCrypto\.encryptLegacyCompatibility\(/,
+  "the established rescue transfer retains its existing recipient format");
+
 assert.doesNotMatch(activity, /derivePortableKey|Mac\.getInstance\("HmacSHA256"\)/, "password derivation is encapsulated outside the UI Activity");
 assert.match(portableCrypto, /const val FORMAT = "anwar-vault"/, "the encrypted portable envelope retains its established format identifier");
 assert.match(notebookCodec, /const val PORTABLE_FORMAT = "anwar-vault"/);
