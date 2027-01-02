@@ -118,6 +118,8 @@ assert.match(gradle, /create\("release"\)/,
 assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD/);
 assert.doesNotMatch(releaseWorkflow, /ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD/,
   'the release pipeline must require only one user-managed password secret');
+assert.ok(releaseWorkflow.includes("awk '/^val officialGoldenVersionCode =/ { print $4; exit }' android/app/build.gradle.kts"),
+  'the signed update metadata must use the official Golden versionCode source');
 assert.match(releaseWorkflow, /anwar-release-keystore\.jks\.gpg/);
 assert.match(releaseWorkflow, /Restore or create the persistent encrypted release key/);
 assert.match(releaseWorkflow, /keytool -genkeypair/);
