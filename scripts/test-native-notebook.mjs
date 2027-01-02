@@ -15,6 +15,13 @@ const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeN
 const portableCrypto = read('android/app/src/main/java/com/anwar/mofakira/NativePortableArchiveCrypto.kt');
 const notebookRepository = read('android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt');
 const encryptedFileStore = read('android/app/src/main/java/com/anwar/mofakira/NativeEncryptedFileStore.kt');
+assert.match(encryptedFileStore, /Build\\.VERSION\\.SDK_INT >= Build\\.VERSION_CODES\\.P[\\s\\S]*?setIsStrongBoxBacked\\(true\\)/,
+  "new file-store keys prefer StrongBox on Android 9 and newer");
+assert.match(encryptedFileStore, /catch \\(unavailable: StrongBoxUnavailableException\\)[\\s\\S]*?setIsStrongBoxBacked\\(false\\)[\\s\\S]*?generator\\.generateKey\\(\\)/,
+  "StrongBox-unavailable devices retain a safe Android Keystore fallback");
+assert.match(encryptedFileStore, /val existing = keyStore\\.getKey\\(KEY_ALIAS, null\\) as\\? SecretKey[\\s\\S]*?if \\(existing != null\\) return existing/,
+  "existing file-encryption keys are reused rather than rotated during upgrade");
+
 const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const gradle = read('android/app/build.gradle.kts');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
