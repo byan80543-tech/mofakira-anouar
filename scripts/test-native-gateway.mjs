@@ -102,7 +102,8 @@ assert.match(manifest, /android:name="\.NativeAudioActivity"/,
   'the native Media3 audio activity remains registered');
 assert.match(manifest, /android:name="\.NativeRadioQuickLaunchActivity"/,
   'the one-tap radio activity is registered');
-assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /val officialGoldenVersionCode = \d+/);
+assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
   'the native preview uses its isolated installation identity');

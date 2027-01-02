@@ -28,7 +28,7 @@ APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
 AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
 [[ -x "$APKSIGNER" && -x "$AAPT" ]] || fail "Pinned Android Build Tools 36.0.0 are not installed."
 
-SOURCE_VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
+SOURCE_VERSION_CODE="$(awk '/^val officialGoldenVersionCode =/ { print $4; exit }' android/app/build.gradle.kts)"
 [[ "$SOURCE_VERSION_CODE" =~ ^[0-9]+$ ]] || fail "Could not read the official Golden versionCode."
 CANDIDATE_VERSION_CODE="$((10#$SOURCE_VERSION_CODE + 1))"
 GRADLE_CANDIDATE_ARGS=(

@@ -10,14 +10,10 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
@@ -29,16 +25,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
-import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Native equivalent of the complete legacy tasbih experience.
@@ -90,7 +79,7 @@ class NativeTasbihActivity : Activity() {
         tapEnd = AnwarAndroidPalette.Primary
     )
 
-    private val preferences by lazy { getSharedPreferences(PREFS_NAME, MODE_PRIVATE) }
+    private val preferences by lazy { getSharedPreferences(NativeTasbihStateCipher.PREFERENCES_NAME, MODE_PRIVATE) }
     private val customDhikrs = mutableListOf<String>()
     private val removedDhikrs = linkedSetOf<String>()
     private var officialDhikrs: List<DhikrItem> = emptyList()
@@ -213,75 +202,79 @@ class NativeTasbihActivity : Activity() {
     }
 
     private fun loadEncryptedState() {
-        val envelope = preferences.getString(STATE_KEY, null) ?: return
+        val envelope = preferences.getString(NativeTasbihStateCipher.STATE_KEY, null) ?: return
         try {
             val raw = decryptState(envelope)
-            val json = JSONObject(String(raw, StandardCharsets.UTF_8))
-            count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
-            autoSpeedKey = json.optString("autoSpeed", "normal")
-                .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
-            customDhikrs.clear()
-            val custom = json.optJSONArray("customDhikrs") ?: JSONArray()
-            for (index in 0 until custom.length()) {
-                val value = custom.optString(index).replace(WHITESPACE, " ").trim()
-                val duplicateKey = NativeDhikrText.duplicateKey(value)
-                if (value.isNotBlank() && value.length <= MAX_CUSTOM_LENGTH &&
-                    customDhikrs.none { NativeDhikrText.duplicateKey(it) == duplicateKey } &&
-                    customDhikrs.size < MAX_CUSTOM_DHIKRS
-                ) customDhikrs.add(value)
-            }
-            removedDhikrs.clear()
-            val removed = json.optJSONArray("removedDhikrs") ?: JSONArray()
-            for (index in 0 until removed.length()) {
-                val value = removed.optString(index)
-                if (value.isNotBlank() && value.length <= 4000 && removedDhikrs.size < 60) {
-                    removedDhikrs.add(value)
+            try {
+                val json = JSONObject(String(raw, StandardCharsets.UTF_8))
+                count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
+                autoSpeedKey = json.optString("autoSpeed", "normal")
+                    .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
+                customDhikrs.clear()
+                val custom = json.optJSONArray("customDhikrs") ?: JSONArray()
+                for (index in 0 until custom.length()) {
+                    val value = custom.optString(index).replace(WHITESPACE, " ").trim()
+                    val duplicateKey = NativeDhikrText.duplicateKey(value)
+                    if (value.isNotBlank() && value.length <= MAX_CUSTOM_LENGTH &&
+                        customDhikrs.none { NativeDhikrText.duplicateKey(it) == duplicateKey } &&
+                        customDhikrs.size < MAX_CUSTOM_DHIKRS
+                    ) customDhikrs.add(value)
                 }
-            }
-            selectedKey = json.optString("selectedKey", selectedKey)
-            selectedTitle = json.optString("selectedTitle", selectedTitle)
-            selectedText = json.optString("selectedText", selectedText)
-            if (selectedText.isBlank() || selectedText.length > MAX_SELECTED_TEXT) {
-                selectedKey = "builtin:legacy-default"
-                selectedTitle = "سبوح قدوس رب الملائكة والروح"
-                selectedText = "سبوح قدوس رب الملائكة والروح."
-            }
-            if (selectedKey.startsWith("custom:") &&
-                customDhikrs.none { NativeDhikrText.duplicateKey(it) == NativeDhikrText.duplicateKey(selectedText) }
-            ) {
-                selectedKey = "official:tasbih-after-prayer"
-                selectedTitle = "سبحان الله"
-                selectedText = "سُبْحَانَ اللَّهِ."
-            }
-            if (selectedKey.startsWith("builtin:")) {
-                val selectedDuplicateKey = NativeDhikrText.duplicateKey(selectedText)
-                val canonical = officialDhikrs.firstOrNull {
-                    NativeDhikrText.duplicateKey(it.text) == selectedDuplicateKey
-                }
-                if (canonical != null) {
-                    selectedKey = "official:" + canonical.id
-                    selectedTitle = canonical.title
-                    selectedText = canonical.text
-                } else {
-                    // Preserve an older, user-selected phrase as a personal entry instead of
-                    // silently replacing its text while keeping the previous count.
-                    val existingPersonal = customDhikrs.firstOrNull {
-                        NativeDhikrText.duplicateKey(it) == selectedDuplicateKey
+                removedDhikrs.clear()
+                val removed = json.optJSONArray("removedDhikrs") ?: JSONArray()
+                for (index in 0 until removed.length()) {
+                    val value = removed.optString(index)
+                    if (value.isNotBlank() && value.length <= 4000 && removedDhikrs.size < 60) {
+                        removedDhikrs.add(value)
                     }
-                    when {
-                        existingPersonal != null -> selectedKey = "custom:" + existingPersonal
-                        selectedText.isNotBlank() && customDhikrs.size < MAX_CUSTOM_DHIKRS -> {
-                            customDhikrs.add(selectedText)
-                            selectedKey = "custom:" + selectedText
+                }
+                selectedKey = json.optString("selectedKey", selectedKey)
+                selectedTitle = json.optString("selectedTitle", selectedTitle)
+                selectedText = json.optString("selectedText", selectedText)
+                if (selectedText.isBlank() || selectedText.length > MAX_SELECTED_TEXT) {
+                    selectedKey = "builtin:legacy-default"
+                    selectedTitle = "سبوح قدوس رب الملائكة والروح"
+                    selectedText = "سبوح قدوس رب الملائكة والروح."
+                }
+                if (selectedKey.startsWith("custom:") &&
+                    customDhikrs.none { NativeDhikrText.duplicateKey(it) == NativeDhikrText.duplicateKey(selectedText) }
+                ) {
+                    selectedKey = "official:tasbih-after-prayer"
+                    selectedTitle = "سبحان الله"
+                    selectedText = "سُبْحَانَ اللَّهِ."
+                }
+                if (selectedKey.startsWith("builtin:")) {
+                    val selectedDuplicateKey = NativeDhikrText.duplicateKey(selectedText)
+                    val canonical = officialDhikrs.firstOrNull {
+                        NativeDhikrText.duplicateKey(it.text) == selectedDuplicateKey
+                    }
+                    if (canonical != null) {
+                        selectedKey = "official:" + canonical.id
+                        selectedTitle = canonical.title
+                        selectedText = canonical.text
+                    } else {
+                        // Preserve an older, user-selected phrase as a personal entry instead of
+                        // silently replacing its text while keeping the previous count.
+                        val existingPersonal = customDhikrs.firstOrNull {
+                            NativeDhikrText.duplicateKey(it) == selectedDuplicateKey
                         }
-                        // At capacity, leave the encrypted legacy selection untouched.
-                        // The visible phrase and count remain intact until the user selects another item.
+                        when {
+                            existingPersonal != null -> selectedKey = "custom:" + existingPersonal
+                            selectedText.isNotBlank() && customDhikrs.size < MAX_CUSTOM_DHIKRS -> {
+                                customDhikrs.add(selectedText)
+                                selectedKey = "custom:" + selectedText
+                            }
+                            // At capacity, leave the encrypted legacy selection untouched.
+                            // The visible phrase and count remain intact until the user selects another item.
+                        }
                     }
                 }
-            }
-            activeDhikrFilter = when {
-                selectedKey.startsWith("custom:") -> "custom"
-                else -> officialDhikrs.firstOrNull { selectedKey == "official:" + it.id }?.period ?: "tasbih"
+                activeDhikrFilter = when {
+                    selectedKey.startsWith("custom:") -> "custom"
+                    else -> officialDhikrs.firstOrNull { selectedKey == "official:" + it.id }?.period ?: "tasbih"
+                }
+            } finally {
+                raw.fill(0)
             }
         } catch (error: Exception) {
             storageAvailable = false
@@ -310,15 +303,26 @@ class NativeTasbihActivity : Activity() {
                 .put("removedDhikrs", removed)
 
             val plain = json.toString().toByteArray(StandardCharsets.UTF_8)
-            val encrypted = encryptState(plain)
-            if (!preferences.edit().putString(STATE_KEY, encrypted).commit()) {
-                throw IllegalStateException("تعذر تثبيت سجل السبحة في التخزين المحلي.")
-            }
-            val saved = preferences.getString(STATE_KEY, null)
-                ?: throw IllegalStateException("لم نعثر على السجل الذي حُفظ.")
-            val verified = decryptState(saved)
-            if (!verified.contentEquals(plain)) {
-                throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع البيانات الأصلية.")
+            try {
+                val encrypted = encryptState(plain)
+                if (!preferences.edit()
+                        .putString(NativeTasbihStateCipher.STATE_KEY, encrypted)
+                        .commit()
+                ) {
+                    throw IllegalStateException("تعذر تثبيت سجل السبحة في التخزين المحلي.")
+                }
+                val saved = preferences.getString(NativeTasbihStateCipher.STATE_KEY, null)
+                    ?: throw IllegalStateException("لم نعثر على السجل الذي حُفظ.")
+                val verified = decryptState(saved)
+                try {
+                    if (!verified.contentEquals(plain)) {
+                        throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع البيانات الأصلية.")
+                    }
+                } finally {
+                    verified.fill(0)
+                }
+            } finally {
+                plain.fill(0)
             }
             true
         } catch (error: Exception) {
@@ -328,68 +332,11 @@ class NativeTasbihActivity : Activity() {
         }
     }
 
-    private fun getKeystoreKey(createIfMissing: Boolean): SecretKey {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-        if (existing != null) return existing
-        if (!createIfMissing) throw IllegalStateException("مفتاح تشفير السبحة غير متاح.")
-        val generator = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES,
-            "AndroidKeyStore"
-        )
-        val builder = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setRandomizedEncryptionRequired(true)
+    private fun encryptState(plain: ByteArray): String =
+        NativeTasbihStateCipher.encrypt(plain)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try {
-                builder.setIsStrongBoxBacked(true)
-                generator.init(builder.build())
-                return generator.generateKey()
-            } catch (_: StrongBoxUnavailableException) {
-                builder.setIsStrongBoxBacked(false)
-            }
-        }
-
-        generator.init(builder.build())
-        return generator.generateKey()
-    }
-
-    private fun encryptState(plain: ByteArray): String {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getKeystoreKey(true))
-        val encrypted = cipher.doFinal(plain)
-        val iv = cipher.iv
-        require(iv.isNotEmpty() && iv.size <= 32)
-        val envelope = ByteBuffer.allocate(1 + iv.size + encrypted.size)
-            .put(iv.size.toByte())
-            .put(iv)
-            .put(encrypted)
-            .array()
-        return Base64.encodeToString(envelope, Base64.NO_WRAP)
-    }
-
-    private fun decryptState(encoded: String): ByteArray {
-        val envelope = Base64.decode(encoded, Base64.NO_WRAP)
-        require(envelope.size > 14) { "سجل السبحة المشفر غير مكتمل." }
-        val ivLength = envelope[0].toInt() and 0xff
-        require(ivLength in 12..32 && envelope.size > 1 + ivLength + 16) {
-            "صيغة سجل السبحة المشفر غير صحيحة."
-        }
-        val iv = envelope.copyOfRange(1, 1 + ivLength)
-        val ciphertext = envelope.copyOfRange(1 + ivLength, envelope.size)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            getKeystoreKey(false),
-            GCMParameterSpec(128, iv)
-        )
-        return cipher.doFinal(ciphertext)
-    }
+    private fun decryptState(encoded: String): ByteArray =
+        NativeTasbihStateCipher.decrypt(encoded)
 
     private fun buildScreen(): View {
         val scroll = ScrollView(this).apply {
@@ -1450,9 +1397,6 @@ class NativeTasbihActivity : Activity() {
     }
 
     companion object {
-        private const val PREFS_NAME = "anwar_tasbih_secure_v1"
-        private const val STATE_KEY = "tasbih_envelope_v1"
-        private const val KEY_ALIAS = "anwar_mofakira_tasbih_aes_gcm_v1"
         private const val MAX_COUNT = 1_000_000_000
         private const val MAX_CUSTOM_DHIKRS = 30
         private const val MAX_CUSTOM_LENGTH = 200

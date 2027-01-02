@@ -17,12 +17,13 @@ assert.ok(releaseStart >= 0 && hardenedStart > releaseStart,
   "Could not isolate the Android Release build-type configuration.");
 const releaseBlock = gradle.slice(releaseStart, hardenedStart);
 
-assert.match(gradle, /versionCode\s*=\s*100/,
-  "The next official Golden release must use versionCode 100.");
-assert.match(gradle, /versionName\s*=\s*"0\.10\.81"/,
-  "The next official Golden release must use versionName 0.10.81.");
-assert.match(gradle, /r8CandidateVersionCode\s*<=\s*100/,
-  "A temporary R8 candidate version must exceed the official versionCode.");
+const officialVersionCode = Number(gradle.match(/val officialGoldenVersionCode = (\d+)/)?.[1] ?? 0);
+assert.ok(Number.isSafeInteger(officialVersionCode) && officialVersionCode > 100,
+  "The official Golden versionCode must advance beyond the previous public build.");
+assert.match(gradle, /versionCode\s*=\s*officialGoldenVersionCode/);
+assert.match(gradle, /versionName\s*=\s*"\d+\.\d+\.\d+"/);
+assert.match(gradle, /r8CandidateVersionCode\s*<=\s*officialGoldenVersionCode/,
+  "A temporary R8 candidate version must exceed the current official versionCode.");
 assert.match(releaseBlock, /isMinifyEnabled\s*=\s*true/,
   "Official Release builds must always enable R8 minification.");
 assert.match(releaseBlock, /isShrinkResources\s*=\s*true/,

@@ -417,8 +417,12 @@ assert.match(notebookRepository, /verifiedBackup\.contentEquals\(backupPlain\)/)
 assert.match(notebookRepository, /decryptedBuffers\.forEach \{ it\.fill\(0\) \}/);
 assert.match(notebookRepository, /codec\.decodeNotes\(plainBytes\)/,
   'the newly encoded notebook payload is validated before storage');
-assert.match(encryptedFileStore, /val pendingCheck = decryptFile\(pending, key\)/,
-  'the staged encrypted file is authenticated before atomic promotion');
+assert.match(encryptedFileStore, /val pendingCheck = decryptFile\(pending, key, name\)/,
+  'the staged encrypted file is authenticated with its logical name before atomic promotion');
+assert.match(encryptedFileStore, /MAGIC_V1[\s\S]*?MAGIC_V2/,
+  'legacy encrypted files remain readable while new writes use the V2 format');
+assert.match(encryptedFileStore, /cipher\.updateAAD\(aad\)/,
+  'the encrypted file format authenticates its logical document context');
 assert.match(encryptedFileStore, /pendingCheck\.contentEquals\(plaintext\)/,
   'the staged encrypted payload must decode to the exact requested bytes');
 assert.match(encryptedFileStore, /Os\.rename\(primary\.absolutePath, backup\.absolutePath\)/,
@@ -453,7 +457,8 @@ assert.doesNotMatch(activity, /innerHTML|loadDataWithBaseURL/,
 assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity/);
 assert.match(activity, /"فتح مكتبة أنوار الأصلية"/);
 assert.match(activity, /3 -> startActivity\(Intent\(this, NativeLibraryActivity::class\.java\)\)/);
-assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /val officialGoldenVersionCode = \d+/);
+assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(gradle, /applicationIdSuffix = "\.preview.nativecompose.v3"/,
   'the Compose preview has its own install identity and local storage separate from stable and older previews');

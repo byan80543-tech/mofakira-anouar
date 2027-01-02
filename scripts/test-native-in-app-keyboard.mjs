@@ -149,9 +149,10 @@ assert.doesNotMatch(manifest, /android\.view\.inputmethod\.InputMethodService/);
 assert.match(gradle, /applicationId = "com\.anwar\.mofakira"/);
 assert.match(gradle, /create\("release"\)/);
 assert.match(gradle, /signingConfig = signingConfigs\.getByName\("release"\)/);
-const versionCode = Number(gradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
-assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0,
-  "the Golden Android release must keep a positive versionCode");
+const versionCode = Number(gradle.match(/val officialGoldenVersionCode = (\d+)/)?.[1] ?? 0);
+assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0 &&
+  gradle.includes("versionCode = officialGoldenVersionCode"),
+  "the Golden Android release must use one positive official versionCode source");
 const versionName = gradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
 assert.match(versionName, /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/,
   "the Golden Android versionName must remain a readable semantic version");

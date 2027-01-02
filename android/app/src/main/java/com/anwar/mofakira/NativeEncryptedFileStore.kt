@@ -29,7 +29,10 @@ import javax.crypto.spec.GCMParameterSpec
  * available process memory at the caller's editing boundary.
  */
 internal object NativeEncryptedFileStore {
-    private val MAGIC = byteArrayOf(0x41, 0x4e, 0x57, 0x46, 0x44, 0x4f, 0x43, 0x31)
+    // V1 files remain readable for in-place, lossless migration. All new writes use V2,
+    // which binds authenticated ciphertext to its logical document name.
+    private val MAGIC_V1 = byteArrayOf(0x41, 0x4e, 0x57, 0x46, 0x44, 0x4f, 0x43, 0x31)
+    private val MAGIC_V2 = byteArrayOf(0x41, 0x4e, 0x57, 0x46, 0x44, 0x4f, 0x43, 0x32)
     private const val KEY_ALIAS = "anwar_native_document_files_aes_gcm_v1"
     private const val IV_LENGTH = 12
     private const val TAG_BITS = 128
@@ -50,7 +53,7 @@ internal object NativeEncryptedFileStore {
         validateName(name)
         val backup = backupFile(context, name)
         if (!backup.exists()) return null
-        return ReadResult(decryptFile(backup, key), recoveredFromBackup = true)
+        return ReadResult(decryptFile(backup, key, name), recoveredFromBackup = true)
     }
 
     fun readBackupText(context: Context, name: String): String? {
@@ -77,13 +80,13 @@ internal object NativeEncryptedFileStore {
 
         if (primary.exists()) {
             try {
-                return ReadResult(decryptFile(primary, key), recoveredFromBackup = false)
+                return ReadResult(decryptFile(primary, key, name), recoveredFromBackup = false)
             } catch (primaryError: Exception) {
                 if (!backup.exists()) throw primaryError
-                return ReadResult(decryptFile(backup, key), recoveredFromBackup = true)
+                return ReadResult(decryptFile(backup, key, name), recoveredFromBackup = true)
             }
         }
-        return ReadResult(decryptFile(backup, key), recoveredFromBackup = true)
+        return ReadResult(decryptFile(backup, key, name), recoveredFromBackup = true)
     }
 
     fun write(context: Context, name: String, plaintext: ByteArray, key: SecretKey) {
@@ -99,13 +102,13 @@ internal object NativeEncryptedFileStore {
         if (hadPrevious) {
             // Do not replace a document unless its current authenticated
             // primary is readable. Recovery copies are never promoted silently.
-            val current = decryptFile(primary, key)
+            val current = decryptFile(primary, key, name)
             current.fill(0)
         }
 
         try {
-            encryptFile(pending, plaintext, key)
-            val pendingCheck = decryptFile(pending, key)
+            encryptFile(pending, plaintext, key, name)
+            val pendingCheck = decryptFile(pending, key, name)
             try {
                 check(pendingCheck.contentEquals(plaintext)) {
                     "لم تتطابق مراجعة ملف المستند المشفر قبل التثبيت."
@@ -191,14 +194,20 @@ internal object NativeEncryptedFileStore {
         Os.rename(restore.absolutePath, primary.absolutePath)
     }
 
-    private fun encryptFile(target: File, plaintext: ByteArray, key: SecretKey) {
+    private fun encryptFile(target: File, plaintext: ByteArray, key: SecretKey, name: String) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key)
+        val aad = documentAad(name)
+        try {
+            cipher.updateAAD(aad)
+        } finally {
+            aad.fill(0)
+        }
         val iv = cipher.iv
         require(iv.size == IV_LENGTH) { "متجه تهيئة تشفير المستند غير صالح." }
         val output = FileOutputStream(target)
         try {
-            output.write(MAGIC)
+            output.write(MAGIC_V2)
             output.write(iv)
             CipherOutputStream(FlushOnlyOutputStream(output), cipher).use { stream ->
                 stream.write(plaintext)
@@ -210,20 +219,31 @@ internal object NativeEncryptedFileStore {
         }
     }
 
-    private fun decryptFile(source: File, key: SecretKey): ByteArray {
+    private fun decryptFile(source: File, key: SecretKey, name: String): ByteArray {
         val input = DataInputStream(FileInputStream(source))
         var iv: ByteArray? = null
         try {
-            val magic = ByteArray(MAGIC.size)
+            val magic = ByteArray(MAGIC_V1.size)
             input.readFully(magic)
-            require(magic.contentEquals(MAGIC)) {
-                "صيغة ملف المستند المشفر غير معروفة."
+            val version = when {
+                magic.contentEquals(MAGIC_V1) -> 1
+                magic.contentEquals(MAGIC_V2) -> 2
+                else -> throw IllegalArgumentException("صيغة ملف المستند المشفر غير معروفة.")
             }
             val ivBytes = ByteArray(IV_LENGTH)
             input.readFully(ivBytes)
             iv = ivBytes
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, ivBytes))
+            if (version == 2) {
+                val aad = documentAad(name)
+                try {
+                    cipher.updateAAD(aad)
+                } finally {
+                    aad.fill(0)
+                }
+            }
+            // V1 compatibility is read-only; V2 authenticates the logical filename.
             // Do not use CipherInputStream for AEAD/GCM: integrity failures
             // must propagate from doFinal before plaintext is returned.
             return AuthenticatedAesGcmInput.decrypt(input, cipher)
@@ -232,6 +252,10 @@ internal object NativeEncryptedFileStore {
             runCatching { input.close() }
         }
     }
+
+    private fun documentAad(name: String): ByteArray =
+        ("anwar-native-document-file-v2|" + name)
+            .toByteArray(StandardCharsets.UTF_8)
 
     private fun getOrCreateKey(context: Context): SecretKey {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

@@ -103,12 +103,14 @@ assert.match(manifest, /androidx\.core\.content\.FileProvider/,
 assert.match(manifest, /android:authorities="\$\{applicationId\}\.updates"/);
 assert.match(providerPaths, /<cache-path[\s\S]*?path="updates\/"/);
 
-assert.match(gradle, /versionCode = \d+/,
-  'the production Android package must declare a positive upgrade versionCode');
+assert.match(gradle, /val officialGoldenVersionCode = \d+/,
+  'the production Android package must declare one positive official Golden versionCode');
+assert.match(gradle, /versionCode = officialGoldenVersionCode/,
+  'the Android variant must consume the official Golden versionCode');
 assert.match(gradle, /versionName = "\d+\.\d+\.\d+"/,
   'the production Android package must declare a semantic versionName');
-const configuredVersionCode = Number(gradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
-assert.ok(configuredVersionCode > 0,
+const configuredVersionCode = Number(gradle.match(/val officialGoldenVersionCode = (\d+)/)?.[1] ?? 0);
+assert.ok(Number.isSafeInteger(configuredVersionCode) && configuredVersionCode > 0,
   'the versionCode must remain a positive integer for installable updates');
 assert.match(gradle, /create\("release"\)/,
   'a stable release signing config must be available for upgrade-compatible APKs');
@@ -116,6 +118,8 @@ assert.match(gradle, /create\("release"\)/,
 assert.match(releaseWorkflow, /ANWAR_RELEASE_PASSWORD/);
 assert.doesNotMatch(releaseWorkflow, /ANWAR_RELEASE_KEYSTORE_BASE64|ANWAR_RELEASE_STORE_PASSWORD|ANWAR_RELEASE_KEY_ALIAS|ANWAR_RELEASE_KEY_PASSWORD/,
   'the release pipeline must require only one user-managed password secret');
+assert.ok(releaseWorkflow.includes("awk '/^val officialGoldenVersionCode =/ { print $4; exit }' android/app/build.gradle.kts"),
+  'the signed update metadata must use the official Golden versionCode source');
 assert.match(releaseWorkflow, /anwar-release-keystore\.jks\.gpg/);
 assert.match(releaseWorkflow, /Restore or create the persistent encrypted release key/);
 assert.match(releaseWorkflow, /keytool -genkeypair/);

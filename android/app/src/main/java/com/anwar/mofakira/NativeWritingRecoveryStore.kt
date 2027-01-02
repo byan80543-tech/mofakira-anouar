@@ -25,7 +25,9 @@ import javax.crypto.spec.GCMParameterSpec
  * the original encrypted-document directory.
  */
 internal object NativeWritingRecoveryStore {
-    private val MAGIC = byteArrayOf(0x41, 0x4e, 0x57, 0x52, 0x45, 0x43, 0x31)
+    // V1 remains readable for existing recovery snapshots; all new writes use V2.
+    private val MAGIC_V1 = byteArrayOf(0x41, 0x4e, 0x57, 0x52, 0x45, 0x43, 0x31)
+    private val MAGIC_V2 = byteArrayOf(0x41, 0x4e, 0x57, 0x52, 0x45, 0x43, 0x32)
     private const val KEY_ALIAS = "anwar_native_writing_recovery_aes_gcm_v1"
     private const val DIRECTORY = "anwar-native-writing-recovery"
     private const val FILE_NAME = "writing-draft"
@@ -174,11 +176,17 @@ internal object NativeWritingRecoveryStore {
     private fun encryptFile(target: File, plaintext: ByteArray, key: SecretKey) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key)
+        val aad = recoveryAad()
+        try {
+            cipher.updateAAD(aad)
+        } finally {
+            aad.fill(0)
+        }
         val iv = cipher.iv
         require(iv.size == IV_LENGTH) { "متجه تشفير مساحة الكتابة المستقلة غير صالح." }
         val output = FileOutputStream(target)
         try {
-            output.write(MAGIC)
+            output.write(MAGIC_V2)
             output.write(iv)
             CipherOutputStream(FlushOnlyOutputStream(output), cipher).use { stream ->
                 stream.write(plaintext)
@@ -194,16 +202,29 @@ internal object NativeWritingRecoveryStore {
         val input = DataInputStream(FileInputStream(source))
         var iv: ByteArray? = null
         try {
-            val magic = ByteArray(MAGIC.size)
+            val magic = ByteArray(MAGIC_V1.size)
             input.readFully(magic)
-            require(magic.contentEquals(MAGIC)) {
-                "صيغة ملف مساحة الكتابة المستقلة غير معروفة."
+            val version = when {
+                magic.contentEquals(MAGIC_V1) -> 1
+                magic.contentEquals(MAGIC_V2) -> 2
+                else -> throw IllegalArgumentException(
+                    "صيغة ملف مساحة الكتابة المستقلة غير معروفة."
+                )
             }
             val ivBytes = ByteArray(IV_LENGTH)
             input.readFully(ivBytes)
             iv = ivBytes
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, ivBytes))
+            if (version == 2) {
+                val aad = recoveryAad()
+                try {
+                    cipher.updateAAD(aad)
+                } finally {
+                    aad.fill(0)
+                }
+            }
+            // V1 is read-only compatibility; V2 authenticates the recovery-store context.
             // Do not use CipherInputStream for AEAD/GCM: integrity failures
             // must propagate from doFinal before plaintext is returned.
             return AuthenticatedAesGcmInput.decrypt(input, cipher)
@@ -212,6 +233,10 @@ internal object NativeWritingRecoveryStore {
             runCatching { input.close() }
         }
     }
+
+    private fun recoveryAad(): ByteArray =
+        ("anwar-native-writing-recovery-v2|" + DIRECTORY + "|" + FILE_NAME)
+            .toByteArray(StandardCharsets.UTF_8)
 
     private fun directory(context: Context): File =
         File(context.filesDir, DIRECTORY).apply {

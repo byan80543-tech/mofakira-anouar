@@ -54,6 +54,8 @@ assert.equal(
 );
 
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt');
+const stateCipher = read('android/app/src/main/java/com/anwar/mofakira/NativeTasbihStateCipher.kt');
+const stateCipherTests = read('android/app/src/androidTest/java/com/anwar/mofakira/NativeTasbihStateCipherInstrumentedTest.kt');
 const manifest = read('android/app/src/main/AndroidManifest.xml');
 const home = read('android/app/src/main/java/com/anwar/mofakira/MainActivity.kt');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
@@ -81,6 +83,18 @@ assert.match(activity, /java\.util\.Calendar\.getInstance\(\)/,
 assert.match(activity, /private fun addCount\(amount: Int, persist: Boolean = true\)/);
 assert.match(activity, /private fun resetCount\(\)/);
 assert.match(activity, /MAX_COUNT = 1_000_000_000/);
+assert.match(activity, /NativeTasbihStateCipher\.encrypt\(plain\)/,
+  'new Tasbih saves use the context-bound AES-GCM V2 cipher');
+assert.match(activity, /NativeTasbihStateCipher\.decrypt\(encoded\)/,
+  'Tasbih reads remain behind the version-aware encrypted-state codec');
+assert.match(stateCipher, /MAGIC_V2/);
+assert.match(stateCipher, /cipher\.updateAAD\(aad\)/,
+  'Tasbih V2 authenticates the preference file and key as associated data');
+assert.match(stateCipher, /VERSION_V2 = 2/);
+assert.match(stateCipher, /StrongBoxUnavailableException/);
+assert.match(stateCipherTests, /legacyV1RemainsReadableAndV2BindsThePreferencesContext/);
+assert.match(stateCipherTests, /different_preferences/);
+assert.match(stateCipherTests, /ANWTASB2/);
 
 assert.match(activity, /background = AnwarAndroidPalette\.Background/);
 assert.match(activity, /surface = AnwarAndroidPalette\.Surface/);
@@ -175,7 +189,8 @@ assert.doesNotMatch(religiousGate, /LegacyWebActivity/);
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false, 'the generic legacy WebView destination is retired');
 
-assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /val officialGoldenVersionCode = \d+/);
+assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 
 assert.doesNotMatch(oldController, /themeToggle|themePicker|themeButtons|themeIds|allowedThemes|chooseTheme/);

@@ -57,16 +57,19 @@ assert.doesNotMatch(gradle, /isMinifyEnabled = enableR8ReleaseCandidate/);
 assert.doesNotMatch(gradle, /isShrinkResources = enableR8ReleaseCandidate/);
 assert.match(gradle, /proguard-r8-release-candidate\.pro/);
 assert.match(gradle, /testProguardFiles \+= file\("proguard-android-test-rules\.pro"\)/);
-assert.match(gradle, /versionCode = 100/);
-assert.match(gradle, /versionName = "0\.10\.81"/);
-assert.match(gradle, /r8CandidateVersionCode <= 100/);
+const officialVersionCode = Number(gradle.match(/val officialGoldenVersionCode = (\d+)/)?.[1]);
+assert.ok(Number.isSafeInteger(officialVersionCode) && officialVersionCode > 100,
+  "the official Golden versionCode must advance monotonically");
+assert.match(gradle, /versionName = "\d+\.\d+\.\d+"/);
+assert.match(gradle, /r8CandidateVersionCode <= officialGoldenVersionCode/);
+assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(r8CandidateProguard, /-keep class com\.anwar\.mofakira\.NativeRuntimeIntegrityGuard \{ \*; \}/);
 assert.match(r8CandidateProguard, /-keep enum com\.anwar\.mofakira\.NativeRuntimeIntegrityStatus \{ \*; \}/);
 assert.match(gradle, /testRelease.*src\/testHardened/);
 assert.ok(gradle.includes('if (releaseCandidateTestFilter.isNotEmpty()) {'));
 assert.ok(!gradle.includes('if (enableR8ReleaseCandidate && releaseCandidateTestFilter.isNotEmpty())'));
 assert.ok(gradle.includes("output.versionCode.set(r8CandidateVersionCode)"));
-assert.ok(gradle.includes("versionCode = 100"));
+assert.ok(gradle.includes("versionCode = officialGoldenVersionCode"));
 assert.ok(r8Candidate.includes('CANDIDATE_VERSION_CODE="$((10#$SOURCE_VERSION_CODE + 1))"'));
 assert.ok(r8Candidate.includes('"-Pr8CandidateVersionCode=$CANDIDATE_VERSION_CODE"'));
 assert.ok(r8Candidate.includes('"$CANDIDATE_CODE" == "$CANDIDATE_VERSION_CODE"'));
@@ -163,6 +166,13 @@ assert.ok(persistentCandidateJob.includes('timeout-minutes: 120'));
 assert.ok(r8Candidate.includes('SOURCE_COMMIT="${ANWAR_SOURCE_REVISION:-$(git rev-parse HEAD)}"'));
 assert.match(release, /python3 scripts\/android_release_scope\.py/);
 assert.match(release, /validate-r8-release-candidate\.sh/);
+const officialVersionCodeReader = "awk '/^val officialGoldenVersionCode =/ { print $4; exit }' android/app/build.gradle.kts";
+assert.ok(release.includes(officialVersionCodeReader),
+  "both release-package stages must read the official Golden versionCode source");
+assert.ok(r8Candidate.includes(officialVersionCodeReader),
+  "the persistent-signer R8 candidate must read the official Golden versionCode source");
+assert.ok(r8CiCandidate.includes(officialVersionCodeReader),
+  "the CI-signer R8 candidate must read the official Golden versionCode source");
 assert.match(release, /anwar-signed-release-r8-candidate-evidence/);
 assert.match(release, /Clear the R8 candidate build before producing the public Release APK/);
 const keyRestorePosition = release.indexOf('Restore or create the persistent encrypted release key');

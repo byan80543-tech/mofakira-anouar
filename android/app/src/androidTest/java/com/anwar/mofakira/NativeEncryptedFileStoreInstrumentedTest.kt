@@ -9,6 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.nio.charset.StandardCharsets
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.SecretKey
 
 @RunWith(AndroidJUnit4::class)
 class NativeEncryptedFileStoreInstrumentedTest {
@@ -80,6 +84,85 @@ class NativeEncryptedFileStoreInstrumentedTest {
                 runCatching { NativeEncryptedFileStore.writeText(context, name, "نسخة غير معتمدة") }.isFailure
             )
             assertEquals(first, NativeEncryptedFileStore.readText(context, name))
+        } finally {
+            NativeEncryptedFileStore.remove(context, name)
+        }
+    }
+
+
+    @Test
+    fun ciphertextCannotBeMovedToAnotherLogicalDocumentName() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sourceName = "instrumented-aad-source"
+        val destinationName = "instrumented-aad-destination"
+        val root = File(context.filesDir, "anwar-native-encrypted-documents")
+        val source = File(root, "$sourceName.enc")
+        val destination = File(root, "$destinationName.enc")
+
+        try {
+            NativeEncryptedFileStore.writeText(context, sourceName, "محتوى خاص مرتبط باسم المستند")
+            source.copyTo(destination, overwrite = true)
+            val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val key = store.getKey("anwar_native_document_files_aes_gcm_v1", null) as SecretKey
+
+            assertTrue(
+                "Ciphertext copied to a different logical name must fail AAD authentication.",
+                runCatching {
+                    NativeEncryptedFileStore.read(context, destinationName, key)
+                }.isFailure
+            )
+            assertEquals(
+                "محتوى خاص مرتبط باسم المستند",
+                NativeEncryptedFileStore.readText(context, sourceName)
+            )
+        } finally {
+            NativeEncryptedFileStore.remove(context, sourceName)
+            NativeEncryptedFileStore.remove(context, destinationName)
+        }
+    }
+
+    @Test
+    fun legacyV1FilesRemainReadableAndNewWritesUpgradeToAadBoundV2() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "instrumented-v1-to-v2-migration"
+        val root = File(context.filesDir, "anwar-native-encrypted-documents")
+        val primary = File(root, "$name.enc")
+        val legacyText = "مسودة قديمة يجب أن تبقى قابلة للقراءة بعد التحديث."
+        val replacementText = "المسودة الجديدة تستخدم تنسيق V2 المرتبط باسم المستند."
+
+        try {
+            // Create the dedicated Keystore key using the production path.
+            NativeEncryptedFileStore.writeText(context, name, "bootstrap")
+            val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            val key = store.getKey("anwar_native_document_files_aes_gcm_v1", null) as SecretKey
+
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val plaintext = legacyText.toByteArray(StandardCharsets.UTF_8)
+            val ciphertext = cipher.doFinal(plaintext)
+            try {
+                primary.outputStream().use { output ->
+                    output.write("ANWFDOC1".toByteArray(StandardCharsets.US_ASCII))
+                    output.write(iv)
+                    output.write(ciphertext)
+                }
+            } finally {
+                iv.fill(0)
+                plaintext.fill(0)
+                ciphertext.fill(0)
+            }
+
+            assertEquals(legacyText, NativeEncryptedFileStore.readText(context, name))
+
+            NativeEncryptedFileStore.writeText(context, name, replacementText)
+            assertEquals(replacementText, NativeEncryptedFileStore.readText(context, name))
+            assertEquals(legacyText, NativeEncryptedFileStore.readBackupText(context, name))
+            assertTrue(
+                "Every newly written document must use the AAD-bound V2 file marker.",
+                primary.readBytes().copyOfRange(0, 8)
+                    .contentEquals("ANWFDOC2".toByteArray(StandardCharsets.US_ASCII))
+            )
         } finally {
             NativeEncryptedFileStore.remove(context, name)
         }

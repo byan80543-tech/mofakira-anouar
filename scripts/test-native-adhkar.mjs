@@ -67,7 +67,8 @@ assert.doesNotMatch(home + nativeHome + religiousGate, /LegacyWebActivity|onOpen
 assert.ok(!manifest.includes('android:name=".LegacyWebActivity"'));
 assert.equal(fs.existsSync(legacyActivityPath), false,
   'the general PWA WebView activity is retired; personal adhkar remain in the encrypted native screen');
-assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /val officialGoldenVersionCode = \d+/);
+assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(migration, /أذكار التحصين الشخصية/);
 assert.match(migration, /لا يوجد حتى الآن استيراد تلقائي/);

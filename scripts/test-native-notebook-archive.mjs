@@ -209,7 +209,8 @@ assert.match(notebookViewModel, /operationMutex\.withLock/, "archive saves canno
 assert.match(activity, /setPositiveButton\("استبدال"\)/,
   'replacing existing records requires explicit confirmation');
 assert.match(test, /persistent font\/size\/color\/paper formatting/);
-assert.match(gradle, /versionCode = \d+/);
+assert.match(gradle, /val officialGoldenVersionCode = \d+/);
+assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(workflow, /test-native-notebook-archive\.mjs/);
 

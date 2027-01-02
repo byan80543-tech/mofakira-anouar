@@ -114,7 +114,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
+          VERSION_CODE="$(awk '/^val officialGoldenVersionCode =/ { print $4; exit }' android/app/build.gradle.kts)"
           VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/app/build.gradle.kts)"
           if [[ ! "$VERSION_CODE" =~ ^[0-9]+$ || -z "$VERSION_NAME" ]]; then
             echo "::error::Could not read a valid Android versionCode/versionName from the verified source."
@@ -396,7 +396,7 @@ jobs:
           SOURCE_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          VERSION_CODE="$(awk '/versionCode =/ { print $3; exit }' android/app/build.gradle.kts)"
+          VERSION_CODE="$(awk '/^val officialGoldenVersionCode =/ { print $4; exit }' android/app/build.gradle.kts)"
           VERSION_NAME="$(awk -F'"' '/versionName =/ { print $2; exit }' android/app/build.gradle.kts)"
           if [[ -z "$VERSION_CODE" || -z "$VERSION_NAME" ]]; then
             echo "Could not read Android versionCode/versionName." >&2

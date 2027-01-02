@@ -60,10 +60,11 @@ assert.equal(selectedArtworkBytes.toString("ascii", 0, 4), "RIFF");
 assert.equal(selectedArtworkBytes.toString("ascii", 8, 12), "WEBP");
 assert.equal(createHash("sha256").update(selectedArtworkBytes).digest("hex"), "5d71f189d032035b9ac197e2f3c3767caab37ff5e72cf251e1888e576a8c1c2b",
   "the complete notebook artwork fits the adaptive safe area and matches the reviewed asset");
-const versionCode = Number(androidGradle.match(/versionCode = (\d+)/)?.[1] ?? 0);
+const versionCode = Number(androidGradle.match(/val officialGoldenVersionCode = (\d+)/)?.[1] ?? 0);
+const versionCodeAssignment = androidGradle.match(/versionCode = officialGoldenVersionCode/);
 const versionName = androidGradle.match(/versionName = "([^"]+)"/)?.[1] ?? "";
-assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0,
-  "the native production package declares a positive integer versionCode");
+assert.ok(Number.isSafeInteger(versionCode) && versionCode > 0 && versionCodeAssignment,
+  "the native production package uses one positive official Golden versionCode source");
 assert.match(versionName, /^\d+\.\d+\.\d+$/,
   "the native production package declares a semantic versionName");
 
