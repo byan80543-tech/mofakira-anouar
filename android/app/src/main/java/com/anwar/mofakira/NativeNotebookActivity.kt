@@ -50,7 +50,6 @@ import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.CharBuffer
@@ -60,7 +59,6 @@ import java.io.File
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
-import java.security.SecureRandom
 import java.text.DateFormat
 import java.util.Date
 import java.util.Calendar
@@ -68,10 +66,6 @@ import java.util.Locale
 import java.util.UUID
 import java.text.SimpleDateFormat
 import java.util.TimeZone
-import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 /**
  * First native notebook milestone: private plain-text poems, texts and ideas.
@@ -940,48 +934,26 @@ class NativeNotebookActivity : FragmentActivity() {
                 require(plaintext.size <= MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES) {
                     "تجاوز الأرشيف الحد الآمن لحجم وثيقة AnouarX؛ لم تُحذف أي بيانات."
                 }
-                val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-                val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-                val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
-                val aad = portableAad(PORTABLE_FORMAT, saltText)
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(
-                    Cipher.ENCRYPT_MODE,
-                    derivePortableKey(password, salt),
-                    GCMParameterSpec(128, iv)
+                val envelope = NativePortableArchiveCrypto.encrypt(
+                    password = password,
+                    plaintext = plaintext,
+                    maxPlaintextBytes = MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES,
+                    maxCiphertextBytes = MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES + 16
                 )
-                cipher.updateAAD(aad)
-                val ciphertext = cipher.doFinal(plaintext)
-                try {
-                    val envelope = JSONObject()
-                        .put("format", PORTABLE_FORMAT)
-                        .put("version", PORTABLE_VERSION)
-                        .put("kdf", PORTABLE_KDF)
-                        .put("iterations", PORTABLE_ITERATIONS)
-                        .put("cipher", PORTABLE_CIPHER)
-                        .put("salt", saltText)
-                        .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-                        .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
-                    val wrapper = JSONObject()
-                        .put("format", "anouarx-document")
-                        .put("version", 1)
-                        .put("id", UUID.randomUUID().toString())
-                        .put("title", "أرشيف مفكرة أنوار الآمن")
-                        .put("kind", "document")
-                        .put("createdAt", createdAt)
-                        .put("updatedAt", createdAt)
-                        .put("envelope", envelope)
-                    val documentBytes = wrapper.toString().toByteArray(StandardCharsets.UTF_8)
-                    require(documentBytes.size <= MAX_ANOUARX_ARCHIVE_FILE_BYTES) {
-                        "حجم الأرشيف المشفر أكبر من الحد المعتمد في مكتبة AnouarX."
-                    }
-                    return documentBytes
-                } finally {
-                    ciphertext.fill(0)
-                    salt.fill(0)
-                    iv.fill(0)
-                    aad.fill(0)
+                val wrapper = JSONObject()
+                    .put("format", "anouarx-document")
+                    .put("version", 1)
+                    .put("id", UUID.randomUUID().toString())
+                    .put("title", "أرشيف مفكرة أنوار الآمن")
+                    .put("kind", "document")
+                    .put("createdAt", createdAt)
+                    .put("updatedAt", createdAt)
+                    .put("envelope", envelope)
+                val documentBytes = wrapper.toString().toByteArray(StandardCharsets.UTF_8)
+                require(documentBytes.size <= MAX_ANOUARX_ARCHIVE_FILE_BYTES) {
+                    "حجم الأرشيف المشفر أكبر من الحد المعتمد في مكتبة AnouarX."
                 }
+                return documentBytes
             } finally {
                 plaintext.fill(0)
             }
@@ -1002,36 +974,12 @@ class NativeNotebookActivity : FragmentActivity() {
         ) { "صيغة وثيقة أرشيف AnouarX غير صالحة." }
         val envelope = wrapper.optJSONObject("envelope")
             ?: throw IllegalArgumentException("غلاف تشفير أرشيف AnouarX مفقود.")
-        require(envelope.optString("format") == PORTABLE_FORMAT &&
-            envelope.optInt("version", -1) == PORTABLE_VERSION &&
-            envelope.optString("kdf") == PORTABLE_KDF &&
-            envelope.optString("cipher") == PORTABLE_CIPHER &&
-            envelope.optInt("iterations", -1) == PORTABLE_ITERATIONS
-        ) { "إعدادات تشفير أرشيف AnouarX غير مدعومة." }
-        val saltText = envelope.optString("salt")
-        val salt = Base64.decode(saltText, Base64.DEFAULT)
-        val iv = Base64.decode(envelope.optString("iv"), Base64.DEFAULT)
-        val ciphertext = Base64.decode(envelope.optString("ciphertext"), Base64.DEFAULT)
-        var aad: ByteArray? = null
-        val plaintext = try {
-            require(salt.size == 16 && iv.size == 12 &&
-                ciphertext.size in 16..(MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES + 16)
-            ) { "بنية أرشيف AnouarX غير مكتملة أو تجاوزت الحد الآمن." }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                derivePortableKey(password, salt),
-                GCMParameterSpec(128, iv)
-            )
-            aad = portableAad(PORTABLE_FORMAT, saltText)
-            cipher.updateAAD(aad)
-            cipher.doFinal(ciphertext)
-        } finally {
-            salt.fill(0)
-            iv.fill(0)
-            ciphertext.fill(0)
-            aad?.fill(0)
-        }
+        val plaintext = NativePortableArchiveCrypto.decrypt(
+            password = password,
+            envelope = envelope,
+            maxPlaintextBytes = MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES,
+            maxCiphertextBytes = MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES + 16
+        )
         try {
             require(plaintext.size <= MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES) {
                 "محتوى أرشيف AnouarX يتجاوز الحد الآمن."
@@ -1482,33 +1430,77 @@ class NativeNotebookActivity : FragmentActivity() {
     }
 
     private fun shareEncryptedBackupToDevice() {
-        if (!authenticated || !notebookOpened || !storageAvailable) { Toast.makeText(this, "افتح الخزنة وتحقق من سلامة سجلها أولاً.", Toast.LENGTH_LONG).show(); return }
+        if (!authenticated || !notebookOpened || !storageAvailable) {
+            Toast.makeText(this, "افتح الخزنة وتحقق من سلامة سجلها أولاً.", Toast.LENGTH_LONG).show()
+            return
+        }
         askPassphrase("حماية النسخة المنقولة", confirm = true) { password ->
-            var temporaryFile: File? = null
-            try {
-                val envelope = encryptPortableBackup(password)
-                val directory = File(cacheDir, "updates")
-                check(directory.exists() || directory.mkdirs()) { "تعذّر تجهيز مساحة النقل المحلية." }
-                directory.listFiles()?.filter { it.name.startsWith("anwar-device-transfer-") }?.forEach { old ->
-                    if (System.currentTimeMillis() - old.lastModified() > 24L * 60L * 60L * 1000L) old.delete()
+            val passwordForWorker = password.copyOf()
+            val snapshotNotes = notes.toList()
+            password.fill('\u0000')
+            Thread {
+                var transferFile: File? = null
+                val prepared = runCatching {
+                    val envelope = encryptPortableBackup(passwordForWorker, snapshotNotes)
+                    val directory = File(cacheDir, "updates")
+                    check(directory.exists() || directory.mkdirs()) {
+                        "تعذّر تجهيز مساحة النقل المحلية."
+                    }
+                    directory.listFiles()
+                        ?.filter { it.name.startsWith("anwar-device-transfer-") }
+                        ?.forEach { old ->
+                            if (System.currentTimeMillis() - old.lastModified() > 24L * 60L * 60L * 1000L) {
+                                old.delete()
+                            }
+                        }
+                    val file = File(directory, "anwar-device-transfer-" + System.currentTimeMillis() + ".json")
+                    transferFile = file
+                    file.writeText(envelope.toString(), Charsets.UTF_8)
+                    file
                 }
-                val transferFile = File(directory, "anwar-device-transfer-" + System.currentTimeMillis() + ".json")
-                temporaryFile = transferFile
-                transferFile.writeText(envelope.toString(), Charsets.UTF_8)
-                val contentUri = FileProvider.getUriForFile(this, packageName + ".updates", transferFile)
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/json"
-                    putExtra(Intent.EXTRA_STREAM, contentUri)
-                    clipData = ClipData.newUri(contentResolver, "نسخة مفكرة أنوار المشفرة", contentUri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                passwordForWorker.fill('\u0000')
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) {
+                        transferFile?.delete()
+                        return@runOnUiThread
+                    }
+                    prepared.onSuccess { file ->
+                        try {
+                            val contentUri = FileProvider.getUriForFile(
+                                this, packageName + ".updates", file
+                            )
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/json"
+                                putExtra(Intent.EXTRA_STREAM, contentUri)
+                                clipData = ClipData.newUri(
+                                    contentResolver, "نسخة مفكرة أنوار المشفرة", contentUri
+                                )
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            externalActivityPending = true
+                            startActivityForResult(
+                                Intent.createChooser(send, "إرسال نسخة مشفرة إلى الجهاز الآخر"),
+                                REQUEST_DEVICE_TRANSFER
+                            )
+                        } catch (error: Exception) {
+                            externalActivityPending = false
+                            file.delete()
+                            Toast.makeText(
+                                this,
+                                error.message ?: "تعذّر تجهيز المشاركة المشفرة.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }.onFailure { error ->
+                        transferFile?.delete()
+                        Toast.makeText(
+                            this,
+                            error.message ?: "تعذّر تجهيز المشاركة المشفرة.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
-                externalActivityPending = true
-                startActivityForResult(Intent.createChooser(send, "إرسال نسخة مشفرة إلى الجهاز الآخر"), REQUEST_DEVICE_TRANSFER)
-            } catch (error: Exception) {
-                externalActivityPending = false
-                temporaryFile?.delete()
-                Toast.makeText(this, error.message ?: "تعذّر تجهيز المشاركة المشفرة.", Toast.LENGTH_LONG).show()
-            }
+            }.apply { isDaemon = true; name = "Anwar-Portable-Backup-Export" }.start()
         }
     }
 
@@ -3249,21 +3241,45 @@ class NativeNotebookActivity : FragmentActivity() {
     private fun exportPortableBackup() {
         if (!storageAvailable) return
         askPassphrase("حماية النسخة الاحتياطية", confirm = true) { password ->
-            try {
-                val envelope = encryptPortableBackup(password)
-                pendingExportJson = envelope.toString(2)
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
-                    putExtra(Intent.EXTRA_TITLE, "mofakira-anouar-encrypted-backup.json")
+            val passwordForWorker = password.copyOf()
+            val snapshotNotes = notes.toList()
+            password.fill('\u0000')
+            Toast.makeText(this, "يجري تجهيز النسخة المشفرة محليًا…", Toast.LENGTH_SHORT).show()
+            Thread {
+                val prepared = runCatching {
+                    encryptPortableBackup(passwordForWorker, snapshotNotes).toString(2)
                 }
-                externalActivityPending = true
-                startActivityForResult(intent, REQUEST_EXPORT)
-            } catch (error: Exception) {
-                externalActivityPending = false
-                pendingExportJson = null
-                Toast.makeText(this, error.message ?: "تعذّر تجهيز النسخة المشفرة.", Toast.LENGTH_LONG).show()
-            }
+                passwordForWorker.fill('\u0000')
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    prepared.onSuccess { serializedEnvelope ->
+                        pendingExportJson = serializedEnvelope
+                        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_TITLE, "mofakira-anouar-encrypted-backup.json")
+                        }
+                        externalActivityPending = true
+                        runCatching { startActivityForResult(intent, REQUEST_EXPORT) }
+                            .onFailure { error ->
+                                externalActivityPending = false
+                                pendingExportJson = null
+                                Toast.makeText(
+                                    this,
+                                    error.message ?: "تعذّر فتح مكان حفظ النسخة المشفرة.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                    }.onFailure { error ->
+                        pendingExportJson = null
+                        Toast.makeText(
+                            this,
+                            error.message ?: "تعذّر تجهيز النسخة المشفرة.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }.apply { isDaemon = true; name = "Anwar-Portable-Backup-Export" }.start()
         }
     }
 
@@ -3364,41 +3380,20 @@ class NativeNotebookActivity : FragmentActivity() {
         dialog.show()
     }
 
-    private fun encryptPortableBackup(password: CharArray): JSONObject {
-        val plaintext = buildPortableSnapshot().toByteArray(StandardCharsets.UTF_8)
-        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-        val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
-        val aad = portableAad(PORTABLE_FORMAT, saltText)
-        var ciphertext: ByteArray? = null
-        try {
-            require(plaintext.size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
-                "حجم النسخة الاحتياطية يتجاوز الحد الآمن."
-            }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(
-                Cipher.ENCRYPT_MODE,
-                derivePortableKey(password, salt),
-                GCMParameterSpec(128, iv)
+    private fun encryptPortableBackup(
+        password: CharArray,
+        snapshotNotes: List<NativeNotebookNote>
+    ): JSONObject {
+        val plaintext = buildPortableSnapshot(snapshotNotes).toByteArray(StandardCharsets.UTF_8)
+        return try {
+            NativePortableArchiveCrypto.encrypt(
+                password = password,
+                plaintext = plaintext,
+                maxPlaintextBytes = MAX_PORTABLE_PLAINTEXT_BYTES,
+                maxCiphertextBytes = MAX_PORTABLE_CIPHERTEXT_BYTES + 16
             )
-            cipher.updateAAD(aad)
-            val encryptedBytes = cipher.doFinal(plaintext)
-            ciphertext = encryptedBytes
-            return JSONObject()
-                .put("format", PORTABLE_FORMAT)
-                .put("version", PORTABLE_VERSION)
-                .put("kdf", PORTABLE_KDF)
-                .put("iterations", PORTABLE_ITERATIONS)
-                .put("cipher", PORTABLE_CIPHER)
-                .put("salt", saltText)
-                .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-                .put("ciphertext", Base64.encodeToString(encryptedBytes, Base64.NO_WRAP))
         } finally {
             plaintext.fill(0)
-            salt.fill(0)
-            iv.fill(0)
-            aad.fill(0)
-            ciphertext?.fill(0)
         }
     }
 
@@ -3421,95 +3416,22 @@ class NativeNotebookActivity : FragmentActivity() {
         }
     }
 
-    private fun derivePortableKey(password: CharArray, salt: ByteArray): SecretKeySpec {
-        require(password.size in MIN_EXPORT_PASSWORD_LENGTH..MAX_EXPORT_PASSWORD_LENGTH) {
-            "عبارة المرور يجب أن تتراوح بين 12 و2048 محرفًا."
-        }
-        val passwordBytes = encodePortablePassword(password)
-        val mac = Mac.getInstance("HmacSHA256")
-        return try {
-            mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
-            val firstBlock = ByteArray(salt.size + 4)
-            salt.copyInto(firstBlock)
-            firstBlock[firstBlock.lastIndex - 3] = 0
-            firstBlock[firstBlock.lastIndex - 2] = 0
-            firstBlock[firstBlock.lastIndex - 1] = 0
-            firstBlock[firstBlock.lastIndex] = 1
-            var u = mac.doFinal(firstBlock)
-            val derived = u.copyOf()
-            try {
-                repeat(PORTABLE_ITERATIONS - 1) {
-                    val nextU = mac.doFinal(u)
-                    u.fill(0)
-                    u = nextU
-                    for (index in derived.indices) {
-                        derived[index] = (derived[index].toInt() xor u[index].toInt()).toByte()
-                    }
-                }
-                SecretKeySpec(derived, "AES")
-            } finally {
-                u.fill(0)
-                derived.fill(0)
-                firstBlock.fill(0)
-            }
-        } finally {
-            passwordBytes.fill(0)
-        }
-    }
-
-    private fun portableAad(format: String, salt: String): ByteArray =
-        listOf(format, PORTABLE_VERSION, PORTABLE_KDF, PORTABLE_CIPHER, PORTABLE_ITERATIONS, salt)
-            .joinToString("|").toByteArray(StandardCharsets.UTF_8)
-
     private fun decryptPortableBackup(password: CharArray, envelope: JSONObject): String {
-        val format = envelope.optString("format")
-        require(format == PORTABLE_FORMAT) {
-            "صيغة النسخة الاحتياطية غير مدعومة."
-        }
-        require(envelope.optInt("version", -1) == PORTABLE_VERSION) {
-            "إصدار النسخة الاحتياطية غير مدعوم."
-        }
-        require(envelope.optString("kdf") == PORTABLE_KDF &&
-            envelope.optString("cipher") == PORTABLE_CIPHER &&
-            envelope.optInt("iterations", -1) == PORTABLE_ITERATIONS) {
-            "إعدادات تشفير النسخة غير مدعومة."
-        }
-        val saltText = envelope.optString("salt")
-        val salt = Base64.decode(saltText, Base64.NO_WRAP)
-        val iv = Base64.decode(envelope.optString("iv"), Base64.NO_WRAP)
-        val ciphertext = Base64.decode(envelope.optString("ciphertext"), Base64.NO_WRAP)
-        var aad: ByteArray? = null
-        try {
-            require(salt.size == 16 && iv.size == 12 && ciphertext.size in 16..MAX_PORTABLE_CIPHERTEXT_BYTES) {
-                "بنية ملف النسخة الاحتياطية غير صالحة أو يتجاوز حجمها الحد الآمن."
-            }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                derivePortableKey(password, salt),
-                GCMParameterSpec(128, iv)
-            )
-            aad = portableAad(format, saltText)
-            cipher.updateAAD(aad)
-            val plaintext = cipher.doFinal(ciphertext)
-            try {
-                require(plaintext.size <= MAX_PORTABLE_PLAINTEXT_BYTES) {
-                    "محتوى النسخة الاحتياطية يتجاوز الحد الآمن."
-                }
-                return String(plaintext, StandardCharsets.UTF_8)
-            } finally {
-                plaintext.fill(0)
-            }
+        val plaintext = NativePortableArchiveCrypto.decrypt(
+            password = password,
+            envelope = envelope,
+            maxPlaintextBytes = MAX_PORTABLE_PLAINTEXT_BYTES,
+            maxCiphertextBytes = MAX_PORTABLE_CIPHERTEXT_BYTES + 16
+        )
+        return try {
+            String(plaintext, StandardCharsets.UTF_8)
         } finally {
-            salt.fill(0)
-            iv.fill(0)
-            ciphertext.fill(0)
-            aad?.fill(0)
+            plaintext.fill(0)
         }
     }
 
-    private fun buildPortableSnapshot(): String =
-        notebookCodec.encodePortableSnapshot(notes.toList())
+    private fun buildPortableSnapshot(snapshotNotes: List<NativeNotebookNote>): String =
+        notebookCodec.encodePortableSnapshot(snapshotNotes)
 
     private fun parsePortableNotes(plaintext: String): List<NativeNotebookNote> =
         notebookCodec.decodePortableNotes(plaintext)
@@ -3614,19 +3536,28 @@ class NativeNotebookActivity : FragmentActivity() {
             Toast.makeText(this, error.message ?: "تعذّرت قراءة الملف.", Toast.LENGTH_LONG).show()
             return
         }
-        pendingImportJson = raw
         askPassphrase("فك تشفير النسخة الاحتياطية", confirm = false) { password ->
-            val imported = try {
-                val envelope = JSONObject(pendingImportJson ?: throw IllegalStateException("انتهى ملف الاستيراد."))
-                val plaintext = decryptPortableBackup(password, envelope)
-                parsePortableNotes(plaintext)
-            } catch (error: Exception) {
-                Toast.makeText(this, error.message ?: "كلمة المرور غير صحيحة أو النسخة تالفة.", Toast.LENGTH_LONG).show()
-                pendingImportJson = null
-                return@askPassphrase
-            }
-            pendingImportJson = null
-            chooseImportMode(imported)
+            val passwordForWorker = password.copyOf()
+            password.fill('\u0000')
+            Thread {
+                val imported = runCatching {
+                    val envelope = JSONObject(raw)
+                    val plaintext = decryptPortableBackup(passwordForWorker, envelope)
+                    parsePortableNotes(plaintext)
+                }
+                passwordForWorker.fill('\u0000')
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    imported.onSuccess { chooseImportMode(it) }
+                        .onFailure { error ->
+                            Toast.makeText(
+                                this,
+                                error.message ?: "كلمة المرور غير صحيحة أو النسخة تالفة.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                }
+            }.apply { isDaemon = true; name = "Anwar-Portable-Backup-Import" }.start()
         }
     }
 
@@ -3868,11 +3799,6 @@ class NativeNotebookActivity : FragmentActivity() {
         private const val MAX_ANOUARX_ARCHIVE_PLAINTEXT_BYTES = 8_500_000
         private const val MAX_ANOUARX_ARCHIVE_FILE_BYTES = 12 * 1024 * 1024
         private const val MAX_ANOUARX_ARCHIVE_SUMMARY_CHARS = 300_000
-        private const val PORTABLE_FORMAT = NativeNotebookCodec.PORTABLE_FORMAT
-        private const val PORTABLE_VERSION = NativeNotebookCodec.PORTABLE_VERSION
-        private const val PORTABLE_KDF = "PBKDF2-HMAC-SHA-256"
-        private const val PORTABLE_CIPHER = "AES-256-GCM"
-        private const val PORTABLE_ITERATIONS = 600_000
         private const val MIN_EXPORT_PASSWORD_LENGTH = 12
         private const val MAX_EXPORT_PASSWORD_LENGTH = 2048
         private const val MAX_PORTABLE_PLAINTEXT_BYTES = NativeNotebookCodec.MAX_PORTABLE_PLAINTEXT_BYTES
