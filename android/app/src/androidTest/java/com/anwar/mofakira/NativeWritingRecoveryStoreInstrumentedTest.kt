@@ -104,14 +104,24 @@ class NativeWritingRecoveryStoreInstrumentedTest {
                     .contentEquals("ANWREC2".toByteArray(StandardCharsets.US_ASCII))
             )
 
-            val downgraded = primary.readBytes().apply {
+            val validV2 = primary.readBytes()
+            val downgraded = validV2.copyOf().apply {
                 "ANWREC1".toByteArray(StandardCharsets.US_ASCII).copyInto(this, 0)
             }
-            primary.writeBytes(downgraded)
-            assertTrue(
-                "Removing the V2 marker must not bypass its authenticated associated data.",
-                runCatching { NativeWritingRecoveryStore.readSnapshot(context) }.isFailure
-            )
+            val heldBackup = File(directory, "writing-draft.backup-held")
+            assertTrue("The verified legacy backup must be movable for this isolated downgrade probe.", backup.renameTo(heldBackup))
+            try {
+                primary.writeBytes(downgraded)
+                assertTrue(
+                    "Removing the V2 marker must not bypass its authenticated associated data.",
+                    runCatching { NativeWritingRecoveryStore.readSnapshot(context) }.isFailure
+                )
+            } finally {
+                primary.writeBytes(validV2)
+                assertTrue("The verified legacy backup must be restored after the downgrade probe.", heldBackup.renameTo(backup))
+                validV2.fill(0)
+                downgraded.fill(0)
+            }
         } finally {
             runCatching { NativeWritingRecoveryStore.removeSnapshot(context) }
         }
