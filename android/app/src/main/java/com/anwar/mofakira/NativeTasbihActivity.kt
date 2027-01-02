@@ -10,14 +10,10 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
@@ -29,16 +25,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
-import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Native equivalent of the complete legacy tasbih experience.
@@ -90,7 +79,7 @@ class NativeTasbihActivity : Activity() {
         tapEnd = AnwarAndroidPalette.Primary
     )
 
-    private val preferences by lazy { getSharedPreferences(PREFS_NAME, MODE_PRIVATE) }
+    private val preferences by lazy { getSharedPreferences(NativeTasbihStateCipher.PREFERENCES_NAME, MODE_PRIVATE) }
     private val customDhikrs = mutableListOf<String>()
     private val removedDhikrs = linkedSetOf<String>()
     private var officialDhikrs: List<DhikrItem> = emptyList()
@@ -310,15 +299,26 @@ class NativeTasbihActivity : Activity() {
                 .put("removedDhikrs", removed)
 
             val plain = json.toString().toByteArray(StandardCharsets.UTF_8)
-            val encrypted = encryptState(plain)
-            if (!preferences.edit().putString(STATE_KEY, encrypted).commit()) {
-                throw IllegalStateException("تعذر تثبيت سجل السبحة في التخزين المحلي.")
-            }
-            val saved = preferences.getString(STATE_KEY, null)
-                ?: throw IllegalStateException("لم نعثر على السجل الذي حُفظ.")
-            val verified = decryptState(saved)
-            if (!verified.contentEquals(plain)) {
-                throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع البيانات الأصلية.")
+            try {
+                val encrypted = encryptState(plain)
+                if (!preferences.edit()
+                        .putString(NativeTasbihStateCipher.STATE_KEY, encrypted)
+                        .commit()
+                ) {
+                    throw IllegalStateException("تعذر تثبيت سجل السبحة في التخزين المحلي.")
+                }
+                val saved = preferences.getString(NativeTasbihStateCipher.STATE_KEY, null)
+                    ?: throw IllegalStateException("لم نعثر على السجل الذي حُفظ.")
+                val verified = decryptState(saved)
+                try {
+                    if (!verified.contentEquals(plain)) {
+                        throw IllegalStateException("لم تتطابق مراجعة السجل المشفر مع البيانات الأصلية.")
+                    }
+                } finally {
+                    verified.fill(0)
+                }
+            } finally {
+                plain.fill(0)
             }
             true
         } catch (error: Exception) {
@@ -328,68 +328,11 @@ class NativeTasbihActivity : Activity() {
         }
     }
 
-    private fun getKeystoreKey(createIfMissing: Boolean): SecretKey {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-        if (existing != null) return existing
-        if (!createIfMissing) throw IllegalStateException("مفتاح تشفير السبحة غير متاح.")
-        val generator = KeyGenerator.getInstance(
-            KeyProperties.KEY_ALGORITHM_AES,
-            "AndroidKeyStore"
-        )
-        val builder = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setRandomizedEncryptionRequired(true)
+    private fun encryptState(plain: ByteArray): String =
+        NativeTasbihStateCipher.encrypt(plain)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try {
-                builder.setIsStrongBoxBacked(true)
-                generator.init(builder.build())
-                return generator.generateKey()
-            } catch (_: StrongBoxUnavailableException) {
-                builder.setIsStrongBoxBacked(false)
-            }
-        }
-
-        generator.init(builder.build())
-        return generator.generateKey()
-    }
-
-    private fun encryptState(plain: ByteArray): String {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getKeystoreKey(true))
-        val encrypted = cipher.doFinal(plain)
-        val iv = cipher.iv
-        require(iv.isNotEmpty() && iv.size <= 32)
-        val envelope = ByteBuffer.allocate(1 + iv.size + encrypted.size)
-            .put(iv.size.toByte())
-            .put(iv)
-            .put(encrypted)
-            .array()
-        return Base64.encodeToString(envelope, Base64.NO_WRAP)
-    }
-
-    private fun decryptState(encoded: String): ByteArray {
-        val envelope = Base64.decode(encoded, Base64.NO_WRAP)
-        require(envelope.size > 14) { "سجل السبحة المشفر غير مكتمل." }
-        val ivLength = envelope[0].toInt() and 0xff
-        require(ivLength in 12..32 && envelope.size > 1 + ivLength + 16) {
-            "صيغة سجل السبحة المشفر غير صحيحة."
-        }
-        val iv = envelope.copyOfRange(1, 1 + ivLength)
-        val ciphertext = envelope.copyOfRange(1 + ivLength, envelope.size)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            getKeystoreKey(false),
-            GCMParameterSpec(128, iv)
-        )
-        return cipher.doFinal(ciphertext)
-    }
+    private fun decryptState(encoded: String): ByteArray =
+        NativeTasbihStateCipher.decrypt(encoded)
 
     private fun buildScreen(): View {
         val scroll = ScrollView(this).apply {
@@ -1450,9 +1393,6 @@ class NativeTasbihActivity : Activity() {
     }
 
     companion object {
-        private const val PREFS_NAME = "anwar_tasbih_secure_v1"
-        private const val STATE_KEY = "tasbih_envelope_v1"
-        private const val KEY_ALIAS = "anwar_mofakira_tasbih_aes_gcm_v1"
         private const val MAX_COUNT = 1_000_000_000
         private const val MAX_CUSTOM_DHIKRS = 30
         private const val MAX_CUSTOM_LENGTH = 200
