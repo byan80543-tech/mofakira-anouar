@@ -1,11 +1,8 @@
 package com.anwar.mofakira
 
-import android.content.Context
 import android.util.Base64
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,13 +11,11 @@ import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 @RunWith(AndroidJUnit4::class)
 class NativeTasbihStateCipherInstrumentedTest {
     @Test
     fun legacyV1RemainsReadableAndV2BindsThePreferencesContext() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
         val legacyPlain = "حالة تسبيح قديمة يجب أن تبقى قابلة للقراءة.".toByteArray(StandardCharsets.UTF_8)
         val currentPlain = "حالة التسبيح الجديدة مرتبطة بملف الإعدادات ومفتاحها.".toByteArray(StandardCharsets.UTF_8)
 
