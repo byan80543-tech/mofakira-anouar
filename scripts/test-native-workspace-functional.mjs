@@ -18,9 +18,10 @@ const releaseWorkflow = read(".github/workflows/android-release.yml");
 const buildWorkflow = read(".github/workflows/build-anwar-android.yml");
 
 assert.match(gradle, /applicationId\s*=\s*"com\.anwar\.mofakira"/, "production application identity must stay fixed");
-assert.match(gradle, /versionCode\s*=\s*\d+/);
+assert.match(gradle, /val officialGoldenVersionCode = \d+/);
+assert.match(gradle, /versionCode\s*=\s*officialGoldenVersionCode/);
 assert.match(gradle, /versionName\s*=\s*"\d+\.\d+\.\d+"/);
-assert.ok(Number(gradle.match(/versionCode\s*=\s*(\d+)/)?.[1] ?? 0) > 0,
+assert.ok(Number(gradle.match(/val officialGoldenVersionCode = (\d+)/)?.[1] ?? 0) > 0,
   "the production update must retain a positive installable versionCode");
 assert.match(manifest, /NativeLocalAutomationActivity[\s\S]*?android:exported="false"/);
 assert.match(manifest, /NativeLocalReminderRescheduleReceiver[\s\S]*?android:exported="false"/);
