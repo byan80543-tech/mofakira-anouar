@@ -1,6 +1,5 @@
 package com.anwar.mofakira
 
-import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -77,14 +76,10 @@ internal object NativeTasbihStateCipher {
         var iv: ByteArray? = null
         var ciphertext: ByteArray? = null
         try {
-            val isV2 = envelope.size >= MAGIC_V2.size &&
-                envelope.copyOfRange(0, MAGIC_V2.size).contentEquals(MAGIC_V2)
+            val isV2 = hasV2Marker(envelope)
             val headerSize = if (isV2) MAGIC_V2.size else 0
             require(envelope.size > headerSize + 1) {
                 "سجل السبحة المشفر غير مكتمل."
-            }
-            if (isV2 && (envelope[headerSize + 0].toInt() and 0xff) == 0) {
-                throw IllegalArgumentException("طول متجه تهيئة سجل السبحة غير صالح.")
             }
             val ivLength = envelope[headerSize].toInt() and 0xff
             require(ivLength == IV_LENGTH &&
@@ -123,6 +118,11 @@ internal object NativeTasbihStateCipher {
             iv?.fill(0)
             ciphertext?.fill(0)
         }
+    }
+
+    private fun hasV2Marker(envelope: ByteArray): Boolean {
+        if (envelope.size < MAGIC_V2.size) return false
+        return MAGIC_V2.indices.all { envelope[it] == MAGIC_V2[it] }
     }
 
     private fun associatedData(preferencesName: String, stateKey: String): ByteArray =
