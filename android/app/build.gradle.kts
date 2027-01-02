@@ -207,9 +207,7 @@ dependencies {
     implementation("androidx.media3:media3-session:1.11.1")
     implementation("com.google.zxing:core:3.5.4")
     // Argon2id v1.3 for new portable archives; PBKDF2 remains read-only compatibility.
-    implementation("org.bouncycastle:bcprov-lts8on:2.73.14")
-    // Java 8 / Android API 23-compatible Tink AEAD implementation for XChaCha20-Poly1305.
-    implementation("com.google.crypto.tink:tink-android:1.18.0")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     // JVM unit tests need a real org.json implementation; Android's SDK stubs throw at runtime.
