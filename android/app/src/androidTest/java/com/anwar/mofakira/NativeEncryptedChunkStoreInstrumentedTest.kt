@@ -188,36 +188,20 @@ class NativeEncryptedChunkStoreInstrumentedTest {
 
 
     @Test
-    fun chunkStoreKeyIsNonExportableAndUsesStrongBoxWhenNewAndAvailable() {
-        val name = documentName()
-        val sample = "اختبار مفتاح مخزن المقاطع المشفر — أنوار — 😀"
+    fun freshChunkStoreKeyIsNonExportableAndUsesStrongBoxWhenAvailable() {
+        val alias = "anwar_chunk_audit_" + UUID.randomUUID().toString().replace("-", "")
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val aliasExistedBefore = keyStore.containsAlias(NativeEncryptedChunkStore.KEY_ALIAS)
-        val root = File(context.filesDir, NativeEncryptedChunkStore.ROOT_DIRECTORY)
-        val retainedData = root.listFiles()?.any { child ->
-            child.isDirectory && child.listFiles()?.isNotEmpty() == true
-        } == true
-
-        // Match the production safety rule: never manufacture a replacement
-        // key if encrypted documents survive but the original alias is absent.
-        if (!aliasExistedBefore && retainedData) {
-            assertThrows(IllegalStateException::class.java) {
-                NativeEncryptedChunkStore.save(context, name, sample)
-            }
-            assertFalse(keyStore.containsAlias(NativeEncryptedChunkStore.KEY_ALIAS))
-            return
-        }
+        assertFalse("The isolated audit alias must be fresh.", keyStore.containsAlias(alias))
 
         try {
-            NativeEncryptedChunkStore.save(context, name, sample)
-            val key = keyStore.getKey(NativeEncryptedChunkStore.KEY_ALIAS, null) as? SecretKey
-            assertNotNull("A saved chunk document must have its Android Keystore key.", key)
-            assertNull("AES key material must not be exportable.", key?.encoded)
+            val key = NativeEncryptedChunkStore.generateNewKeystoreKey(alias)
+            assertNotNull(key)
+            assertNull("AES key material must not be exportable.", key.encoded)
 
             val info = SecretKeyFactory.getInstance(
                 KeyProperties.KEY_ALGORITHM_AES,
                 "AndroidKeyStore"
-            ).getKeySpec(requireNotNull(key), KeyInfo::class.java)
+            ).getKeySpec(key, KeyInfo::class.java)
             assertEquals("The chunk-store key must remain AES-256.", 256, info.keySize)
 
             val hasStrongBox = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
@@ -231,26 +215,48 @@ class NativeEncryptedChunkStoreInstrumentedTest {
             }
             Log.i(
                 "GoldenKeyProtectionAudit",
-                "alias=${NativeEncryptedChunkStore.KEY_ALIAS}; level=$level; " +
-                    "insideSecureHardware=${info.isInsideSecureHardware}; " +
-                    "strongBoxFeature=$hasStrongBox; aliasExistedBeforeTest=$aliasExistedBefore"
+                "alias=$alias; level=$level; " +
+                    "insideSecureHardware=${info.isInsideSecureHardware}; strongBoxFeature=$hasStrongBox"
             )
 
-            // We do not rotate an existing alias: it may already encrypt real
-            // user content. StrongBox is asserted only for a freshly created key.
-            if (!aliasExistedBefore && hasStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (hasStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 assertEquals(
-                    "A new chunk-store key must be StrongBox-backed when the device advertises StrongBox.",
+                    "A newly generated key must use StrongBox when the device advertises StrongBox.",
                     KeyProperties.SECURITY_LEVEL_STRONGBOX,
                     info.securityLevel
                 )
+            } else if (hasStrongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                assertTrue(
+                    "A newly generated key must be hardware-backed on a device advertising StrongBox.",
+                    info.isInsideSecureHardware
+                )
             }
 
-            val restored = NativeEncryptedChunkStore.readAll(context, name)
-            assertEquals(sample, restored?.text)
-            assertFalse(restored?.recoveredFromPreviousGeneration == true)
+            val plaintext = "مفتاح اختبار معزول لا يمس بيانات المستخدم — أنوار".toByteArray(Charsets.UTF_8)
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val encrypted = cipher.doFinal(plaintext)
+            try {
+                val open = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+                open.init(
+                    javax.crypto.Cipher.DECRYPT_MODE,
+                    key,
+                    javax.crypto.spec.GCMParameterSpec(128, iv)
+                )
+                val restored = open.doFinal(encrypted)
+                try {
+                    assertTrue("The generated key must support authenticated round-trip.", plaintext.contentEquals(restored))
+                } finally {
+                    restored.fill(0)
+                }
+            } finally {
+                plaintext.fill(0)
+                iv.fill(0)
+                encrypted.fill(0)
+            }
         } finally {
-            NativeEncryptedChunkStore.remove(context, name)
+            if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
         }
     }
 
