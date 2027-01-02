@@ -313,8 +313,14 @@ assert.match(fileStore, /private fun getOrCreateKey\(context: Context\)/);
 assert.match(fileStore, /encryptedFilesRemain/);
 assert.match(fileStore, /لم ننشئ مفتاحاً بديلاً/);
 assert.doesNotMatch(fileStore, /MAX_PLAINTEXT_BYTES|MAX_TEXT_CHARS|2 \* 1024 \* 1024/);
-assert.match(fileStore, /val pendingCheck = decryptFile\(pending, key\)/,
-  "the encrypted staging file is authenticated before promotion");
+assert.match(fileStore, /val pendingCheck = decryptFile\(pending, key, name\)/,
+  "the encrypted staging file is authenticated with its logical name before promotion");
+assert.match(fileStore, /MAGIC_V1[\s\S]*?MAGIC_V2/,
+  "the file store retains legacy V1 reads while introducing the new V2 format");
+assert.match(fileStore, /cipher\.updateAAD\(aad\)/,
+  "new file writes and V2 reads authenticate the associated document context");
+assert.match(fileStore, /documentAad\(name\)/,
+  "the authenticated context is derived from the validated logical document name");
 assert.match(fileStore, /pendingCheck\.contentEquals\(plaintext\)/,
   "the authenticated staged plaintext must exactly match the requested snapshot");
 assert.match(fileStore, /Os\.rename\(primary\.absolutePath, backup\.absolutePath\)/,
