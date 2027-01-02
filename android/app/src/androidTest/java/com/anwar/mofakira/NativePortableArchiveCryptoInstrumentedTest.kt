@@ -1,5 +1,6 @@
 package com.anwar.mofakira
 
+import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
 import org.bouncycastle.crypto.params.Argon2Parameters
@@ -10,60 +11,154 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.nio.charset.StandardCharsets
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 @RunWith(AndroidJUnit4::class)
 class NativePortableArchiveCryptoInstrumentedTest {
     @Test
-    fun currentArgon2idEnvelopeRoundTripsAndAuthenticates() {
+    fun currentArgon2idXChaChaEnvelopeRoundTripsAndAuthenticates() {
         val password = "Anwar-Portable-Archive-2027!".toCharArray()
         val plaintext = """{"format":"anwar-native-notebook-archive","notes":[{"text":"قصيدة خاصة"}]}"""
             .toByteArray(StandardCharsets.UTF_8)
-
-        val envelope = NativePortableArchiveCrypto.encrypt(
-            password,
-            plaintext,
-            maxPlaintextBytes = 1024 * 1024,
-            maxCiphertextBytes = 1024 * 1024
-        )
-
-        assertEquals(2, envelope.getInt("version"))
-        assertEquals("Argon2id-v1.3", envelope.getString("kdf"))
-        assertEquals(65_536, envelope.getInt("memoryKiB"))
-        assertEquals(3, envelope.getInt("passes"))
-        assertEquals(4, envelope.getInt("parallelism"))
-        assertEquals("AES-256-GCM", envelope.getString("cipher"))
-
-        val opened = NativePortableArchiveCrypto.decrypt(
-            password,
-            envelope,
-            maxPlaintextBytes = 1024 * 1024,
-            maxCiphertextBytes = 1024 * 1024
-        )
         try {
-            assertArrayEquals(plaintext, opened)
-        } finally {
-            opened.fill(0)
-        }
-
-        val corrupted = JSONObject(envelope.toString()).apply {
-            val encoded = getString("ciphertext")
-            put("ciphertext", (if (encoded[0] == 'A') "B" else "A") + encoded.substring(1))
-        }
-        assertThrows(Exception::class.java) {
-            NativePortableArchiveCrypto.decrypt(
+            val envelope = NativePortableArchiveCrypto.encrypt(
                 password,
-                corrupted,
+                plaintext,
                 maxPlaintextBytes = 1024 * 1024,
                 maxCiphertextBytes = 1024 * 1024
             )
-        }
 
-        val unsupportedCost = JSONObject(envelope.toString()).put("memoryKiB", 1)
-        assertThrows(IllegalArgumentException::class.java) {
-            NativePortableArchiveCrypto.validateEnvelope(unsupportedCost, 1024 * 1024)
+            assertEquals(3, envelope.getInt("version"))
+            assertEquals("Argon2id-v1.3", envelope.getString("kdf"))
+            assertEquals("XChaCha20-Poly1305", envelope.getString("cipher"))
+            assertEquals(65_536, envelope.getInt("memoryKiB"))
+            assertEquals(3, envelope.getInt("passes"))
+            assertEquals(4, envelope.getInt("parallelism"))
+            assertEquals(24, Base64.decode(envelope.getString("nonce"), Base64.NO_WRAP).size)
+            assertEquals(
+                plaintext.size + 16,
+                Base64.decode(envelope.getString("ciphertext"), Base64.NO_WRAP).size
+            )
+
+            val opened = NativePortableArchiveCrypto.decrypt(
+                password,
+                envelope,
+                maxPlaintextBytes = 1024 * 1024,
+                maxCiphertextBytes = 1024 * 1024
+            )
+            try {
+                assertArrayEquals(plaintext, opened)
+            } finally {
+                opened.fill(0)
+            }
+
+            val corruptedCiphertext = JSONObject(envelope.toString()).apply {
+                val encoded = Base64.decode(getString("ciphertext"), Base64.NO_WRAP)
+                encoded[0] = (encoded[0].toInt() xor 0x01).toByte()
+                put("ciphertext", Base64.encodeToString(encoded, Base64.NO_WRAP))
+                encoded.fill(0)
+            }
+            assertThrows(Exception::class.java) {
+                NativePortableArchiveCrypto.decrypt(
+                    password,
+                    corruptedCiphertext,
+                    maxPlaintextBytes = 1024 * 1024,
+                    maxCiphertextBytes = 1024 * 1024
+                )
+            }
+
+            val corruptedNonce = JSONObject(envelope.toString()).apply {
+                val encoded = Base64.decode(getString("nonce"), Base64.NO_WRAP)
+                encoded[0] = (encoded[0].toInt() xor 0x01).toByte()
+                put("nonce", Base64.encodeToString(encoded, Base64.NO_WRAP))
+                encoded.fill(0)
+            }
+            assertThrows(Exception::class.java) {
+                NativePortableArchiveCrypto.decrypt(
+                    password,
+                    corruptedNonce,
+                    maxPlaintextBytes = 1024 * 1024,
+                    maxCiphertextBytes = 1024 * 1024
+                )
+            }
+
+            val unsupportedCost = JSONObject(envelope.toString()).put("memoryKiB", 1)
+            assertThrows(IllegalArgumentException::class.java) {
+                NativePortableArchiveCrypto.validateEnvelope(unsupportedCost, 1024 * 1024)
+            }
+        } finally {
+            password.fill('\u0000')
+            plaintext.fill(0)
         }
-        password.fill('\u0000')
-        plaintext.fill(0)
+    }
+
+    @Test
+    fun previousArgon2idAesGcmEnvelopeRemainsReadable() {
+        val password = "Anwar-Portable-Archive-2027!".toCharArray()
+        val plaintext = """{"notes":[{"id":"v2","text":"نسخة مرحلية سابقة"}]}"""
+            .toByteArray(StandardCharsets.UTF_8)
+        val salt = ByteArray(16) { (it + 1).toByte() }
+        val iv = ByteArray(12) { (it + 21).toByte() }
+        val saltText = Base64.encodeToString(salt, Base64.NO_WRAP)
+        val key = ByteArray(32)
+        val builder = Argon2Parameters.Builder(Argon2Parameters.ARGON2_id)
+            .withVersion(Argon2Parameters.ARGON2_VERSION_13)
+            .withSalt(salt)
+            .withIterations(3)
+            .withMemoryAsKB(65_536)
+            .withParallelism(4)
+        val parameters = builder.build()
+        try {
+            Argon2BytesGenerator().apply { init(parameters) }
+                .generateBytes(password.concatToString().toByteArray(StandardCharsets.UTF_8), key)
+
+            val aad = listOf(
+                "anwar-vault", 2, "Argon2id-v1.3", "AES-256-GCM", 65_536, 3, 4, saltText
+            ).joinToString("|").toByteArray(StandardCharsets.UTF_8)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.ENCRYPT_MODE,
+                SecretKeySpec(key, "AES"),
+                GCMParameterSpec(128, iv)
+            )
+            cipher.updateAAD(aad)
+            val ciphertext = cipher.doFinal(plaintext)
+            val envelope = JSONObject()
+                .put("format", "anwar-vault")
+                .put("version", 2)
+                .put("kdf", "Argon2id-v1.3")
+                .put("cipher", "AES-256-GCM")
+                .put("memoryKiB", 65_536)
+                .put("passes", 3)
+                .put("parallelism", 4)
+                .put("salt", saltText)
+                .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+
+            val opened = NativePortableArchiveCrypto.decrypt(
+                password,
+                envelope,
+                maxPlaintextBytes = 1024 * 1024,
+                maxCiphertextBytes = 1024 * 1024
+            )
+            try {
+                assertArrayEquals(plaintext, opened)
+            } finally {
+                opened.fill(0)
+                ciphertext.fill(0)
+                aad.fill(0)
+            }
+        } finally {
+            password.fill('\u0000')
+            plaintext.fill(0)
+            salt.fill(0)
+            iv.fill(0)
+            key.fill(0)
+            parameters.clear()
+            builder.clear()
+        }
     }
 
     @Test
