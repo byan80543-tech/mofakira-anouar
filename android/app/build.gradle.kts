@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val officialGoldenVersionCode = 101
+val officialGoldenVersionCode = 102
 
 val releaseCertificateSha256 = providers.environmentVariable("ANWAR_RELEASE_CERT_SHA256")
     .orNull.orEmpty().trim().lowercase()
@@ -59,7 +59,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = officialGoldenVersionCode
-        versionName = "0.10.82"
+        versionName = "0.10.83"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Apply any explicit CI instrumentation filter through the Android
@@ -206,6 +206,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
     implementation("com.google.zxing:core:3.5.4")
+    // Argon2id v1.3 for new portable archives; PBKDF2 remains read-only compatibility.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     // JVM unit tests need a real org.json implementation; Android's SDK stubs throw at runtime.

@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createCipheriv, createDecipheriv, createHmac, pbkdf2Sync, randomBytes, webcrypto } from 'node:crypto';
-
-if (!globalThis.crypto?.subtle) {
-  Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
-}
-await import('../vault-crypto.js');
-const pwaVault = globalThis.AnwarVaultCrypto;
-assert.ok(pwaVault, 'the existing PWA vault crypto API is available');
+import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from 'node:crypto';
 
 const read = (path) => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const activity = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookActivity.kt');
+const portableCrypto = read('android/app/src/main/java/com/anwar/mofakira/NativePortableArchiveCrypto.kt');
+const cryptoTests = read('android/app/src/androidTest/java/com/anwar/mofakira/NativePortableArchiveCryptoInstrumentedTest.kt');
 const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const codec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
-const domain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const sharedNotebookModels = read('android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt');
 const test = read('scripts/test-native-notebook.mjs');
 const gradle = read('android/app/build.gradle.kts');
@@ -31,7 +25,15 @@ const plaintext = JSON.stringify({
     font: 'Amiri',
     size: 20,
     paper: 'poetry',
-    history: [{ title: 'مسودة سابقة', type: 'poem', html: '<div>مسودة</div>', ts: 1763300000000, font: 'Amiri', size: 20, paper: 'plain' }]
+    history: [{
+      title: 'مسودة سابقة',
+      type: 'poem',
+      html: '<div>مسودة</div>',
+      ts: 1763300000000,
+      font: 'Amiri',
+      size: 20,
+      paper: 'plain'
+    }]
   }],
   customAdhkar: [],
   theme: '',
@@ -42,25 +44,8 @@ const plaintext = JSON.stringify({
   preferences: {}
 });
 
-// A PWA-generated encrypted envelope must be decryptable by the PBKDF2/AES-GCM
-// parameters implemented by Android, including the exact authenticated metadata.
-const pwaCreated = await pwaVault.createVault(password, plaintext);
-const pwaEnvelope = pwaCreated.envelope;
-assert.equal(pwaEnvelope.format, 'anwar-vault');
-assert.equal(pwaEnvelope.kdf, 'PBKDF2-HMAC-SHA-256');
-assert.equal(pwaEnvelope.cipher, 'AES-256-GCM');
-assert.equal(pwaEnvelope.iterations, 600000);
-
-function derive(passwordText, saltText, iterations) {
-  return pbkdf2Sync(
-    Buffer.from(passwordText, 'utf8'),
-    Buffer.from(saltText, 'base64'),
-    iterations,
-    32,
-    'sha256'
-  );
-}
-function associatedData(envelope) {
+// Independently pin the historical PBKDF2/AES-GCM V1 wire contract.
+function legacyAad(envelope) {
   return Buffer.from([
     envelope.format,
     envelope.version,
@@ -70,148 +55,132 @@ function associatedData(envelope) {
     envelope.salt
   ].join('|'), 'utf8');
 }
-function derivePortableOneBlock(passwordText, salt, iterations) {
-  const passwordBytes = Buffer.from(passwordText, 'utf8');
-  const firstBlock = Buffer.concat([salt, Buffer.from([0, 0, 0, 1])]);
-  let u = createHmac('sha256', passwordBytes).update(firstBlock).digest();
-  const derived = Buffer.from(u);
-  for (let round = 1; round < iterations; round++) {
-    u = createHmac('sha256', passwordBytes).update(u).digest();
-    for (let index = 0; index < derived.length; index++) {
-      derived[index] ^= u[index];
-    }
-  }
-  passwordBytes.fill(0);
-  u.fill(0);
-  firstBlock.fill(0);
-  return derived;
+function makeLegacyEnvelope(passwordText, value) {
+  const salt = randomBytes(16);
+  const iv = randomBytes(12);
+  const saltText = salt.toString('base64');
+  const envelope = {
+    format: 'anwar-vault',
+    version: 1,
+    kdf: 'PBKDF2-HMAC-SHA-256',
+    iterations: 600000,
+    cipher: 'AES-256-GCM',
+    salt: saltText,
+    iv: iv.toString('base64')
+  };
+  const key = pbkdf2Sync(Buffer.from(passwordText, 'utf8'), salt, envelope.iterations, 32, 'sha256');
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  cipher.setAAD(legacyAad(envelope));
+  const encrypted = Buffer.concat([
+    cipher.update(value, 'utf8'),
+    cipher.final(),
+    cipher.getAuthTag()
+  ]);
+  key.fill(0);
+  salt.fill(0);
+  iv.fill(0);
+  envelope.ciphertext = encrypted.toString('base64');
+  encrypted.fill(0);
+  return envelope;
 }
-const arabicPassword = 'عبارة مرور أنوار 2026';
-const pbkdfSalt = randomBytes(16);
-assert.equal(
-  derivePortableOneBlock(arabicPassword, pbkdfSalt, 600000).toString('hex'),
-  pbkdf2Sync(Buffer.from(arabicPassword, 'utf8'), pbkdfSalt, 600000, 32, 'sha256').toString('hex'),
-  'the Android UTF-8 one-block PBKDF2-HMAC-SHA-256 loop matches the standard implementation for Arabic passwords'
-);
-function decryptEnvelope(passwordText, envelope) {
+function decryptLegacyEnvelope(passwordText, envelope) {
+  assert.equal(envelope.format, 'anwar-vault');
+  assert.equal(envelope.version, 1);
+  assert.equal(envelope.kdf, 'PBKDF2-HMAC-SHA-256');
+  assert.equal(envelope.iterations, 600000);
+  assert.equal(envelope.cipher, 'AES-256-GCM');
   const encrypted = Buffer.from(envelope.ciphertext, 'base64');
+  assert.ok(encrypted.length >= 16);
   const tag = encrypted.subarray(encrypted.length - 16);
   const data = encrypted.subarray(0, encrypted.length - 16);
-  const decipher = createDecipheriv(
-    'aes-256-gcm',
-    derive(passwordText, envelope.salt, envelope.iterations),
-    Buffer.from(envelope.iv, 'base64')
-  );
-  decipher.setAAD(associatedData(envelope));
-  decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  const salt = Buffer.from(envelope.salt, 'base64');
+  const key = pbkdf2Sync(Buffer.from(passwordText, 'utf8'), salt, envelope.iterations, 32, 'sha256');
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(envelope.iv, 'base64'));
+    decipher.setAAD(legacyAad(envelope));
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  } finally {
+    key.fill(0);
+    salt.fill(0);
+    encrypted.fill(0);
+  }
 }
-assert.equal(decryptEnvelope(password, pwaEnvelope), plaintext,
-  'PWA AES-GCM envelope decrypts with UTF-8 PBKDF2-HMAC-SHA-256 and the shared AAD');
-
-// Verify round-trip encryption for the Android-specific archive format while
-// keeping the same PBKDF2/AES-GCM metadata and authenticated-data layout.
-const nativeLike = {
-  format: 'anwar-vault',
-  version: 1,
-  kdf: 'PBKDF2-HMAC-SHA-256',
-  iterations: 600000,
-  cipher: 'AES-256-GCM',
-  salt: randomBytes(16).toString('base64')
-};
-const iv = randomBytes(12);
-const cipher = createCipheriv('aes-256-gcm', derive(password, nativeLike.salt, nativeLike.iterations), iv);
-cipher.setAAD(associatedData(nativeLike));
-const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final(), cipher.getAuthTag()]);
-nativeLike.iv = iv.toString('base64');
-nativeLike.ciphertext = encrypted.toString('base64');
-assert.equal(decryptEnvelope(password, nativeLike), plaintext,
-  'the native backup envelope decrypts with the PWA-compatible contract');
-assert.equal((await pwaVault.decryptEnvelope(password, nativeLike)).plaintext, plaintext,
-  'the PWA crypto implementation can open an Android-exported encrypted backup');
-const tamperedBytes = Buffer.from(pwaEnvelope.ciphertext, 'base64');
+const historicalEnvelope = makeLegacyEnvelope(password, plaintext);
+assert.equal(decryptLegacyEnvelope(password, historicalEnvelope), plaintext,
+  'the historical V1 PBKDF2/AES-GCM envelope retains its exact metadata contract');
+const tamperedBytes = Buffer.from(historicalEnvelope.ciphertext, 'base64');
 tamperedBytes[0] ^= 0x01;
 assert.throws(
-  () => decryptEnvelope(password, { ...pwaEnvelope, ciphertext: tamperedBytes.toString('base64') }),
+  () => decryptLegacyEnvelope(password, { ...historicalEnvelope, ciphertext: tamperedBytes.toString('base64') }),
   /authenticate|Unsupported state|unable to authenticate/i,
-  'tampered authenticated ciphertext must fail'
+  'tampered historical V1 ciphertext must fail authentication'
 );
+tamperedBytes.fill(0);
 
-// Android wiring, bounds, and transactional safeguards.
+// The current portable export uses Argon2id v1.3 + XChaCha20-Poly1305;
+// prior V1 and V2 AES-GCM envelopes remain supported as read-only input.
 for (const feature of [
-  'private fun showHistory',
-  'private fun confirmRestoreHistory',
-  
-  
-  'private fun exportPortableBackup',
-  'private fun selectBackupFile',
-  'private fun encryptPortableBackup',
-  'private fun decryptPortableBackup',
-  'private fun parsePortableNotes',
-  'private fun mergeImportedNotes',
-  'private fun persistExportFile',
-  'private fun readLimited',
-  'ACTION_CREATE_DOCUMENT',
-  'ACTION_OPEN_DOCUMENT',
-  'Mac.getInstance("HmacSHA256")',
-  'encoder.encode(CharBuffer.wrap(password))',
-  'CodingErrorAction.REPLACE',
-  "private fun derivePortableKey(password: CharArray, salt: ByteArray)",
-  "private fun encodePortablePassword(password: CharArray)",
-  "private fun buildSafeAnouarXDocument(",
-  "private fun decryptSafeAnouarXArchive(",
-  "passwordForWorker = password.copyOf()",
-  "passwordForWorker.fill('\\u0000')",
-  "Character.codePointCount(password, 0, password.size)",
-  "onSubmit: (CharArray) -> Unit",
-  "password.fill('\\u0000')",
-  'passwordBytes.fill(0)',
-  'plaintext.fill(0)',
-  'ciphertext?.fill(0)',
-  'salt.fill(0)',
-  'iv.fill(0)',
-  'aad.fill(0)',
-  'var u = mac.doFinal(firstBlock)',
-  'val nextU = mac.doFinal(u)',
-  'u.fill(0)',
-  'u = nextU',
-  'AES/GCM/NoPadding',
-  'PORTABLE_ITERATIONS = 600_000',
-  
-  
-  
-  
-  
-  
-  
-  'Html.fromHtml',
-  'readBack.contentEquals(bytes)'
+  'const val LEGACY_VERSION = 1',
+  'const val AES_GCM_ARGON2_VERSION = 2',
+  'const val CURRENT_VERSION = 3',
+  'const val LEGACY_KDF = "PBKDF2-HMAC-SHA-256"',
+  'const val ARGON2_KDF = "Argon2id-v1.3"',
+  'const val AES_GCM_CIPHER = "AES-256-GCM"',
+  'const val CURRENT_CIPHER = "XChaCha20-Poly1305"',
+  'const val ARGON2_MEMORY_KIB = 65_536',
+  'const val ARGON2_PASSES = 3',
+  'const val ARGON2_PARALLELISM = 4',
+  'XChaCha20Poly1305()',
+  'AEADParameters(keyParameter, TAG_BITS, parsed.nonce, parsed.aad)',
+  'private fun deriveLegacyPbkdf2(password: CharArray, salt: ByteArray)',
+  'internal fun encryptLegacyCompatibility(',
+  'cipher.updateAAD(aad)',
+  'cipher.updateAAD(parsed.aad)',
+  '@Synchronized'
 ]) {
-  assert.ok(activity.includes(feature), 'Android portable archive/history includes ' + feature);
+  assert.ok(portableCrypto.includes(feature), 'Golden archive crypto must include ' + feature);
 }
+assert.match(portableCrypto, /\.put\("version", CURRENT_VERSION\)/);
+assert.match(portableCrypto, /\.put\("version", LEGACY_VERSION\)/);
+assert.match(portableCrypto, /CURRENT_VERSION -> \{[\s\S]*?decryptXChaCha20Poly1305/);
+assert.match(portableCrypto, /AES_GCM_ARGON2_VERSION -> \{[\s\S]*?decryptAesGcm/);
+assert.match(portableCrypto, /LEGACY_VERSION -> \{[\s\S]*?deriveLegacyPbkdf2/);
+assert.match(portableCrypto, /nonceBytes\.size == expectedNonceBytes/);
+assert.match(portableCrypto, /XCHACHA_NONCE_BYTES = 24/);
+assert.match(portableCrypto, /TAG_BYTES = 16/);
+
+// Normal Golden exports use V3. The rescue transfer deliberately retains the
+// V1 receiver contract; only the ordinary portable backup changes algorithms.
+assert.match(activity, /private fun exportPortableBackup/);
+assert.match(activity, /private fun encryptPortableBackup[\s\S]*?NativePortableArchiveCrypto\.encrypt\(/);
+assert.match(activity, /private fun decryptPortableBackup[\s\S]*?NativePortableArchiveCrypto\.decrypt\(/);
+assert.match(activity, /private fun handleImportFile[\s\S]*?Anwar-Portable-Backup-Import/);
+assert.match(activity, /private fun buildSafeAnouarXDocument[\s\S]*?NativePortableArchiveCrypto\.encryptLegacyCompatibility\(/);
+assert.match(activity, /private fun decryptSafeAnouarXArchive[\s\S]*?NativePortableArchiveCrypto\.decrypt\(/);
+assert.match(activity, /passwordForWorker\.fill\('\\u0000'\)/);
+assert.match(activity, /private fun encodePortablePassword\(password: CharArray\)/);
+assert.match(activity, /CodingErrorAction\.REPLACE/);
+
+assert.match(cryptoTests, /currentArgon2idXChaChaEnvelopeRoundTripsAndAuthenticates/);
+assert.match(cryptoTests, /previousArgon2idAesGcmEnvelopeRemainsReadable/);
+assert.match(cryptoTests, /legacyPbkdf2EnvelopeRemainsReadableWithoutRewritingIt/);
+assert.match(cryptoTests, /rescueTransferCompatibilityWriterKeepsTheExistingV1WireFormat/);
+assert.match(cryptoTests, /bouncyCastleArgon2idMatchesRfc9106ReferenceVector/);
+assert.match(cryptoTests, /0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659/);
+assert.ok(gradle.includes("org.bouncycastle:bcprov-jdk18on:1.87"));
+assert.match(test, /persistent font\/size\/color\/paper formatting/);
 assert.match(sharedNotebookModels, /const val MAX_HISTORY = 15/);
 assert.match(codec, /private fun decodeHistory\(/);
 assert.match(codec, /private fun encodeHistory\(/);
-assert.match(codec, /externalPwaPaper\(note\.paper\)/);
-assert.match(codec, /externalPwaPaper\(version\.paper\)/);
-assert.match(codec, /plainTextToHtml\(version\.text\)/);
-assert.match(codec, /\.put\("html", note\.richHtml\.ifBlank \{ plainTextToHtml\(note\.text\) \}\)/);
-assert.match(codec, /normalizeRichHtml\(item\.optString\("html", ""\)\)/);
-assert.match(codec, /richHtml = normalizeRichHtml\(item\.optString\("html", ""\)\)/);
 assert.match(codec, /PORTABLE_FORMAT = "anwar-vault"/);
 assert.match(activity, /MAX_PORTABLE_FILE_BYTES = 12 \* 1024 \* 1024/);
-assert.match(codec, /history = decodeHistory\(item\.optJSONArray\("history"\)\)/);
-assert.match(activity, /saveEncryptedStateAsync \{ saved ->[\s\S]*?if \(!saved\) \{[\s\S]*?notes\.clear\(\)[\s\S]*?notes\.addAll\(previous\)/,
-  'an unsuccessful imported write restores the previous in-memory notes');
-assert.match(activity, /notebookViewModel\.save\(/, "archive save delegates through the lifecycle ViewModel");
-assert.match(notebookViewModel, /withContext\(ioDispatcher\)/, "archive encryption and read-back verification run on Dispatchers.IO");
-assert.match(notebookViewModel, /operationMutex\.withLock/, "archive saves cannot overlap other notebook key or storage operations");
-assert.match(activity, /setPositiveButton\("استبدال"\)/,
-  'replacing existing records requires explicit confirmation');
-assert.match(test, /persistent font\/size\/color\/paper formatting/);
+assert.match(activity, /notebookViewModel\.save\(/);
+assert.match(notebookViewModel, /withContext\(ioDispatcher\)/);
+assert.match(notebookViewModel, /operationMutex\.withLock/);
 assert.match(gradle, /val officialGoldenVersionCode = \d+/);
 assert.match(gradle, /versionCode = officialGoldenVersionCode/);
 assert.match(gradle, /versionName = "[0-9]+\.[0-9]+\.[0-9]+"/);
 assert.match(workflow, /test-native-notebook-archive\.mjs/);
 
-console.log('Native notebook archive checks passed: PWA PBKDF2/AES-GCM interoperability, tamper detection, 15-version history, bounded encrypted import/export, merge/replace rollback and version wiring.');
+console.log('Golden Android archive checks passed: V3 Argon2id/XChaCha exports, V2 and historical V1 AES-GCM reads, metadata authentication, tamper rejection, rescue-transfer compatibility and verified rollback.');

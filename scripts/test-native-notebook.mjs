@@ -12,8 +12,19 @@ const systemEditText = read('android/app/src/main/java/com/anwar/mofakira/AnwarL
 const notebookDomain = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookDomain.kt');
 const sharedNotebookModels = read('android/shared-core/src/commonMain/kotlin/com/anwar/shared/core/NotebookModels.kt');
 const notebookCodec = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookCodec.kt');
+const portableCrypto = read('android/app/src/main/java/com/anwar/mofakira/NativePortableArchiveCrypto.kt');
 const notebookRepository = read('android/app/src/main/java/com/anwar/mofakira/AndroidNativeNotebookRepository.kt');
 const encryptedFileStore = read('android/app/src/main/java/com/anwar/mofakira/NativeEncryptedFileStore.kt');
+assert.ok(encryptedFileStore.includes("if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)"),
+  "new file-store keys prefer StrongBox on Android 9 and newer");
+assert.ok(encryptedFileStore.includes("catch (unavailable: StrongBoxUnavailableException)") &&
+  encryptedFileStore.includes("builder.setIsStrongBoxBacked(false)") &&
+  encryptedFileStore.includes("return generator.generateKey()"),
+  "StrongBox-unavailable devices retain a safe Android Keystore fallback");
+assert.ok(encryptedFileStore.includes("val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey") &&
+  encryptedFileStore.includes("if (existing != null) return existing"),
+  "existing file-encryption keys are reused rather than rotated during upgrade");
+
 const notebookViewModel = read('android/app/src/main/java/com/anwar/mofakira/NativeNotebookViewModel.kt');
 const gradle = read('android/app/build.gradle.kts');
 const nativeHome = read('android/app/src/main/java/com/anwar/mofakira/NativeHomeScreen.kt');
@@ -355,7 +366,7 @@ assert.match(activity, /private fun encryptPortableBackup/);
 assert.match(activity, /private fun decryptPortableBackup/);
 assert.match(activity, /private fun parsePortableNotes/);
 assert.match(activity, /notebookCodec\.decodePortableNotes\(plaintext\)/, "portable imports pass through the pure notebook codec");
-assert.match(activity, /notebookCodec\.encodePortableSnapshot\(notes\.toList\(\)\)/, "portable snapshots are encoded outside the UI Activity");
+assert.match(activity, /notebookCodec\.encodePortableSnapshot\(snapshotNotes\)/, "portable snapshots are encoded by the pure notebook codec from an immutable snapshot");
 assert.match(notebookCodec, /\.put\("formatVersion", FORMAT_VERSION\)/, "the local encrypted JSON version remains stable");
 assert.match(notebookCodec, /\.put\("snapshotFormat", PORTABLE_FORMAT\)/, "the portable backup envelope retains its wire-format identifier");
 assert.doesNotMatch(notebookCodec, /import android\./, "the notebook codec stays free of Android framework dependencies");
@@ -374,21 +385,58 @@ assert.match(activity, /private fun persistExportFile/);
 assert.match(activity, /ACTION_CREATE_DOCUMENT/);
 assert.match(activity, /ACTION_OPEN_DOCUMENT/);
 assert.match(notebookRepository, /AES\/GCM\/NoPadding/);
-assert.match(activity, /Mac\.getInstance\("HmacSHA256"\)/);
+assert.match(portableCrypto, /Mac\.getInstance\("HmacSHA256"\)/, "legacy PBKDF2 compatibility stays inside the portable archive crypto module");
 assert.match(activity, /encoder\.encode\(CharBuffer\.wrap\(password\)\)/);
-assert.match(activity, /derivePortableKey\(password: CharArray/);
+assert.match(portableCrypto, /private fun deriveLegacyPbkdf2\(password: CharArray/, "the legacy derivation is retained as a read-only compatibility path");
 assert.match(activity, /password\.fill\('\\u0000'\)/);
 assert.match(activity, /onSubmit: \(CharArray\) -> Unit/);
 assert.doesNotMatch(activity, /passwordInput\.text\.toString\(\)/);
 assert.doesNotMatch(activity, /confirmInput\.text\.toString\(\)/);
-assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
-assert.match(activity, /PORTABLE_ITERATIONS = 600_000/);
-assert.match(activity, /PORTABLE_FORMAT = NativeNotebookCodec\.PORTABLE_FORMAT/);
+assert.match(portableCrypto, /LEGACY_ITERATIONS = 600_000/);
+assert.match(portableCrypto, /ARGON2_KDF = "Argon2id-v1\.3"/);
+assert.match(portableCrypto, /CURRENT_VERSION = 3/);
+assert.match(portableCrypto, /CURRENT_CIPHER = "XChaCha20-Poly1305"/);
+assert.match(portableCrypto, /AES_GCM_ARGON2_VERSION = 2/);
+assert.match(portableCrypto, /AES_GCM_CIPHER = "AES-256-GCM"/);
+assert.match(portableCrypto, /XCHACHA_NONCE_BYTES = 24/);
+assert.match(portableCrypto, /TAG_BYTES = 16/);
+assert.match(portableCrypto, /ARGON2_MEMORY_KIB = 65_536/);
+assert.match(portableCrypto, /ARGON2_PASSES = 3/);
+assert.match(portableCrypto, /ARGON2_PARALLELISM = 4/);
+assert.match(portableCrypto, /cipher\.updateAAD\(parsed\.aad\)/);
+assert.match(portableCrypto, /@Synchronized[\s\S]*?private fun deriveArgon2id/);
+assert.match(activity, /NativePortableArchiveCrypto\.encrypt\(/);
+assert.match(activity, /NativePortableArchiveCrypto\.decrypt\(/);
+assert.match(activity, /NativePortableArchiveCrypto\.encrypt\(/,
+  "normal Golden portable backups use the Argon2id writer");
+const rescueArchiveBuilder = activity.slice(
+  activity.indexOf("private fun buildSafeAnouarXDocument("),
+  activity.indexOf("private fun decryptSafeAnouarXArchive(")
+);
+assert.match(rescueArchiveBuilder, /NativePortableArchiveCrypto\.encryptLegacyCompatibility\(/,
+  "the established rescue transfer retains its existing recipient format");
+
+assert.doesNotMatch(activity, /derivePortableKey|Mac\.getInstance\("HmacSHA256"\)/, "password derivation is encapsulated outside the UI Activity");
+assert.match(portableCrypto, /const val FORMAT = "anwar-vault"/, "the encrypted portable envelope retains its established format identifier");
 assert.match(notebookCodec, /const val PORTABLE_FORMAT = "anwar-vault"/);
 assert.match(notebookCodec, /externalPwaPaper/);
 assert.match(notebookCodec, /plainTextToHtml\(version\.text\)/);
 assert.match(activity, /Html\.fromHtml/);
 assert.match(activity, /readBack\.contentEquals\(bytes\)/);
+
+assert.match(activity, /lockNotebookAndAuthenticate\(\)[\s\S]*?saveActiveEditorOnPause\?\.invoke\(\)/,
+  "the in-app privacy lock snapshots the active editor before clearing session references");
+assert.match(activity, /override fun onStop\(\)[\s\S]*?saveActiveEditorOnPause = null[\s\S]*?notes\.clear\(\)/,
+  "a stopped and locked Activity releases its detached editor closure");
+assert.match(activity, /val canReturnToNotebook = authenticated && notebookOpened[\s\S]*?if \(!canReturnToNotebook\) return/,
+  "a delayed editor save cannot reopen the notebook after lock");
+assert.match(activity, /if \(!authenticated \|\| !notebookOpened \|\| isFinishing \|\| isDestroyed\)[\s\S]*?return@saveEncryptedStateAsync/,
+  "a delayed failed save cannot repopulate plaintext note models after lock");
+assert.match(activity, /result\.requiresReauthentication && authenticated && notebookOpened/,
+  "a storage callback cannot launch a duplicate auth prompt after lock");
+assert.match(activity, /override fun onDestroy\(\)[\s\S]*?saveActiveEditorOnPause = null[\s\S]*?notes\.clear\(\)/,
+  "destroyed Activities release the in-memory notebook references");
+
 assert.match(notebookCodec, /"Amiri" -> "serif"/,
   'legacy Amiri records remain readable through the system serif family');
 assert.match(activity, /textColorChoices/);
@@ -402,7 +450,7 @@ assert.match(notebookCodec, /body\.isNotBlank\(\)/,
   'empty work cannot be silently saved');
 
 assert.match(notebookRepository, /AndroidKeyStore/);
-assert.match(activity, /AES\/GCM\/NoPadding/);
+assert.match(portableCrypto, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/, "portable archive AES-GCM is implemented in the crypto module");
 assert.match(notebookRepository, /KeyGenParameterSpec/);
 assert.match(notebookRepository, /setRandomizedEncryptionRequired\(true\)/);
 assert.match(notebookRepository, /private fun encryptState/);
@@ -479,5 +527,5 @@ assert.match(readme, /لا يجري استيراد أعمال خزنة الوي�
 console.log(
   'Native notebook checks passed: poem/text/idea CRUD, card-first layout and contextual actions, ' +
   'bounded plain-text records, persistent font/size/color/paper formatting, 15-version history, ' +
-  'encrypted portable backup/import with legacy PWA decryption, Android Keystore AES-GCM, verified backup/restore, and hidden card previews.'
+  'encrypted portable backup/import with historical V1 archive compatibility, Android Keystore AES-GCM, verified backup/restore, and hidden card previews.'
 );

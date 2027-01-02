@@ -38,7 +38,9 @@ assert.match(workspace, /متاح الآن — PDF و EPUB ونسخة الإنق
 assert.match(home, /النقل المشفر بين الأجهزة/);
 
 assert.match(notebook, /private fun shareEncryptedBackupToDevice\(\)/);
-assert.match(notebook, /encryptPortableBackup\(password\)/);
+assert.match(notebook, /encryptPortableBackup\(passwordForWorker, snapshotNotes\)/);
+assert.match(notebook, /Anwar-Portable-Backup-Export/);
+assert.match(notebook, /Anwar-Portable-Backup-Import/);
 assert.match(notebook, /FileProvider\.getUriForFile/);
 assert.match(notebook, /Intent\.ACTION_SEND/);
 assert.match(notebook, /ClipData\.newUri/);
