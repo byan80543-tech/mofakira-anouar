@@ -207,68 +207,68 @@ class NativeTasbihActivity : Activity() {
             val raw = decryptState(envelope)
             try {
                 val json = JSONObject(String(raw, StandardCharsets.UTF_8))
-            count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
-            autoSpeedKey = json.optString("autoSpeed", "normal")
-                .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
-            customDhikrs.clear()
-            val custom = json.optJSONArray("customDhikrs") ?: JSONArray()
-            for (index in 0 until custom.length()) {
-                val value = custom.optString(index).replace(WHITESPACE, " ").trim()
-                val duplicateKey = NativeDhikrText.duplicateKey(value)
-                if (value.isNotBlank() && value.length <= MAX_CUSTOM_LENGTH &&
-                    customDhikrs.none { NativeDhikrText.duplicateKey(it) == duplicateKey } &&
-                    customDhikrs.size < MAX_CUSTOM_DHIKRS
-                ) customDhikrs.add(value)
-            }
-            removedDhikrs.clear()
-            val removed = json.optJSONArray("removedDhikrs") ?: JSONArray()
-            for (index in 0 until removed.length()) {
-                val value = removed.optString(index)
-                if (value.isNotBlank() && value.length <= 4000 && removedDhikrs.size < 60) {
-                    removedDhikrs.add(value)
+                count = json.optInt("count", 0).coerceIn(0, MAX_COUNT)
+                autoSpeedKey = json.optString("autoSpeed", "normal")
+                    .takeIf { it in AUTO_SPEED_KEYS } ?: "normal"
+                customDhikrs.clear()
+                val custom = json.optJSONArray("customDhikrs") ?: JSONArray()
+                for (index in 0 until custom.length()) {
+                    val value = custom.optString(index).replace(WHITESPACE, " ").trim()
+                    val duplicateKey = NativeDhikrText.duplicateKey(value)
+                    if (value.isNotBlank() && value.length <= MAX_CUSTOM_LENGTH &&
+                        customDhikrs.none { NativeDhikrText.duplicateKey(it) == duplicateKey } &&
+                        customDhikrs.size < MAX_CUSTOM_DHIKRS
+                    ) customDhikrs.add(value)
                 }
-            }
-            selectedKey = json.optString("selectedKey", selectedKey)
-            selectedTitle = json.optString("selectedTitle", selectedTitle)
-            selectedText = json.optString("selectedText", selectedText)
-            if (selectedText.isBlank() || selectedText.length > MAX_SELECTED_TEXT) {
-                selectedKey = "builtin:legacy-default"
-                selectedTitle = "سبوح قدوس رب الملائكة والروح"
-                selectedText = "سبوح قدوس رب الملائكة والروح."
-            }
-            if (selectedKey.startsWith("custom:") &&
-                customDhikrs.none { NativeDhikrText.duplicateKey(it) == NativeDhikrText.duplicateKey(selectedText) }
-            ) {
-                selectedKey = "official:tasbih-after-prayer"
-                selectedTitle = "سبحان الله"
-                selectedText = "سُبْحَانَ اللَّهِ."
-            }
-            if (selectedKey.startsWith("builtin:")) {
-                val selectedDuplicateKey = NativeDhikrText.duplicateKey(selectedText)
-                val canonical = officialDhikrs.firstOrNull {
-                    NativeDhikrText.duplicateKey(it.text) == selectedDuplicateKey
-                }
-                if (canonical != null) {
-                    selectedKey = "official:" + canonical.id
-                    selectedTitle = canonical.title
-                    selectedText = canonical.text
-                } else {
-                    // Preserve an older, user-selected phrase as a personal entry instead of
-                    // silently replacing its text while keeping the previous count.
-                    val existingPersonal = customDhikrs.firstOrNull {
-                        NativeDhikrText.duplicateKey(it) == selectedDuplicateKey
+                removedDhikrs.clear()
+                val removed = json.optJSONArray("removedDhikrs") ?: JSONArray()
+                for (index in 0 until removed.length()) {
+                    val value = removed.optString(index)
+                    if (value.isNotBlank() && value.length <= 4000 && removedDhikrs.size < 60) {
+                        removedDhikrs.add(value)
                     }
-                    when {
-                        existingPersonal != null -> selectedKey = "custom:" + existingPersonal
-                        selectedText.isNotBlank() && customDhikrs.size < MAX_CUSTOM_DHIKRS -> {
-                            customDhikrs.add(selectedText)
-                            selectedKey = "custom:" + selectedText
+                }
+                selectedKey = json.optString("selectedKey", selectedKey)
+                selectedTitle = json.optString("selectedTitle", selectedTitle)
+                selectedText = json.optString("selectedText", selectedText)
+                if (selectedText.isBlank() || selectedText.length > MAX_SELECTED_TEXT) {
+                    selectedKey = "builtin:legacy-default"
+                    selectedTitle = "سبوح قدوس رب الملائكة والروح"
+                    selectedText = "سبوح قدوس رب الملائكة والروح."
+                }
+                if (selectedKey.startsWith("custom:") &&
+                    customDhikrs.none { NativeDhikrText.duplicateKey(it) == NativeDhikrText.duplicateKey(selectedText) }
+                ) {
+                    selectedKey = "official:tasbih-after-prayer"
+                    selectedTitle = "سبحان الله"
+                    selectedText = "سُبْحَانَ اللَّهِ."
+                }
+                if (selectedKey.startsWith("builtin:")) {
+                    val selectedDuplicateKey = NativeDhikrText.duplicateKey(selectedText)
+                    val canonical = officialDhikrs.firstOrNull {
+                        NativeDhikrText.duplicateKey(it.text) == selectedDuplicateKey
+                    }
+                    if (canonical != null) {
+                        selectedKey = "official:" + canonical.id
+                        selectedTitle = canonical.title
+                        selectedText = canonical.text
+                    } else {
+                        // Preserve an older, user-selected phrase as a personal entry instead of
+                        // silently replacing its text while keeping the previous count.
+                        val existingPersonal = customDhikrs.firstOrNull {
+                            NativeDhikrText.duplicateKey(it) == selectedDuplicateKey
                         }
-                        // At capacity, leave the encrypted legacy selection untouched.
-                        // The visible phrase and count remain intact until the user selects another item.
+                        when {
+                            existingPersonal != null -> selectedKey = "custom:" + existingPersonal
+                            selectedText.isNotBlank() && customDhikrs.size < MAX_CUSTOM_DHIKRS -> {
+                                customDhikrs.add(selectedText)
+                                selectedKey = "custom:" + selectedText
+                            }
+                            // At capacity, leave the encrypted legacy selection untouched.
+                            // The visible phrase and count remain intact until the user selects another item.
+                        }
                     }
                 }
-            }
                 activeDhikrFilter = when {
                     selectedKey.startsWith("custom:") -> "custom"
                     else -> officialDhikrs.firstOrNull { selectedKey == "official:" + it.id }?.period ?: "tasbih"
