@@ -56,8 +56,8 @@ android {
         applicationId = "com.anwar.mofakira"
         minSdk = 23
         targetSdk = 35
-        versionCode = 100
-        versionName = "0.10.81"
+        versionCode = 101
+        versionName = "0.10.82"
         buildConfigField("String", "EXPECTED_SIGNING_CERT_SHA256", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Apply any explicit CI instrumentation filter through the Android
