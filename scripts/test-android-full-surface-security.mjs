@@ -10,7 +10,7 @@ const [
   manifest, app, ledger, prayerVault, prayerSettings, scheduler, receiver,
   deliveryPolicy, playback, boot, worker, media, updateManager, anouarX, standaloneManifest, mediaTest,
   prayerVaultTest, deliveryTest, appWindowTest, prayerMigrationTest, securityDoc,
-  clockStore, clockActivity, clockStoreTest, tasbih
+  clockStore, clockActivity, clockStoreTest, tasbih, tasbihCipher
 ] = await Promise.all([
   read("android/app/src/main/AndroidManifest.xml"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeSecurityApplication.kt"),
@@ -36,7 +36,8 @@ const [
   read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockStore.kt"),
   read("android/app/src/main/java/com/anwar/mofakira/NativeProsodyClockActivity.kt"),
   read("android/app/src/androidTest/java/com/anwar/mofakira/NativeProsodyClockStoreInstrumentedTest.kt"),
-  read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt")
+  read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihActivity.kt"),
+  read("android/app/src/main/java/com/anwar/mofakira/NativeTasbihStateCipher.kt")
 ]);
 
 // One application-level policy covers every native Activity, not a short list
@@ -73,9 +74,12 @@ assert.deepEqual(
 );
 assert.match(manifest, /android:allowBackup="false"/);
 assert.match(manifest, /android:usesCleartextTraffic="false"/);
-assert.match(tasbih, /setIsStrongBoxBacked\(true\)/);
-assert.match(tasbih, /StrongBoxUnavailableException/);
-assert.match(tasbih, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/);
+assert.match(tasbihCipher, /setIsStrongBoxBacked\(true\)/);
+assert.match(tasbihCipher, /StrongBoxUnavailableException/);
+assert.match(tasbihCipher, /Cipher\.getInstance\("AES\/GCM\/NoPadding"\)/);
+assert.match(tasbihCipher, /cipher\.updateAAD\(aad\)/);
+assert.match(tasbihCipher, /MAGIC_V2/);
+assert.match(tasbih, /preferences\.getString\(NativeTasbihStateCipher\.STATE_KEY, null\)/);
 assert.doesNotMatch(tasbih, /preferences\.edit\(\)\.putString\(STATE_KEY, json\.toString\(\)\)/);
 assert.doesNotMatch(manifest, /ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION/);
 
